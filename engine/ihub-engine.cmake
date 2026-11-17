@@ -115,6 +115,7 @@ set(IHUB_ENGINE_SOURCES
     "${CMAKE_CURRENT_LIST_DIR}/src/audio/device/DeviceRawList.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/src/audio/device/DeviceState.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/src/audio/device/DeviceTypeCards.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/src/audio/device/JackLibrary.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/src/audio/device/PipeWireQuantum.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/src/audio/fx/FxInsertDriveParameters.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/src/audio/fx/FxInsertFactory.cpp"

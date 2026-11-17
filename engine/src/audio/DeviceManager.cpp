@@ -1,5 +1,7 @@
 #include "DeviceManager.h"
 
+#include "audio/device/JackLibrary.h"
+
 namespace AudioEngine {
 
 DeviceManager::DeviceManager() = default;
@@ -12,6 +14,8 @@ DeviceManager::~DeviceManager() {
 
 void DeviceManager::ensureInitialised() {
     if (initialised) return;
+
+    detail::preferPipeWireJack();
 
     deviceManager.initialise(0, 0, nullptr, false);
     initialised = true;
