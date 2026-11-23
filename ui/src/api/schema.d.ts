@@ -546,6 +546,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/master/fx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the master insert chain
+         * @description Returns the ordered inserts on the master bus, after the track mix and
+         *     before the master fader and limiter. `slot` is -1 for the master bus.
+         */
+        get: operations["getMasterFxChain"];
+        /**
+         * Replace the master insert chain
+         * @description Builds the complete master chain from `chain` in one atomic operation.
+         *     An empty array clears it.
+         */
+        put: operations["replaceMasterFxChain"];
+        /**
+         * Append or insert a master effect
+         * @description Same body as adding a patch insert. The response is the complete master
+         *     chain after the change.
+         */
+        post: operations["addMasterFxInsert"];
+        /** Clear the master insert chain */
+        delete: operations["clearMasterFxChain"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/master/fx/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reorder the master inserts
+         * @description `order` must be a permutation of the current insert indices;
+         *     `order[0]` becomes the first insert.
+         */
+        post: operations["reorderMasterFxChain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/master/fx/{index}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 0-based insert index in the current master chain. */
+                index: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove one master insert */
+        delete: operations["removeMasterFxInsert"];
+        options?: never;
+        head?: never;
+        /** Bypass, balance, re-parameterise, rename or move one master insert */
+        patch: operations["updateMasterFxInsert"];
+        trace?: never;
+    };
     "/settings": {
         parameters: {
             query?: never;
@@ -1058,6 +1132,12 @@ export interface components {
              */
             masterGain: number;
             /**
+             * @description Stereo balance applied to the master bus. 0 is centre,
+             *     -1 leaves only the left channel and +1 only the right channel.
+             * @default 0
+             */
+            masterBalance: number;
+            /**
              * @description Linear gain applied to the live audio-input instrument.
              * @default 1
              */
@@ -1075,6 +1155,7 @@ export interface components {
         };
         SettingsPatch: {
             masterGain?: number;
+            masterBalance?: number;
             inputGain?: number;
             midiChannel?: number;
             metronome?: boolean;
@@ -1269,7 +1350,10 @@ export interface components {
             };
         };
         FxChain: {
-            /** @description Fixed audio-graph slot that hosts this patch. */
+            /**
+             * @description Fixed audio-graph slot that hosts this patch, or -1 for the master
+             *     bus.
+             */
             slot: number;
             /** @description Latency of the instrument source alone. */
             instrumentLatencySamples: number;
@@ -1356,6 +1440,7 @@ export interface components {
             pages?: components["schemas"]["PluginPage"][];
             /** @description Family -> patch tree, one entry per patch. */
             families: components["schemas"]["Family"][];
+            master: components["schemas"]["Master"];
             settings: components["schemas"]["Settings"];
             transport: components["schemas"]["Transport"];
             project?: components["schemas"]["ProjectState"];
@@ -1400,6 +1485,20 @@ export interface components {
         TrackFxAssignRequest: {
             /** @description Insert id from the live chain; an empty string clears the slot. */
             insertId: string;
+        };
+        Master: {
+            /** @description The first two inserts in the master chain, in order. */
+            fx: components["schemas"]["MasterFx"][];
+        };
+        MasterFx: {
+            /** @description Position in the master chain. */
+            index: number;
+            /** @description Insert id. */
+            id: string;
+            /** @description Insert display name. */
+            name: string;
+            /** @description The insert's current bypass state. */
+            bypassed: boolean;
         };
         /**
          * @description Set volume either as a continuous linear gain or as one of the five
@@ -2827,6 +2926,261 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             /** @description No patch is hosted by that slot */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No audio session is attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getMasterFxChain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The master insert chain */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FxChain"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description No audio session is attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    replaceMasterFxChain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FxChainReplace"];
+            };
+        };
+        responses: {
+            /** @description The master chain after the replacement */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FxChain"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description No audio session is attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    addMasterFxInsert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FxInsertRequest"];
+            };
+        };
+        responses: {
+            /** @description The master chain after the insert */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FxChain"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description No audio session is attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    clearMasterFxChain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The empty master chain */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FxChain"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description No audio session is attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    reorderMasterFxChain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FxReorderRequest"];
+            };
+        };
+        responses: {
+            /** @description The reordered master chain */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FxChain"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description No audio session is attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    removeMasterFxInsert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 0-based insert index in the current master chain. */
+                index: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The master chain after the removal */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FxChain"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description The insert index does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No audio session is attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    updateMasterFxInsert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 0-based insert index in the current master chain. */
+                index: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FxInsertUpdate"];
+            };
+        };
+        responses: {
+            /** @description The master chain after the update */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FxChain"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description The insert index does not exist */
             404: {
                 headers: {
                     [name: string]: unknown;

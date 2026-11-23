@@ -1,7 +1,7 @@
 import type { ReactElement } from "react";
 
 import { metersUrlFor } from "../grid";
-import { followsArmedSlot, InstrumentPage } from "../instrument";
+import { followsArmedSlot, InstrumentPage, MasterPage } from "../instrument";
 import type { RouterState } from "../../state/router";
 import type { ShellData } from "./useShellData";
 
@@ -17,6 +17,7 @@ export function InstrumentRoute({
     store,
     state,
     armedSlot,
+    master,
     instrumentSlot,
     instrumentPatch,
     grid,
@@ -24,6 +25,45 @@ export function InstrumentRoute({
   } = shell;
   const gridTrack =
     grid.tracks.find((candidate) => candidate.slot === instrumentSlot) ?? null;
+
+  if (master) {
+    return (
+      <MasterPage
+        chain={app.masterFxChain}
+        chainUnavailable={app.masterFxError !== null}
+        chainBusy={app.masterFxBusy}
+        plugins={app.plugins?.plugins ?? null}
+        gain={state?.settings.masterGain ?? 1}
+        balance={state?.settings.masterBalance ?? 0}
+        metersUrl={metersUrlFor(store.baseUrl, store.token)}
+        loading={state === null}
+        onAddInsert={(insert) => {
+          void store.addMasterFxInsert(insert);
+        }}
+        onRemoveInsert={(index) => {
+          void store.removeMasterFxInsert(index);
+        }}
+        onToggleBypass={(index, bypassed) => {
+          void store.setMasterFxBypass(index, bypassed);
+        }}
+        onMoveInsert={(from, to) => {
+          void store.moveMasterFxInsert(from, to);
+        }}
+        onUpdateInsert={(index, update) => {
+          void store.updateMasterFxInsert(index, update);
+        }}
+        onRetryChain={() => {
+          void store.loadMasterFxChain({ force: true });
+        }}
+        onSetGain={(gain) => {
+          void store.setMasterGain(gain);
+        }}
+        onSetBalance={(balance) => {
+          void store.setMasterBalance(balance);
+        }}
+      />
+    );
+  }
 
   return (
     <InstrumentPage

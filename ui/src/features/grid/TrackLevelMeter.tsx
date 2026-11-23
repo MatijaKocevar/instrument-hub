@@ -12,15 +12,17 @@ import { TrackMetersContext } from "./TrackMetersContext";
 import "./trackMeter.css";
 
 const PEAK_HOLD_MS = 1200;
+const SILENCE_PEAK = 1.0e-6;
 
 export interface TrackLevelMeterProps {
   readonly slot: number;
   readonly index: number;
   readonly active: boolean;
+  readonly source?: "slot" | "master";
 }
 
 function peakText(live: boolean, peak: number, db: number): string {
-  if (!live || peak <= 0) return "−∞ dB";
+  if (!live || peak <= SILENCE_PEAK) return "−∞ dB";
 
   return `${db.toFixed(1)} dB`;
 }
@@ -29,11 +31,18 @@ export function TrackLevelMeter({
   slot,
   index,
   active,
+  source = "slot",
 }: TrackLevelMeterProps): ReactElement {
   const meters = useContext(TrackMetersContext);
   const live = active && meters.connected;
-  const peak = live ? (meters.slots[slot]?.peak ?? 0) : 0;
+  const peak =
+    live && source === "master"
+      ? meters.masterPeak
+      : live
+        ? (meters.slots[slot]?.peak ?? 0)
+        : 0;
   const level = meterLevelForPeak(peak);
+  const prefix = source === "master" ? "master" : "track";
   const [hold, setHold] = useState(0);
   const lastPeakAt = useRef(0);
   const [clipped, setClipped] = useState(false);
@@ -81,24 +90,25 @@ export function TrackLevelMeter({
   return (
     <div
       className="track-grid__meter-layer"
-      data-testid="track-meter"
-      data-slot={slot}
+      data-testid={`${prefix}-meter`}
+      data-source={source}
+      data-slot={source === "master" ? -1 : slot}
       data-connected={live ? "true" : "false"}
     >
       <span
         className="track-grid__fader-rail"
-        data-testid="track-fader-rail"
+        data-testid={`${prefix}-fader-rail`}
         aria-hidden="true"
       >
         <span
           className="track-grid__meter-fill"
-          data-testid="track-meter-fill"
+          data-testid={`${prefix}-meter-fill`}
           data-percent={percent}
           style={fillStyle}
         />
         <span
           className="track-grid__meter-hold"
-          data-testid="track-meter-hold"
+          data-testid={`${prefix}-meter-hold`}
           data-percent={hold.toFixed(1)}
           data-visible={live && hold > 0 ? "true" : "false"}
           style={holdStyle}
@@ -107,8 +117,8 @@ export function TrackLevelMeter({
 
       <span
         className="track-grid__fader-peak"
-        data-testid="track-fader-peak"
-        data-db={live && peak > 0 ? level.db.toFixed(1) : "-inf"}
+        data-testid={`${prefix}-fader-peak`}
+        data-db={live && peak > SILENCE_PEAK ? level.db.toFixed(1) : "-inf"}
         data-live={live ? "true" : "false"}
         aria-hidden="true"
       >
@@ -119,8 +129,12 @@ export function TrackLevelMeter({
         <button
           type="button"
           className="track-grid__meter-clip"
-          data-testid="track-meter-clip"
-          aria-label={`Clear track ${String(index + 1)} clip`}
+          data-testid={`${prefix}-meter-clip`}
+          aria-label={
+            source === "master"
+              ? "Clear master clip"
+              : `Clear track ${String(index + 1)} clip`
+          }
           onClick={() => {
             setClipped(false);
           }}

@@ -21,6 +21,8 @@ int readPatchSlot(const RouteContext& context, const httplib::Request& request);
 
 int readFxIndex(const httplib::Request& request);
 
+int readMasterFxIndex(const httplib::Request& request);
+
 void decorate(const RouteContext& context, httplib::Response& response);
 
 void registerStateRoutes(httplib::Server& server, const RouteContext& context);
@@ -29,6 +31,7 @@ void registerProjectRoutes(httplib::Server& server, const RouteContext& context)
 void registerProjectDialogRoutes(httplib::Server& server, const RouteContext& context);
 void registerPatchRoutes(httplib::Server& server, const RouteContext& context);
 void registerFxRoutes(httplib::Server& server, const RouteContext& context);
+void registerMasterFxRoutes(httplib::Server& server, const RouteContext& context);
 void registerAudioRoutes(httplib::Server& server, const RouteContext& context);
 void registerMidiRoutes(httplib::Server& server, const RouteContext& context);
 void registerPluginRoutes(httplib::Server& server, const RouteContext& context);

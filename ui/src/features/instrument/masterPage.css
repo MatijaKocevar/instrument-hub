@@ -1,0 +1,74 @@
+.master-strip__column {
+  position: relative;
+  grid-template-rows: minmax(72px, auto) auto minmax(0, 1fr);
+}
+
+.master-strip__column::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 2;
+  height: 3px;
+  background: var(--ih-accent);
+  content: "";
+  pointer-events: none;
+}
+
+.master-strip__head {
+  display: flex;
+  align-items: flex-end;
+  padding: 8px;
+  border-bottom: 1px solid var(--ih-border);
+  background: var(--ih-panel);
+}
+
+.master-strip__state {
+  color: var(--ih-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.master-strip__column .track-grid__volume {
+  min-height: 12rem;
+}
+
+.master-output__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ih-space-3);
+  margin: 0;
+}
+
+.master-output__stats > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.master-output__stats dt {
+  color: var(--ih-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.master-output__stats dd {
+  margin: 0;
+  color: var(--ih-text-bright);
+  font-family: var(--ih-mono);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.instrument--master .instrument__chain-card {
+  flex: 0 0 auto;
+}
+
+.instrument--master .instrument__chain-card .instrument__chain-row {
+  flex: 0 0 auto;
+  min-height: 172px;
+}

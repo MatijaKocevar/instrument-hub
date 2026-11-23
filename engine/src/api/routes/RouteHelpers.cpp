@@ -66,6 +66,18 @@ int readFxIndex(const httplib::Request& request) {
     return static_cast<int>(parsed);
 }
 
+int readMasterFxIndex(const httplib::Request& request) {
+    if (request.matches.size() <= 1) return -1;
+
+    const auto text = request.matches[1].str();
+    char* end = nullptr;
+    const long parsed = std::strtol(text.c_str(), &end, 10);
+
+    if (end == nullptr || *end != '\0' || parsed < 0) return -1;
+
+    return static_cast<int>(parsed);
+}
+
 void decorate(const RouteContext& context, httplib::Response& response) {
     if (context.decorate != nullptr) context.decorate(response);
 }

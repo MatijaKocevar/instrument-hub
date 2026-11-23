@@ -27,6 +27,9 @@ export interface AppSnapshot {
   fxSlot: number;
   fxError: string | null;
   fxBusy: boolean;
+  masterFxChain: ControlFxChain | null;
+  masterFxError: string | null;
+  masterFxBusy: boolean;
   sourceBusy: boolean;
   editorBusy: boolean;
   reloadBusy: boolean;
@@ -63,6 +66,9 @@ export function initialSnapshot(): AppSnapshot {
     fxSlot: -1,
     fxError: null,
     fxBusy: false,
+    masterFxChain: null,
+    masterFxError: null,
+    masterFxBusy: false,
     sourceBusy: false,
     editorBusy: false,
     reloadBusy: false,

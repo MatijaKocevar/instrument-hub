@@ -159,6 +159,8 @@ public:
 
     bool getSlotFxChain(int slot, AudioEngine::FxChainSnapshot& snapshot, std::string& error) const;
 
+    bool getMasterFxChain(AudioEngine::FxChainSnapshot& snapshot, std::string& error) const;
+
     bool getSlotTunerReading(int slot, int index, AudioEngine::FxTunerReading& reading,
                              std::string& error) const;
 
@@ -178,6 +180,26 @@ public:
                        AudioEngine::FxChainSnapshot& snapshot, std::string& error);
 
     bool clearSlotFx(int slot, AudioEngine::FxChainSnapshot& snapshot, std::string& error);
+
+    bool addMasterFx(const AudioEngine::FxInsertConfig& insert, int position,
+                     AudioEngine::FxChainSnapshot& snapshot, std::string& error);
+
+    bool replaceMasterFx(const std::vector<AudioEngine::FxInsertConfig>& chain,
+                         AudioEngine::FxChainSnapshot& snapshot, std::string& error);
+
+    bool updateMasterFx(int index, const AudioEngine::FxInsertPatch& patch,
+                        AudioEngine::FxChainSnapshot& snapshot, std::string& error);
+
+    bool removeMasterFx(int index, AudioEngine::FxChainSnapshot& snapshot, std::string& error);
+
+    bool reorderMasterFx(const std::vector<int>& order, AudioEngine::FxChainSnapshot& snapshot,
+                         std::string& error);
+
+    bool clearMasterFx(AudioEngine::FxChainSnapshot& snapshot, std::string& error);
+
+    void setMasterGain(float linearGain) noexcept;
+
+    void setMasterBalance(float balance) noexcept;
 
     void updateFxTransport() noexcept;
 

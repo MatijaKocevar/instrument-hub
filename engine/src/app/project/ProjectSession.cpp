@@ -27,6 +27,7 @@ bool loadProjectSession(const juce::File& projectFile, SessionConfig& config, ju
     config.sharedPluginHost = true;
     config.warmSlots.clear();
     config.tracks.clear();
+    config.masterFxChain.clear();
 
     {
         config.slots.assign(Controller::SetMapping::maximumTracks, SessionSlotConfig{});
@@ -74,6 +75,8 @@ bool loadProjectSession(const juce::File& projectFile, SessionConfig& config, ju
 
         if (slot.pluginName.empty()) slot.pluginName = chunk->name;
     }
+
+    applyProjectMasterFx(set.masterFxChain, config.masterFxChain);
 
     error.clear();
     return true;

@@ -4,7 +4,6 @@ import type {
   ControlFxInsert,
   ControlFxInsertUpdate,
   ControlFxTunerState,
-  ControlPatch,
   ControlTrack,
 } from "../../api/client";
 import { DriveControls } from "./DriveControls";
@@ -13,7 +12,7 @@ import { insertLabel } from "./inserts";
 import { TunerPanel } from "./TunerPanel";
 
 interface InsertRowProps {
-  readonly patch: ControlPatch;
+  readonly slot: number;
   readonly insert: ControlFxInsert;
   readonly index: number;
   readonly count: number;
@@ -43,7 +42,7 @@ interface InsertRowProps {
 }
 
 export function InsertRow({
-  patch,
+  slot,
   insert,
   index,
   count,
@@ -101,7 +100,7 @@ export function InsertRow({
 
       {tuner ? (
         <TunerPanel
-          slot={patch.slot}
+          slot={slot}
           index={index}
           active={active}
           {...(onReadTuner !== undefined
@@ -116,7 +115,7 @@ export function InsertRow({
           {...(onUpdateInsert !== undefined
             ? {
                 onUpdate: (update: ControlFxInsertUpdate) => {
-                  onUpdateInsert(patch.slot, index, update);
+                  onUpdateInsert(slot, index, update);
                 },
               }
             : {})}
@@ -168,7 +167,7 @@ export function InsertRow({
           data-testid="fx-move-up"
           disabled={index === 0}
           onClick={() => {
-            onMoveInsert?.(patch.slot, index, index - 1);
+            onMoveInsert?.(slot, index, index - 1);
           }}
         >
           ←
@@ -181,7 +180,7 @@ export function InsertRow({
           data-testid="fx-move-down"
           disabled={index === count - 1}
           onClick={() => {
-            onMoveInsert?.(patch.slot, index, index + 1);
+            onMoveInsert?.(slot, index, index + 1);
           }}
         >
           →
@@ -198,7 +197,7 @@ export function InsertRow({
             }
             data-testid="fx-bypass"
             onClick={() => {
-              onToggleBypass?.(patch.slot, index, !insert.bypassed);
+              onToggleBypass?.(slot, index, !insert.bypassed);
             }}
           >
             {insert.bypassed ? "Off" : "On"}
@@ -211,7 +210,7 @@ export function InsertRow({
           aria-label={`Remove ${insert.name}`}
           data-testid="fx-remove"
           onClick={() => {
-            onRemoveInsert?.(patch.slot, index);
+            onRemoveInsert?.(slot, index);
           }}
         >
           ×

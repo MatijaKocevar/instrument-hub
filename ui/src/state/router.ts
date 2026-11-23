@@ -54,6 +54,14 @@ export function instrumentPathForSlot(slot: number | null): string {
   return `/instrument?slot=${String(slot)}`;
 }
 
+export function masterInstrumentPath(): string {
+  return "/instrument?master=1";
+}
+
+export function masterFromSearch(search: string): boolean {
+  return /(?:^\?|&)master=1(?:&|$)/.test(search);
+}
+
 export function slotFromSearch(search: string): number | null {
   const match = /(?:^\?|&)slot=(-?\d+)(?:&|$)/.exec(search);
 

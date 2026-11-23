@@ -121,6 +121,99 @@ bool toFxInsertConfig(const FxInsertRequest& request, AudioEngine::FxInsertConfi
 
     return true;
 }
+
+struct FxCommandTarget {
+    std::function<bool(const AudioEngine::FxInsertConfig&, int, AudioEngine::FxChainSnapshot&,
+                       std::string&)>
+        add;
+    std::function<bool(const std::vector<AudioEngine::FxInsertConfig>&,
+                       AudioEngine::FxChainSnapshot&, std::string&)>
+        replace;
+    std::function<bool(int, const AudioEngine::FxInsertPatch&, AudioEngine::FxChainSnapshot&,
+                       std::string&)>
+        update;
+    std::function<bool(int, AudioEngine::FxChainSnapshot&, std::string&)> remove;
+    std::function<bool(const std::vector<int>&, AudioEngine::FxChainSnapshot&, std::string&)>
+        reorder;
+    std::function<bool(AudioEngine::FxChainSnapshot&, std::string&)> clear;
+};
+
+bool applyFxCommandTo(const FxCommand& command, const FxCommandTarget& target,
+                      AudioEngine::FxChainSnapshot& snapshot, FxChainState& chain,
+                      std::string& error) {
+    bool applied = false;
+
+    switch (command.kind) {
+        case FxCommandKind::add: {
+            if (command.inserts.empty()) {
+                error = "no insert was supplied";
+                return false;
+            }
+
+            AudioEngine::FxInsertConfig config;
+
+            if (!toFxInsertConfig(command.inserts.front(), config, error)) return false;
+
+            applied = target.add(config, command.inserts.front().position, snapshot, error);
+            break;
+        }
+
+        case FxCommandKind::replace: {
+            std::vector<AudioEngine::FxInsertConfig> configs;
+            configs.reserve(command.inserts.size());
+
+            for (const auto& request : command.inserts) {
+                AudioEngine::FxInsertConfig config;
+
+                if (!toFxInsertConfig(request, config, error)) return false;
+
+                configs.push_back(std::move(config));
+            }
+
+            applied = target.replace(configs, snapshot, error);
+            break;
+        }
+
+        case FxCommandKind::update: {
+            AudioEngine::FxInsertPatch patch;
+            patch.name = command.update.name;
+            patch.bypassed = command.update.bypassed;
+
+            if (command.update.wet.has_value()) patch.wet = static_cast<float>(*command.update.wet);
+
+            patch.position = command.update.position;
+
+            if (command.update.parameters.has_value()) {
+                std::map<std::string, float> parameters;
+
+                for (const auto& [key, value] : *command.update.parameters)
+                    parameters[key] = static_cast<float>(value);
+
+                patch.parameters = std::move(parameters);
+            }
+
+            applied = target.update(command.index, patch, snapshot, error);
+            break;
+        }
+
+        case FxCommandKind::remove:
+            applied = target.remove(command.index, snapshot, error);
+            break;
+
+        case FxCommandKind::reorder:
+            applied = target.reorder(command.order, snapshot, error);
+            break;
+
+        case FxCommandKind::clear:
+            applied = target.clear(snapshot, error);
+            break;
+    }
+
+    if (!applied) return false;
+
+    chain = toFxChainState(snapshot);
+    return true;
+}
 }  // namespace
 
 void attachSession(StateStore& state, Server& server, ihub::Session& session) {
@@ -253,83 +346,82 @@ void attachSession(StateStore& state, Server& server, ihub::Session& session) {
         [&session, &state](int slot, const FxCommand& command, FxChainState& chain,
                            std::string& error) {
             AudioEngine::FxChainSnapshot snapshot;
-            bool applied = false;
+            const FxCommandTarget target{
+                [&session, slot](const AudioEngine::FxInsertConfig& insert, int position,
+                                 AudioEngine::FxChainSnapshot& next, std::string& nextError) {
+                    return session.addSlotFx(slot, insert, position, next, nextError);
+                },
+                [&session, slot](const std::vector<AudioEngine::FxInsertConfig>& inserts,
+                                 AudioEngine::FxChainSnapshot& next, std::string& nextError) {
+                    return session.replaceSlotFx(slot, inserts, next, nextError);
+                },
+                [&session, slot](int index, const AudioEngine::FxInsertPatch& patch,
+                                 AudioEngine::FxChainSnapshot& next, std::string& nextError) {
+                    return session.updateSlotFx(slot, index, patch, next, nextError);
+                },
+                [&session, slot](int index, AudioEngine::FxChainSnapshot& next,
+                                 std::string& nextError) {
+                    return session.removeSlotFx(slot, index, next, nextError);
+                },
+                [&session, slot](const std::vector<int>& order, AudioEngine::FxChainSnapshot& next,
+                                 std::string& nextError) {
+                    return session.reorderSlotFx(slot, order, next, nextError);
+                },
+                [&session, slot](AudioEngine::FxChainSnapshot& next, std::string& nextError) {
+                    return session.clearSlotFx(slot, next, nextError);
+                }};
 
-            switch (command.kind) {
-                case FxCommandKind::add: {
-                    if (command.inserts.empty()) {
-                        error = "no insert was supplied";
-                        return false;
-                    }
-
-                    AudioEngine::FxInsertConfig config;
-
-                    if (!toFxInsertConfig(command.inserts.front(), config, error)) return false;
-
-                    applied = session.addSlotFx(slot, config, command.inserts.front().position,
-                                                snapshot, error);
-                    break;
-                }
-
-                case FxCommandKind::replace: {
-                    std::vector<AudioEngine::FxInsertConfig> configs;
-                    configs.reserve(command.inserts.size());
-
-                    for (const auto& request : command.inserts) {
-                        AudioEngine::FxInsertConfig config;
-
-                        if (!toFxInsertConfig(request, config, error)) return false;
-
-                        configs.push_back(std::move(config));
-                    }
-
-                    applied = session.replaceSlotFx(slot, configs, snapshot, error);
-                    break;
-                }
-
-                case FxCommandKind::update: {
-                    AudioEngine::FxInsertPatch patch;
-                    patch.name = command.update.name;
-                    patch.bypassed = command.update.bypassed;
-
-                    if (command.update.wet.has_value())
-                        patch.wet = static_cast<float>(*command.update.wet);
-
-                    patch.position = command.update.position;
-
-                    if (command.update.parameters.has_value()) {
-                        std::map<std::string, float> parameters;
-
-                        for (const auto& [key, value] : *command.update.parameters)
-                            parameters[key] = static_cast<float>(value);
-
-                        patch.parameters = std::move(parameters);
-                    }
-
-                    applied = session.updateSlotFx(slot, command.index, patch, snapshot, error);
-                    break;
-                }
-
-                case FxCommandKind::remove:
-                    applied = session.removeSlotFx(slot, command.index, snapshot, error);
-                    break;
-
-                case FxCommandKind::reorder:
-                    applied = session.reorderSlotFx(slot, command.order, snapshot, error);
-                    break;
-
-                case FxCommandKind::clear:
-                    applied = session.clearSlotFx(slot, snapshot, error);
-                    break;
-            }
-
-            if (!applied) return false;
+            if (!applyFxCommandTo(command, target, snapshot, chain, error)) return false;
 
             state.setSlotLatency(slot, snapshot.latencySamples,
                                  session.getEngine().getSampleRate());
-            chain = toFxChainState(snapshot);
             return true;
         });
+
+    state.setMasterFxHandlers(
+        [&session](FxChainState& chain, std::string& error) {
+            AudioEngine::FxChainSnapshot snapshot;
+
+            if (!session.getMasterFxChain(snapshot, error)) return false;
+
+            chain = toFxChainState(snapshot);
+            return true;
+        },
+        [&session](const FxCommand& command, FxChainState& chain, std::string& error) {
+            AudioEngine::FxChainSnapshot snapshot;
+            const FxCommandTarget target{
+                [&session](const AudioEngine::FxInsertConfig& insert, int position,
+                           AudioEngine::FxChainSnapshot& next, std::string& nextError) {
+                    return session.addMasterFx(insert, position, next, nextError);
+                },
+                [&session](const std::vector<AudioEngine::FxInsertConfig>& inserts,
+                           AudioEngine::FxChainSnapshot& next, std::string& nextError) {
+                    return session.replaceMasterFx(inserts, next, nextError);
+                },
+                [&session](int index, const AudioEngine::FxInsertPatch& patch,
+                           AudioEngine::FxChainSnapshot& next, std::string& nextError) {
+                    return session.updateMasterFx(index, patch, next, nextError);
+                },
+                [&session](int index, AudioEngine::FxChainSnapshot& next, std::string& nextError) {
+                    return session.removeMasterFx(index, next, nextError);
+                },
+                [&session](const std::vector<int>& order, AudioEngine::FxChainSnapshot& next,
+                           std::string& nextError) {
+                    return session.reorderMasterFx(order, next, nextError);
+                },
+                [&session](AudioEngine::FxChainSnapshot& next, std::string& nextError) {
+                    return session.clearMasterFx(next, nextError);
+                }};
+
+            return applyFxCommandTo(command, target, snapshot, chain, error);
+        });
+
+    session.setMasterGain(static_cast<float>(state.getSettings().masterGain));
+    session.setMasterBalance(static_cast<float>(state.getSettings().masterBalance));
+    state.setMasterGainHandler(
+        [&session](double gain) { session.setMasterGain(static_cast<float>(gain)); });
+    state.setMasterBalanceHandler(
+        [&session](double balance) { session.setMasterBalance(static_cast<float>(balance)); });
 
     attachTrackState(state, session);
 
@@ -412,6 +504,9 @@ void attachSession(StateStore& state, Server& server, ihub::Session& session) {
         session.setSlotStateObserver({});
         session.setPageStatusObserver({});
         state.setFxTunerProvider({});
+        state.setMasterFxHandlers({}, {});
+        state.setMasterGainHandler({});
+        state.setMasterBalanceHandler({});
     });
 
     state.setTransportProvider(

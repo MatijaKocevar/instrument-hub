@@ -37,6 +37,7 @@ export default defineConfig({
       "/transport": "http://127.0.0.1:8080",
       "/audio": "http://127.0.0.1:8080",
       "/patches": "http://127.0.0.1:8080",
+      "/master": "http://127.0.0.1:8080",
       "/plugins": "http://127.0.0.1:8080",
       "/midi": "http://127.0.0.1:8080",
       "/pairing": "http://127.0.0.1:8080",

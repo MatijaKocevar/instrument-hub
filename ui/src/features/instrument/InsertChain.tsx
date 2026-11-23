@@ -5,7 +5,6 @@ import type {
   ControlFxInsertRequest,
   ControlFxInsertUpdate,
   ControlFxTunerState,
-  ControlPatch,
   ControlPlugin,
   ControlTrack,
 } from "../../api/client";
@@ -18,7 +17,8 @@ import { hotFxName } from "./tracks";
 import "./hotFx.css";
 
 interface InsertChainProps {
-  readonly patch: ControlPatch;
+  readonly slot: number;
+  readonly context?: "patch" | "master";
   readonly chain?: ControlFxChain | null;
   readonly chainUnavailable?: boolean;
   readonly chainBusy?: boolean;
@@ -51,7 +51,8 @@ interface InsertChainProps {
 }
 
 export function InsertChain({
-  patch,
+  slot,
+  context = "patch",
   chain,
   chainUnavailable = false,
   chainBusy,
@@ -74,17 +75,20 @@ export function InsertChain({
   return (
     <section
       className="instrument__card instrument__chain-card"
-      aria-label="Insert chain"
+      aria-label={context === "master" ? "Master chain" : "Insert chain"}
       aria-busy={chainBusy === true}
       data-testid="fx-chain"
-      data-slot={patch.slot}
+      data-context={context}
+      data-slot={slot}
       data-count={inserts.length}
       data-latency-samples={chain?.latencySamples ?? 0}
       data-latency-ms={(chain?.latencyMs ?? 0).toFixed(3)}
       data-busy={chainBusy === true ? "true" : "false"}
     >
       <header className="instrument__card-head">
-        <h3 className="instrument__card-title">Insert chain</h3>
+        <h3 className="instrument__card-title">
+          {context === "master" ? "Master chain" : "Insert chain"}
+        </h3>
         <span className="instrument__card-hint" data-testid="fx-latency-total">
           {missing ? (
             showSkeleton ? (
@@ -112,20 +116,22 @@ export function InsertChain({
       ) : null}
 
       <dl className="instrument__meta instrument__meta--row">
-        <div>
-          <dt>Instrument</dt>
-          <dd data-testid="fx-latency-instrument">
-            {missing ? (
-              showSkeleton ? (
-                <Skeleton width="4rem" height="0.85rem" />
+        {context === "patch" ? (
+          <div>
+            <dt>Instrument</dt>
+            <dd data-testid="fx-latency-instrument">
+              {missing ? (
+                showSkeleton ? (
+                  <Skeleton width="4rem" height="0.85rem" />
+                ) : (
+                  "0 smp"
+                )
               ) : (
-                "0 smp"
-              )
-            ) : (
-              `${String(chain.instrumentLatencySamples)} smp`
-            )}
-          </dd>
-        </div>
+                `${String(chain.instrumentLatencySamples)} smp`
+              )}
+            </dd>
+          </div>
+        ) : null}
         <div>
           <dt>Inserts</dt>
           <dd data-testid="fx-latency-inserts">
@@ -169,7 +175,7 @@ export function InsertChain({
                   type="button"
                   data-testid="fx-retry"
                   onClick={() => {
-                    onRetryChain(patch.slot);
+                    onRetryChain(slot);
                   }}
                 >
                   Retry
@@ -186,7 +192,7 @@ export function InsertChain({
             {inserts.map((insert, index) => (
               <InsertRow
                 key={`${insert.id}-${String(index)}`}
-                patch={patch}
+                slot={slot}
                 insert={insert}
                 index={index}
                 count={inserts.length}
@@ -204,7 +210,8 @@ export function InsertChain({
         )}
 
         <InsertAdd
-          patch={patch}
+          slot={slot}
+          showTuner={context !== "master"}
           {...(plugins !== undefined ? { plugins } : {})}
           existingIds={inserts.map((insert) => insert.id)}
           {...(chainBusy !== undefined ? { chainBusy } : {})}

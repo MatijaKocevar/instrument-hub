@@ -14,6 +14,8 @@ import type { ActionContext } from "./actionContext";
 import { AudioActions } from "./audio";
 import { FxActions } from "./fx";
 import { MidiActions } from "./midi";
+import { MasterFxActions } from "./masterFx";
+import { MasterVolumeActions } from "./masterVolume";
 import {
   resolveAppStoreOptions,
   type AppStoreOptions,
@@ -56,6 +58,8 @@ export class AppStore {
   private readonly patchReload: PatchReloadActions;
   private readonly patchCapture: PatchCaptureActions;
   private readonly fx: FxActions;
+  private readonly masterVolume: MasterVolumeActions;
+  private readonly masterFx: MasterFxActions;
   private readonly plugins: PluginActions;
   private readonly midi: MidiActions;
   private readonly audio: AudioActions;
@@ -86,6 +90,8 @@ export class AppStore {
     this.patchEditor = new PatchEditorActions(context);
     this.patchReload = new PatchReloadActions(context);
     this.patchCapture = new PatchCaptureActions(context);
+    this.masterVolume = new MasterVolumeActions(context);
+    this.masterFx = new MasterFxActions(context);
     this.plugins = new PluginActions(context);
     this.midi = new MidiActions(context);
     this.audio = new AudioActions(context);
@@ -204,6 +210,39 @@ export class AppStore {
     hot: number,
     insertId: string | null,
   ): Promise<boolean> => this.track.assignTrackHotFx(index, hot, insertId);
+
+  setMasterGain = (gain: number): Promise<boolean> =>
+    this.masterVolume.setMasterGain(gain);
+
+  setMasterBalance = (balance: number): Promise<boolean> =>
+    this.masterVolume.setMasterBalance(balance);
+
+  loadMasterFxChain = (options: { force?: boolean } = {}): Promise<boolean> =>
+    this.masterFx.loadMasterFxChain(options);
+
+  addMasterFxInsert = (insert: ControlFxInsertRequest): Promise<boolean> =>
+    this.masterFx.addMasterFxInsert(insert);
+
+  updateMasterFxInsert = (
+    index: number,
+    update: ControlFxInsertUpdate,
+  ): Promise<boolean> => this.masterFx.updateMasterFxInsert(index, update);
+
+  setMasterFxBypass = (index: number, bypassed: boolean): Promise<boolean> =>
+    this.masterFx.updateMasterFxInsert(index, { bypassed });
+
+  removeMasterFxInsert = (index: number): Promise<boolean> =>
+    this.masterFx.removeMasterFxInsert(index);
+
+  moveMasterFxInsert = (from: number, to: number): Promise<boolean> =>
+    this.masterFx.moveMasterFxInsert(from, to);
+
+  replaceMasterFxChain = (
+    inserts: readonly ControlFxInsertRequest[],
+  ): Promise<boolean> => this.masterFx.replaceMasterFxChain(inserts);
+
+  clearMasterFxChain = (): Promise<boolean> =>
+    this.masterFx.clearMasterFxChain();
 
   updatePatch = (slot: number, patch: ControlPatchUpdate): Promise<boolean> =>
     this.patchUpdate.updatePatch(slot, patch);
@@ -331,6 +370,7 @@ export class AppStore {
   private withPendingState(state: ControlState): ControlState {
     let merged = this.patchArm.preservePending(state);
 
+    merged = this.masterVolume.preservePending(merged);
     merged = this.track.preservePending(merged);
     merged = this.patchUpdate.preservePending(merged);
 

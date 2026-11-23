@@ -171,7 +171,7 @@ export function InstrumentPage({
               </SourceCard>
 
               <InsertChain
-                patch={patch}
+                slot={patch.slot}
                 chain={chain}
                 chainUnavailable={chainUnavailable}
                 chainBusy={chainBusy}

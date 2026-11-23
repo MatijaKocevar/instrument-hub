@@ -100,6 +100,16 @@ function requireChain(
   return guard.fail(error, status, what);
 }
 
+export function requireFxChain(
+  guard: RequestGuard,
+  data: ControlFxChain | undefined,
+  error: unknown,
+  status: number,
+  what: string,
+): ControlFxChain {
+  return requireChain(guard, data, error, status, what);
+}
+
 function isFxTuner(value: unknown): value is ControlFxTunerState {
   if (value === null || typeof value !== "object") return false;
 

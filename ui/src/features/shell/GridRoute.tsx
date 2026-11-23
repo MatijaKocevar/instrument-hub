@@ -1,7 +1,7 @@
 import type { ReactElement } from "react";
 
 import { GridView, metersUrlFor } from "../grid";
-import type { RouterState } from "../../state/router";
+import { masterInstrumentPath, type RouterState } from "../../state/router";
 import type { ShellData } from "./useShellData";
 
 export function GridRoute({
@@ -22,11 +22,17 @@ export function GridRoute({
     router.navigate("/instrument");
   };
 
+  const openMaster = (): void => {
+    router.navigate(masterInstrumentPath());
+  };
+
   return (
     <GridView
       model={grid}
       metersUrl={metersUrlFor(store.baseUrl, store.token)}
       loading={state === null}
+      masterGain={state?.settings.masterGain ?? 1}
+      masterFx={state?.master.fx ?? []}
       onSelectTrack={selectTrack}
       onOpenTrack={openTrack}
       onToggleTrackFx={(index, hot) => {
@@ -38,6 +44,13 @@ export function GridRoute({
       onRenameTrack={(index, name) => {
         void store.renameTrack(index, name);
       }}
+      onSetMasterGain={(gain) => {
+        void store.setMasterGain(gain);
+      }}
+      onToggleMasterFx={(index, bypassed) => {
+        void store.setMasterFxBypass(index, bypassed);
+      }}
+      onOpenMaster={openMaster}
     />
   );
 }

@@ -2,6 +2,7 @@ import createClient from "openapi-fetch";
 
 import { createAudioEndpoints, type AudioEndpoints } from "./audio";
 import { createFxEndpoints, type FxEndpoints } from "./fx";
+import { createMasterEndpoints, type MasterEndpoints } from "./master";
 import { createMidiEndpoints, type MidiEndpoints } from "./midi";
 import { createPairingEndpoints, type PairingEndpoints } from "./pairing";
 import { createPluginEndpoints, type PluginEndpoints } from "./plugins";
@@ -77,6 +78,7 @@ export interface ControlApi
   extends
     StateEndpoints,
     FxEndpoints,
+    MasterEndpoints,
     PluginEndpoints,
     MidiEndpoints,
     AudioEndpoints,
@@ -145,6 +147,7 @@ export function createControlApi(options: ControlApiOptions): ControlApi {
 
     ...createStateEndpoints(client, guard),
     ...createFxEndpoints(client, guard),
+    ...createMasterEndpoints(client, guard),
     ...createPluginEndpoints(client, guard),
     ...createMidiEndpoints(client, guard),
     ...createAudioEndpoints(client, guard),

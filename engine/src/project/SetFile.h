@@ -143,6 +143,7 @@ struct SetFile {
     std::string notes;
 
     std::vector<SlotConfig> slots;
+    std::vector<FxConfig> masterFxChain;
     std::vector<PluginStateChunk> pluginStates;
 
     std::string mappingYaml;

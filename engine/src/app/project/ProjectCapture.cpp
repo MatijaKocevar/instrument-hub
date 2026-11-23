@@ -153,6 +153,18 @@ bool captureProject(ihub::Session& session, const Api::StateStore& state,
         set.slots.push_back(std::move(slot));
     }
 
+    AudioEngine::FxChainSnapshot masterChain;
+    std::string masterChainError;
+
+    if (!session.getMasterFxChain(masterChain, masterChainError)) {
+        error = "could not read the master FX chain: " + juce::String(masterChainError);
+        return false;
+    }
+
+    set.masterFxChain.reserve(masterChain.inserts.size());
+
+    for (const auto& insert : masterChain.inserts) set.masterFxChain.push_back(toFxConfig(insert));
+
     const auto transport = session.getTransport().snapshot();
     set.transport.bpm = transport.bpm;
     set.transport.positionPpq = transport.ppq;

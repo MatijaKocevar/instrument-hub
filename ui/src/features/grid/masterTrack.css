@@ -1,0 +1,66 @@
+.app[data-route="grid"] {
+  padding: 0;
+}
+
+.grid__stage {
+  display: flex;
+  flex: 1 1 auto;
+  gap: var(--ih-space-3);
+  min-height: 0;
+}
+
+.grid__stage > .grid__scroll {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding: var(--shell-inner-padding);
+  padding-right: 0;
+}
+
+.track-grid__column.master-track {
+  flex: 0 0 208px;
+  width: 208px;
+  min-height: 0;
+  padding: var(--shell-inner-padding);
+  border: 0;
+  border-left: 1px solid var(--ih-border);
+  border-radius: 0;
+  background: linear-gradient(180deg, #282828 0%, #232323 100%);
+  box-shadow: none;
+}
+
+.master-track__head {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: var(--ih-panel);
+}
+
+.master-track__head::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 2;
+  height: 3px;
+  background: var(--ih-accent);
+  content: "";
+  pointer-events: none;
+}
+
+@media (max-width: 900px) {
+  .app[data-route="grid"] {
+    padding-bottom: 5rem;
+  }
+
+  .grid__stage > .grid__scroll {
+    padding: var(--ih-space-3);
+    padding-right: 0;
+  }
+
+  .track-grid__column.master-track {
+    flex-basis: 132px;
+    width: 132px;
+    padding: 12px 10px;
+  }
+}

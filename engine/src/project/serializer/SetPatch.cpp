@@ -33,6 +33,8 @@ var instrumentToVar(const InstrumentConfig& instrument) {
     return value;
 }
 
+}  // namespace
+
 var fxToVar(const FxConfig& fx) {
     auto value = makeObject();
     auto* object = value.getDynamicObject();
@@ -135,8 +137,6 @@ bool parseFx(const var& value, const juce::String& context, FxConfig& fx, juce::
 
     return true;
 }
-
-}  // namespace
 
 var slotToVar(const SlotConfig& slot) {
     auto value = makeObject();

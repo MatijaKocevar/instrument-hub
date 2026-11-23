@@ -242,6 +242,24 @@ bool SetFile::validate(juce::String& error) const {
         }
     }
 
+    for (std::size_t i = 0; i < masterFxChain.size(); ++i) {
+        const auto& fx = masterFxChain[i];
+        const auto context = "master fx[" + juce::String(static_cast<int>(i)) + "]";
+
+        if (fx.kind == FxKind::plugin && !fx.pluginState.empty() &&
+            !checkStateReference(fx.pluginState, context))
+            return false;
+
+        if (fx.id.empty()) return fail(context + " has no id");
+
+        for (const auto& [key, value] : fx.parameters) {
+            if (key.empty()) return fail(context + " has an empty parameter name");
+
+            if (!std::isfinite(value))
+                return fail(context + ": parameter \"" + juce::String(key) + "\" is not finite");
+        }
+    }
+
     error.clear();
     return true;
 }

@@ -158,6 +158,23 @@ juce::var stateToVar(const StateSnapshot& state) {
     }
 
     object->setProperty("families", juce::var(families));
+
+    auto master = Routes::makeObject();
+    juce::Array<juce::var> masterFx;
+
+    for (const auto& fx : state.master.fx) {
+        auto entry = Routes::makeObject();
+        auto* entryObject = entry.getDynamicObject();
+        entryObject->setProperty("index", fx.index);
+        entryObject->setProperty("id", juce::String(fx.id));
+        entryObject->setProperty("name", juce::String(fx.name));
+        entryObject->setProperty("bypassed", fx.bypassed);
+        masterFx.add(entry);
+    }
+
+    master.getDynamicObject()->setProperty("fx", juce::var(masterFx));
+    object->setProperty("master", master);
+
     object->setProperty("settings", settingsToVar(state.settings));
     object->setProperty("transport", transportToVar(state.transport));
 
@@ -178,6 +195,7 @@ juce::var settingsToVar(const SettingsState& settings) {
     auto* object = root.getDynamicObject();
 
     object->setProperty("masterGain", settings.masterGain);
+    object->setProperty("masterBalance", settings.masterBalance);
     object->setProperty("inputGain", settings.inputGain);
     object->setProperty("midiChannel", settings.midiChannel);
     object->setProperty("metronome", settings.metronome);

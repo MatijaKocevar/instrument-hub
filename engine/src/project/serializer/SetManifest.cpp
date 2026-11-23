@@ -62,6 +62,12 @@ juce::String makeManifest(const SetFile& set) {
 
     object->setProperty("pluginStates", juce::Array<var>(pluginStates));
 
+    juce::Array<var> masterFx;
+
+    for (const auto& fx : set.masterFxChain) masterFx.add(fxToVar(fx));
+
+    object->setProperty("masterFx", juce::Array<var>(masterFx));
+
     auto mapping = makeObject();
     mapping.getDynamicObject()->setProperty("bytes",
                                             static_cast<juce::int64>(set.mappingYaml.size()));
@@ -127,6 +133,28 @@ bool parseManifest(const juce::MemoryBlock& manifest, SetFile& set,
         if (!parseSlot(value, context, slot, error)) return false;
 
         set.slots.push_back(std::move(slot));
+    }
+
+    const juce::Array<var>* masterFx = nullptr;
+
+    if (!readArray(root, "masterFx", "set", masterFx, error, false)) return false;
+
+    if (masterFx != nullptr) {
+        for (int i = 0; i < masterFx->size(); ++i) {
+            const auto& value = masterFx->getReference(i);
+            const auto context = "set.masterFx[" + juce::String(i) + "]";
+
+            if (!value.isObject()) {
+                error = context + ": expected an object";
+                return false;
+            }
+
+            FxConfig fx;
+
+            if (!parseFx(value, context, fx, error)) return false;
+
+            set.masterFxChain.push_back(std::move(fx));
+        }
     }
 
     return true;
