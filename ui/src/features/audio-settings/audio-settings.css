@@ -947,3 +947,16 @@
 .audio-settings__panel .audio-settings__controls {
   grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
 }
+
+@media (max-width: 900px) {
+  .audio-settings__status {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .audio-settings__measure-source {
+    flex: 1 1 9rem;
+    min-width: 0;
+    max-width: 100%;
+  }
+}
