@@ -3,7 +3,6 @@ import type { ReactElement } from "react";
 import type { RouterState } from "../../state/router";
 import { AudioRoute } from "./AudioRoute";
 import { GridRoute } from "./GridRoute";
-import { InstrumentRoute } from "./InstrumentRoute";
 import { PluginsRoute } from "./PluginsRoute";
 import { SettingsRoute } from "./SettingsRoute";
 import type { ShellData } from "./useShellData";
@@ -15,11 +14,7 @@ export function RouteOutlet({
   readonly router: RouterState;
   readonly shell: ShellData;
 }): ReactElement {
-  if (router.route === "grid")
-    return <GridRoute router={router} shell={shell} />;
-
-  if (router.route === "instrument")
-    return <InstrumentRoute router={router} shell={shell} />;
+  if (router.route === "grid") return <GridRoute shell={shell} />;
 
   if (router.route === "plugins") return <PluginsRoute shell={shell} />;
 

@@ -33,6 +33,9 @@ export interface GridTrack {
   readonly volumeStep: number;
   readonly volumeDb: number;
   readonly gain: number;
+  readonly pan: number;
+  readonly mute: boolean;
+  readonly solo: boolean;
   readonly hotFx: readonly GridHotFx[];
 }
 
@@ -59,6 +62,9 @@ export interface TrackGridTrackInput {
   readonly volumeStep: number;
   readonly volumeDb: number;
   readonly gain: number;
+  readonly pan: number;
+  readonly mute: boolean;
+  readonly solo: boolean;
   readonly hotFx: readonly ControlTrackHotFx[];
 }
 
@@ -137,6 +143,11 @@ export function createTrackGridModel(
         volumeStep: trackVolumeStepForGain(gain),
         volumeDb: trackDbForGain(gain),
         gain,
+        pan: Number.isFinite(track.pan)
+          ? Math.min(1, Math.max(-1, track.pan))
+          : 0,
+        mute: track.mute === true,
+        solo: track.solo === true,
         hotFx: [hotForIndex(track.hotFx, 0), hotForIndex(track.hotFx, 1)],
       };
     }),

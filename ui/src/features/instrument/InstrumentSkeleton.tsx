@@ -52,43 +52,6 @@ function InsertRowsSkeleton(): ReactElement {
   );
 }
 
-function TrackStripSkeleton(): ReactElement {
-  return (
-    <aside
-      className="instrument__strip"
-      aria-hidden="true"
-      data-testid="instrument-track-strip"
-    >
-      <div className="instrument__strip-head">
-        <Skeleton width="5rem" height="0.7rem" />
-        <Skeleton width="2rem" height="0.7rem" />
-      </div>
-      <div className="instrument__strip-body">
-        <div className="track-grid__column instrument__live-track">
-          <div className="track-grid__skeleton-track">
-            <Skeleton width="4.5rem" height="0.9rem" />
-            <Skeleton width="6rem" height="0.7rem" />
-          </div>
-          <div className="track-grid__skeleton-cell">
-            <Skeleton width="100%" height="1.6rem" />
-          </div>
-          <div className="track-grid__skeleton-cell">
-            <Skeleton width="100%" height="1.6rem" />
-          </div>
-          <div className="instrument__live-channel">
-            <Skeleton width="4.5rem" height="0.7rem" />
-            <Skeleton width="100%" height="0.4rem" radius="999px" />
-            <Skeleton width="100%" height="1.6rem" radius="6px" />
-          </div>
-          <div className="track-grid__skeleton-volume">
-            <Skeleton width="0.4rem" height="12rem" />
-          </div>
-        </div>
-      </div>
-    </aside>
-  );
-}
-
 export function InstrumentSkeleton({
   following,
 }: {
@@ -112,10 +75,10 @@ export function InstrumentSkeleton({
         </div>
       </header>
 
+      <SourceSkeleton />
+
       <div className="instrument__workspace">
         <div className="instrument__grid">
-          <SourceSkeleton />
-
           <section
             className="instrument__card instrument__chain-card"
             aria-label="Insert chain"
@@ -156,7 +119,6 @@ export function InstrumentSkeleton({
             </div>
           </section>
         </div>
-        <TrackStripSkeleton />
       </div>
 
       <p className="loading-sr-only" role="status">

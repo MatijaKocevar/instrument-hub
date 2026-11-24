@@ -13,6 +13,7 @@ import {
   sourceRequestForInitTone,
   sourceRequestForPlugin,
 } from "./source";
+import { useDismissableDetails } from "./useDismissableDetails";
 
 const fallbackInputs: readonly ControlAudioChannel[] = [
   { index: 0, name: "channel 1", active: true },
@@ -40,6 +41,7 @@ export function SourcePicker({
   onSourceChange,
 }: SourcePickerProps): ReactElement {
   const [selection, setSelection] = useState("");
+  const detailsRef = useDismissableDetails<HTMLDetailsElement>();
   const assignable = instrumentPlugins(plugins ?? []);
   const inputs =
     audioInputs === null
@@ -73,8 +75,16 @@ export function SourcePicker({
       onSourceChange?.(patch.slot, sourceRequestForPlugin(plugin));
   };
 
+  const closePicker = (): void => {
+    if (detailsRef.current !== null) detailsRef.current.open = false;
+  };
+
   return (
-    <details className="instrument__details" data-testid="source-change">
+    <details
+      className="instrument__details"
+      data-testid="source-change"
+      ref={detailsRef}
+    >
       <summary className="instrument__summary">Change source</summary>
       <div className="instrument__picker">
         <label className="instrument__field" htmlFor="instrument-source-select">
@@ -122,7 +132,10 @@ export function SourcePicker({
             sourceBusy === true ||
             onSourceChange === undefined
           }
-          onClick={choose}
+          onClick={() => {
+            choose();
+            closePicker();
+          }}
         >
           Apply source
         </button>

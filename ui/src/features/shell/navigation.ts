@@ -9,7 +9,6 @@ export interface NavItem {
 
 export const WORKSPACE_ITEMS: readonly NavItem[] = [
   { route: "grid", label: "Grid", shortLabel: "Grid" },
-  { route: "instrument", label: "Instrument", shortLabel: "Instrument" },
   { route: "plugins", label: "Plugins", shortLabel: "Plugins" },
 ];
 

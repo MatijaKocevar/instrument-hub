@@ -26,6 +26,11 @@ export interface GridModel {
 
 function trackInputs(state: ControlState): TrackGridTrackInput[] {
   const slots = new Map(state.slots.map((slot) => [slot.index, slot]));
+  const patches = new Map(
+    state.families
+      .flatMap((family) => family.patches)
+      .map((patch) => [patch.slot, patch]),
+  );
   const tracks = state.tracks ?? [];
 
   return [...tracks]
@@ -33,6 +38,7 @@ function trackInputs(state: ControlState): TrackGridTrackInput[] {
     .slice(0, MAX_TRACKS)
     .map((track) => {
       const slot = slots.get(track.slot);
+      const patch = patches.get(track.slot);
 
       return {
         index: track.index,
@@ -47,6 +53,9 @@ function trackInputs(state: ControlState): TrackGridTrackInput[] {
         volumeStep: track.volumeStep,
         volumeDb: track.volumeDb,
         gain: track.gain,
+        pan: patch?.pan ?? 0,
+        mute: patch?.mute ?? false,
+        solo: patch?.solo ?? false,
         hotFx: track.hotFx,
       };
     });

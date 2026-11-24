@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from "react";
 
 export const SHELL_ROUTES = [
   "grid",
-  "instrument",
   "plugins",
   "audio",
   "settings",
@@ -45,23 +44,6 @@ export function routeFromPath(pathname: string): ShellRoute {
 
 export function pathForRoute(route: ShellRoute): string {
   return `/${route}`;
-}
-
-export function instrumentPathForSlot(slot: number | null): string {
-  if (slot === null || !Number.isInteger(slot) || slot < 0)
-    return "/instrument";
-
-  return `/instrument?slot=${String(slot)}`;
-}
-
-export function slotFromSearch(search: string): number | null {
-  const match = /(?:^\?|&)slot=(-?\d+)(?:&|$)/.exec(search);
-
-  if (match === null || match[1] === undefined) return null;
-
-  const slot = Number.parseInt(match[1], 10);
-
-  return Number.isInteger(slot) && slot >= 0 ? slot : null;
 }
 
 export function parseRoute(path: string): ParsedRoute {

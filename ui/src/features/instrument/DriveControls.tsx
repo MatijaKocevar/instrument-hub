@@ -6,6 +6,7 @@ import {
   driveParametersForPreset,
   drivePresetForModel,
 } from "./drive";
+import { useDismissableDetails } from "./useDismissableDetails";
 
 interface DriveControlsProps {
   readonly insert: ControlFxInsert;
@@ -83,13 +84,18 @@ export function DriveControls({
   );
   const cab = (insert.parameters.cab ?? preset.cab) >= 0.5;
   const baseId = `drive-${String(insert.index)}`;
+  const detailsRef = useDismissableDetails<HTMLDetailsElement>();
 
   const updateParameters = (parameters: Record<string, number>): void => {
     onUpdate?.({ parameters });
   };
 
   return (
-    <details className="instrument__drive" data-testid="fx-drive">
+    <details
+      className="instrument__drive"
+      data-testid="fx-drive"
+      ref={detailsRef}
+    >
       <summary className="instrument__drive-summary">
         <span>Drive controls</span>
         <span className="instrument__drive-summary-model">{preset.label}</span>

@@ -5,14 +5,12 @@ import type { GridTrack } from "./trackModel";
 export interface TrackSelectButtonProps {
   readonly track: GridTrack;
   readonly onSelectTrack: ((index: number) => void) | undefined;
-  readonly onOpenTrack: ((index: number) => void) | undefined;
   readonly onStartRename?: () => void;
 }
 
 export function TrackSelectButton({
   track,
   onSelectTrack,
-  onOpenTrack,
   onStartRename,
 }: TrackSelectButtonProps): ReactElement {
   const empty = !track.hasInstrument;
@@ -29,19 +27,12 @@ export function TrackSelectButton({
       data-track-index={track.index}
       data-slot={track.slot}
       aria-pressed={track.selected}
-      title={`${track.name} · double-click to open`}
+      title={track.name}
       onClick={
         onSelectTrack === undefined
           ? undefined
           : () => {
               onSelectTrack(track.index);
-            }
-      }
-      onDoubleClick={
-        onOpenTrack === undefined
-          ? undefined
-          : () => {
-              onOpenTrack(track.index);
             }
       }
     >

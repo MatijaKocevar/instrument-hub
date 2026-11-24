@@ -11,6 +11,8 @@
 .grid__scroll {
   overflow-x: auto;
   padding-bottom: 1px;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
   -webkit-overflow-scrolling: touch;
 }
 

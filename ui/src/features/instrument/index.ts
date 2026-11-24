@@ -20,9 +20,7 @@ export {
   FADER_MIN_DB,
   FADER_STEP_DB,
   clampDb,
-  clampPan,
   formatDb,
-  formatPan,
   formatStateSize,
   gainFromDb,
   wetPercent,
@@ -39,7 +37,6 @@ export {
   effectPlugins,
   followsArmedSlot,
   instrumentPlugins,
-  instrumentSlotForRoute,
   patchForInstrumentSlot,
 } from "./selection";
 export {

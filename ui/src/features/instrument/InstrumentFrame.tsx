@@ -41,8 +41,8 @@ export function InstrumentFrame({
             No patch selected
           </h2>
           <p className="instrument__lede">
-            Arm a patch on the Grid page, or press a pad on the Launchpad, to
-            open its instrument.
+            Select a track above, or press a pad on the Launchpad, to open its
+            instrument.
           </p>
         </header>
       </section>

@@ -28,6 +28,11 @@ function TrackColumnSkeleton({ index }: { index: number }): ReactElement {
         <Skeleton width="58%" height="0.8rem" />
       </div>
 
+      <div className="track-grid__channel">
+        <Skeleton width="100%" height="0.55rem" />
+        <Skeleton width="100%" height="0.4rem" />
+      </div>
+
       <div className="grid__cell track-grid__cell--volume track-grid__skeleton-volume">
         <Skeleton width="68%" height="2.6rem" radius="999px" />
       </div>

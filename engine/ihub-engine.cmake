@@ -14,6 +14,7 @@ set(IHUB_ENGINE_SOURCES
     "${CMAKE_CURRENT_LIST_DIR}/src/api/midi/MidiGridMap.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/src/api/midi/MidiInputPersistence.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/src/api/Pairing.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/src/api/PairingAddress.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/src/api/PluginBridge.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/src/api/AuthGuard.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/src/api/MeterSampler.cpp"

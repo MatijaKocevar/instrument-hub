@@ -9,7 +9,6 @@ import { TrackSelectButton } from "./TrackSelectButton";
 interface TrackSelectCellProps {
   readonly track: GridTrack;
   readonly onSelectTrack: ((index: number) => void) | undefined;
-  readonly onOpenTrack: ((index: number) => void) | undefined;
   readonly onRenameTrack: ((index: number, name: string) => void) | undefined;
 }
 
@@ -23,7 +22,6 @@ const STATUS_LABELS: Record<TrackStatus, string> = {
 export function TrackSelectCell({
   track,
   onSelectTrack,
-  onOpenTrack,
   onRenameTrack,
 }: TrackSelectCellProps): ReactElement {
   const rename = useInlineRename(track.name, (name) => {
@@ -101,7 +99,6 @@ export function TrackSelectCell({
         <TrackSelectButton
           track={track}
           onSelectTrack={onSelectTrack}
-          onOpenTrack={onOpenTrack}
           {...(canRename ? { onStartRename: rename.start } : {})}
         />
       )}

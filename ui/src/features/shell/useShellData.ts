@@ -2,18 +2,13 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 
 import { gridFromState } from "../grid";
 import {
-  instrumentSlotForRoute,
   patchForInstrumentSlot,
   patchForTrack,
   trackForSlot,
 } from "../instrument";
 import { pluginAssignmentsFromState } from "../plugins";
 import { useAppState, useAppStore } from "../../state/AppStoreContext";
-import {
-  slotFromSearch,
-  type RouterState,
-  type ShellRoute,
-} from "../../state/router";
+import type { RouterState, ShellRoute } from "../../state/router";
 
 export function useShellData(router: RouterState) {
   const app = useAppState();
@@ -25,12 +20,7 @@ export function useShellData(router: RouterState) {
     [state],
   );
   const armedSlot = state?.armedSlot ?? -1;
-  const requestedSlot = slotFromSearch(router.search);
-  const instrumentSlot = instrumentSlotForRoute(
-    router.route,
-    requestedSlot,
-    armedSlot,
-  );
+  const instrumentSlot = armedSlot >= 0 ? armedSlot : null;
   const track =
     state?.layout === "tracks"
       ? trackForSlot(state.tracks, instrumentSlot)
@@ -43,53 +33,38 @@ export function useShellData(router: RouterState) {
           instrumentSlot,
         );
   const prefetched = useRef(false);
-  const prefetchInstrumentSlot = armedSlot >= 0 ? armedSlot : requestedSlot;
+  const hasState = state !== null;
 
   const prefetchRoute = useCallback(
     (route: ShellRoute): void => {
-      if (
-        (route === "plugins" || route === "instrument") &&
-        app.plugins === null &&
-        !app.pluginBusy
-      )
+      if (route === "plugins" && app.plugins === null && !app.pluginBusy)
         void store.loadPlugins();
 
       if (route === "audio" && app.midi === null && !app.midiBusy)
         void store.loadMidi();
-
-      if (route === "instrument" && prefetchInstrumentSlot !== null)
-        void store.loadFxChain(prefetchInstrumentSlot);
     },
-    [
-      app.midi,
-      app.midiBusy,
-      app.pluginBusy,
-      app.plugins,
-      prefetchInstrumentSlot,
-      store,
-    ],
+    [app.midi, app.midiBusy, app.pluginBusy, app.plugins, store],
   );
 
   useEffect(() => {
-    if (state === null || prefetched.current) return;
+    if (!hasState || prefetched.current) return;
 
     prefetched.current = true;
 
     if (app.plugins === null && !app.pluginBusy) void store.loadPlugins();
     if (app.midi === null && !app.midiBusy) void store.loadMidi();
-  }, [app.midi, app.midiBusy, app.pluginBusy, app.plugins, state, store]);
+  }, [app.midi, app.midiBusy, app.pluginBusy, app.plugins, hasState, store]);
 
   useEffect(() => {
-    if (router.route !== "instrument" && router.route !== "plugins") return;
+    if (!hasState) return;
 
-    if (router.route === "instrument" && instrumentSlot !== null)
-      void store.loadFxChain(instrumentSlot);
+    if (instrumentSlot !== null) void store.loadFxChain(instrumentSlot);
 
     const snapshot = store.getSnapshot();
 
     if (snapshot.plugins === null && !snapshot.pluginBusy)
       void store.loadPlugins();
-  }, [router.route, instrumentSlot, store]);
+  }, [hasState, instrumentSlot, store]);
 
   useEffect(() => {
     if (router.route !== "audio") return;

@@ -27,25 +27,6 @@ export function RouteIcon({
         </svg>
       );
 
-    case "instrument":
-      return (
-        <svg
-          viewBox="0 0 24 24"
-          width="20"
-          height="20"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M4 6h8M18 6h2M4 12h3M11 12h9M4 18h8M16 18h4" />
-          <circle cx="14" cy="6" r="2" />
-          <circle cx="9" cy="12" r="2" />
-          <circle cx="14" cy="18" r="2" />
-        </svg>
-      );
-
     case "plugins":
       return (
         <svg

@@ -1,15 +1,11 @@
 import type { ReactElement } from "react";
 
-import { metersUrlFor } from "../grid";
 import { followsArmedSlot, InstrumentPage } from "../instrument";
-import type { RouterState } from "../../state/router";
 import type { ShellData } from "./useShellData";
 
-export function InstrumentRoute({
-  router,
+export function InstrumentPanel({
   shell,
 }: {
-  readonly router: RouterState;
   readonly shell: ShellData;
 }): ReactElement {
   const {
@@ -19,11 +15,8 @@ export function InstrumentRoute({
     armedSlot,
     instrumentSlot,
     instrumentPatch,
-    grid,
     track,
   } = shell;
-  const gridTrack =
-    grid.tracks.find((candidate) => candidate.slot === instrumentSlot) ?? null;
 
   return (
     <InstrumentPage
@@ -42,18 +35,7 @@ export function InstrumentRoute({
       pluginsUnavailable={app.pluginError !== null}
       audioInputs={app.audio?.inputChannels ?? null}
       track={track}
-      gridTrack={gridTrack}
-      metersUrl={metersUrlFor(store.baseUrl, store.token)}
       loading={state === null}
-      onPanChange={(slot, pan) => {
-        void store.updatePatch(slot, { pan });
-      }}
-      onMuteChange={(slot, mute) => {
-        void store.updatePatch(slot, { mute });
-      }}
-      onSoloChange={(slot, solo) => {
-        void store.updatePatch(slot, { solo });
-      }}
       onSourceChange={(slot, source) => {
         void store.changeInstrumentSource(slot, source);
       }}
@@ -90,19 +72,6 @@ export function InstrumentRoute({
       }}
       onRenameTrack={(trackIndex, name) => {
         void store.renameTrack(trackIndex, name);
-      }}
-      onSelectTrack={(trackIndex) => {
-        void store.selectTrack(trackIndex);
-      }}
-      onOpenTrack={(trackIndex) => {
-        void store.selectTrack(trackIndex);
-        router.navigate("/instrument");
-      }}
-      onToggleTrackFx={(trackIndex, hot) => {
-        void store.toggleTrackFx(trackIndex, hot);
-      }}
-      onSetTrackVolume={(trackIndex, gain) => {
-        void store.setTrackVolume(trackIndex, gain);
       }}
     />
   );

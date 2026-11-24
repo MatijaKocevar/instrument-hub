@@ -11,10 +11,12 @@ export interface GridViewProps {
   readonly metersUrl?: string;
   readonly loading?: boolean;
   readonly onSelectTrack?: (index: number) => void;
-  readonly onOpenTrack?: (index: number) => void;
   readonly onToggleTrackFx?: (index: number, hot: number) => void;
   readonly onSetTrackVolume?: (index: number, gain: number) => void;
   readonly onRenameTrack?: (index: number, name: string) => void;
+  readonly onPanChange?: (slot: number, pan: number) => void;
+  readonly onMuteChange?: (slot: number, muted: boolean) => void;
+  readonly onSoloChange?: (slot: number, solo: boolean) => void;
 }
 
 export function GridView({
@@ -22,10 +24,12 @@ export function GridView({
   metersUrl = "",
   loading = false,
   onSelectTrack,
-  onOpenTrack,
   onToggleTrackFx,
   onSetTrackVolume,
   onRenameTrack,
+  onPanChange,
+  onMuteChange,
+  onSoloChange,
 }: GridViewProps): ReactElement {
   return (
     <section
@@ -48,10 +52,12 @@ export function GridView({
           <TrackGridTable
             model={model}
             {...(onSelectTrack !== undefined ? { onSelectTrack } : {})}
-            {...(onOpenTrack !== undefined ? { onOpenTrack } : {})}
             {...(onToggleTrackFx !== undefined ? { onToggleTrackFx } : {})}
             {...(onSetTrackVolume !== undefined ? { onSetTrackVolume } : {})}
             {...(onRenameTrack !== undefined ? { onRenameTrack } : {})}
+            {...(onPanChange !== undefined ? { onPanChange } : {})}
+            {...(onMuteChange !== undefined ? { onMuteChange } : {})}
+            {...(onSoloChange !== undefined ? { onSoloChange } : {})}
           />
         </TrackMeterProvider>
       )}

@@ -6,10 +6,12 @@ import "./trackGrid.css";
 
 export interface TrackGridActions {
   readonly onSelectTrack?: (index: number) => void;
-  readonly onOpenTrack?: (index: number) => void;
   readonly onToggleTrackFx?: (index: number, hot: number) => void;
   readonly onSetTrackVolume?: (index: number, gain: number) => void;
   readonly onRenameTrack?: (index: number, name: string) => void;
+  readonly onPanChange?: (slot: number, pan: number) => void;
+  readonly onMuteChange?: (slot: number, muted: boolean) => void;
+  readonly onSoloChange?: (slot: number, solo: boolean) => void;
 }
 
 export interface TrackGridTableProps extends TrackGridActions {
@@ -19,10 +21,12 @@ export interface TrackGridTableProps extends TrackGridActions {
 export function TrackGridTable({
   model,
   onSelectTrack,
-  onOpenTrack,
   onToggleTrackFx,
   onSetTrackVolume,
   onRenameTrack,
+  onPanChange,
+  onMuteChange,
+  onSoloChange,
 }: TrackGridTableProps): ReactElement {
   return (
     <div className="grid__scroll">
@@ -39,10 +43,12 @@ export function TrackGridTable({
             key={track.id}
             track={track}
             {...(onSelectTrack !== undefined ? { onSelectTrack } : {})}
-            {...(onOpenTrack !== undefined ? { onOpenTrack } : {})}
             {...(onToggleTrackFx !== undefined ? { onToggleTrackFx } : {})}
             {...(onSetTrackVolume !== undefined ? { onSetTrackVolume } : {})}
             {...(onRenameTrack !== undefined ? { onRenameTrack } : {})}
+            {...(onPanChange !== undefined ? { onPanChange } : {})}
+            {...(onMuteChange !== undefined ? { onMuteChange } : {})}
+            {...(onSoloChange !== undefined ? { onSoloChange } : {})}
           />
         ))}
       </div>

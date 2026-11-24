@@ -1,17 +1,5 @@
 import type { ControlPatch, ControlPlugin } from "../../api/client";
 
-export function instrumentSlotForRoute(
-  route: string,
-  requestedSlot: number | null,
-  armedSlot: number,
-): number | null {
-  if (route !== "instrument") return null;
-
-  if (armedSlot >= 0) return armedSlot;
-
-  return requestedSlot;
-}
-
 export function followsArmedSlot(armedSlot: number): boolean {
   return armedSlot >= 0;
 }

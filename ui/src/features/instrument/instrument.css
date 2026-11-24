@@ -138,113 +138,12 @@
 
 .instrument__workspace {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 208px;
+  grid-template-columns: minmax(0, 1fr);
   align-items: stretch;
   gap: var(--ih-space-3);
   min-width: 0;
   min-height: 0;
   flex: 1 1 auto;
-}
-
-.instrument__strip {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ih-space-1);
-  min-width: 0;
-  min-height: 0;
-}
-
-.instrument__strip-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 2px;
-  color: var(--ih-muted);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.instrument__strip-slot {
-  color: var(--ih-dim);
-  font-family: var(--ih-mono);
-  font-size: 12px;
-  font-weight: 400;
-}
-
-.instrument__strip-body {
-  flex: 1 1 auto;
-  min-height: 0;
-}
-
-.instrument__strip-body .track-grid__column {
-  height: 100%;
-  background: var(--ih-panel-gradient);
-  box-shadow: var(--ih-shadow);
-}
-
-.instrument__live-track {
-  grid-template-rows:
-    minmax(72px, auto)
-    minmax(48px, auto)
-    minmax(48px, auto)
-    auto
-    minmax(0, 1fr);
-}
-
-.instrument__live-track .track-grid__volume {
-  min-height: 12rem;
-}
-
-.instrument__live-channel {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ih-space-1);
-  padding: 8px;
-  background: var(--ih-panel-deep);
-}
-
-.instrument__live-channel-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--ih-space-1);
-}
-
-.instrument__live-label {
-  color: var(--ih-muted);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.instrument__live-value {
-  color: var(--ih-text-bright);
-  font-family: var(--ih-mono);
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-}
-
-.instrument__live-fader {
-  width: 100%;
-  min-height: 20px;
-  accent-color: var(--ih-accent);
-  touch-action: manipulation;
-}
-
-.instrument__live-channel .instrument__toggles {
-  display: flex;
-  gap: 4px;
-}
-
-.instrument__live-channel .instrument__toggle {
-  flex: 1;
-  min-height: 32px;
-  min-width: 0;
-  padding: 2px 4px;
-  font-size: 12px;
 }
 
 .instrument__grid {
@@ -392,11 +291,6 @@
   color: var(--ih-muted);
   font-size: 13px;
   line-height: 1.4;
-}
-
-.instrument__toggles {
-  display: flex;
-  gap: var(--ih-space-1);
 }
 
 .instrument__toggle,
@@ -867,18 +761,6 @@
 
   .instrument__chain-card .instrument__chain-row {
     flex: none;
-  }
-
-  .instrument__strip {
-    width: 100%;
-    max-width: 240px;
-    justify-self: end;
-    align-self: start;
-  }
-
-  .instrument__strip-body {
-    flex: none;
-    height: 500px;
   }
 }
 
