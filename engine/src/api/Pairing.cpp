@@ -228,21 +228,6 @@ std::size_t PairingManager::pairedClientCount() const {
     return tokens.size();
 }
 
-std::string PairingManager::discoverLanAddress() {
-    auto local = juce::IPAddress::getLocalAddress(false);
-
-    if (local.toString().isNotEmpty() && local.toString() != "127.0.0.1")
-        return local.toString().toStdString();
-
-    for (const auto& address : juce::IPAddress::getAllAddresses(false)) {
-        const auto text = address.toString();
-
-        if (text.isNotEmpty() && text != "127.0.0.1") return text.toStdString();
-    }
-
-    return "127.0.0.1";
-}
-
 bool PairingManager::isValidCode(const std::string& codeToCheck) {
     if (codeToCheck.size() != static_cast<std::size_t>(codeDigits)) return false;
 
