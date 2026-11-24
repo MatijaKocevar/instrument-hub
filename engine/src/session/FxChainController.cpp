@@ -24,6 +24,7 @@ void FxChainController::setFormat(double newSampleRate, int newMaximumBlockSize,
 }
 
 void FxChainController::build(const std::vector<SessionSlotConfig>& slotConfigs,
+                              const std::vector<AudioEngine::FxInsertConfig>& masterFxChain,
                               juce::AudioPluginFormatManager& formatManager,
                               const AudioEngine::FxTransport& transport) {
     reset();
@@ -51,9 +52,25 @@ void FxChainController::build(const std::vector<SessionSlotConfig>& slotConfigs,
                       numChannels);
         racks.push_back(std::move(rack));
     }
+
+    masterRack = std::make_unique<AudioEngine::FxRack>(formats);
+
+    for (const auto& fx : masterFxChain) {
+        std::string fxError;
+
+        if (!masterRack->add(fx, -1, sampleRate, maximumBlockSize, numChannels, fxError))
+            juce::Logger::writeToLog("session: master insert skipped: " + juce::String(fxError));
+    }
+
+    masterRack->setTransport(transport);
+    masterRack->rebuild(engine->getBus().getMasterChain(), sampleRate, maximumBlockSize,
+                        numChannels);
 }
 
-void FxChainController::reset() noexcept { racks.clear(); }
+void FxChainController::reset() noexcept {
+    masterRack.reset();
+    racks.clear();
+}
 
 bool FxChainController::getSnapshot(int slot, AudioEngine::FxChainSnapshot& snapshot,
                                     std::string& error) const {
@@ -191,6 +208,8 @@ void FxChainController::updateTransport(const AudioEngine::FxTransport& transpor
 
     for (auto& rack : racks)
         if (rack != nullptr) rack->setTransport(transport);
+
+    if (masterRack != nullptr) masterRack->setTransport(transport);
 }
 
 bool FxChainController::beginEdit(int slot, bool streamActive, std::string& error) {

@@ -1,16 +1,19 @@
 import type { ReactElement } from "react";
 
 import { GridView, metersUrlFor } from "../grid";
+import { masterStagePath, type RouterState } from "../../state/router";
 import { InstrumentPanel } from "./InstrumentPanel";
 import type { ShellData } from "./useShellData";
 import "./stage.css";
 
 export function GridRoute({
+  router,
   shell,
 }: {
+  readonly router: RouterState;
   readonly shell: ShellData;
 }): ReactElement {
-  const { state, grid, store } = shell;
+  const { state, grid, store, master } = shell;
 
   return (
     <div className="stage" data-testid="stage-page">
@@ -19,7 +22,13 @@ export function GridRoute({
           model={grid}
           metersUrl={metersUrlFor(store.baseUrl, store.token)}
           loading={state === null}
+          masterGain={state?.settings.masterGain ?? 1}
+          masterBalance={state?.settings.masterBalance ?? 0}
+          masterFx={state?.master.fx ?? []}
+          masterSelected={master}
           onSelectTrack={(index) => {
+            if (master) router.navigate("/grid");
+
             void store.selectTrack(index);
           }}
           onToggleTrackFx={(index, hot) => {
@@ -39,6 +48,18 @@ export function GridRoute({
           }}
           onSoloChange={(slot, solo) => {
             void store.updatePatch(slot, { solo });
+          }}
+          onSetMasterGain={(gain) => {
+            void store.setMasterGain(gain);
+          }}
+          onSetMasterBalance={(balance) => {
+            void store.setMasterBalance(balance);
+          }}
+          onToggleMasterFx={(index, bypassed) => {
+            void store.setMasterFxBypass(index, bypassed);
+          }}
+          onOpenMaster={() => {
+            router.navigate(masterStagePath());
           }}
         />
       </div>

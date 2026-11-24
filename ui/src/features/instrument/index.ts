@@ -1,4 +1,6 @@
 export { InstrumentPage, type InstrumentPageProps } from "./InstrumentPage";
+export { InsertChain } from "./InsertChain";
+export { MasterPage, type MasterPageProps } from "./MasterPage";
 export {
   chainWithBypass,
   chainWithInsertUpdate,

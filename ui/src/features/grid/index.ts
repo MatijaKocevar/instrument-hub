@@ -1,10 +1,14 @@
 export { GridView, type GridViewProps } from "./GridView";
+export { MasterTrack, type MasterTrackProps } from "./MasterTrack";
+export { MasterVolumeFader } from "./MasterVolumeFader";
+export type { MasterFxEntry } from "./MasterFxToggle";
 export {
   clampColourIndex,
   EMPTY_COLOUR,
   trackColourForIndex,
   TRACK_COLOURS,
 } from "./colours";
+export { clampPan, formatPan } from "./format";
 export {
   gridFromState,
   type GridLayout,

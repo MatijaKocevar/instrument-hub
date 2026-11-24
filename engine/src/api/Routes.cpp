@@ -12,6 +12,7 @@ void registerRoutes(httplib::Server& server, RouteContext context) {
     Routes::registerProjectDialogRoutes(server, context);
     Routes::registerPatchRoutes(server, context);
     Routes::registerFxRoutes(server, context);
+    Routes::registerMasterFxRoutes(server, context);
     Routes::registerAudioRoutes(server, context);
     Routes::registerMidiRoutes(server, context);
     Routes::registerPluginRoutes(server, context);

@@ -17,6 +17,13 @@ bool StateStore::updateSettings(const juce::var& patch, std::string& error) {
         return false;
     }
 
+    MasterGainHandler gainHandler;
+    MasterBalanceHandler balanceHandler;
+    double gain = 0.0;
+    double balance = 0.0;
+    bool applyGain = false;
+    bool applyBalance = false;
+
     {
         const std::lock_guard<std::mutex> lock(mutex);
         auto next = settings;
@@ -32,6 +39,15 @@ bool StateStore::updateSettings(const juce::var& patch, std::string& error) {
                 if (!detail::readNumber(value, "masterGain", 0.0, 1.5, parsed, error)) return false;
 
                 next.masterGain = parsed;
+                applyGain = true;
+            } else if (name.toString() == "masterBalance") {
+                double parsed = 0.0;
+
+                if (!detail::readNumber(value, "masterBalance", -1.0, 1.0, parsed, error))
+                    return false;
+
+                next.masterBalance = parsed;
+                applyBalance = true;
             } else if (name.toString() == "inputGain") {
                 double parsed = 0.0;
 
@@ -58,8 +74,15 @@ bool StateStore::updateSettings(const juce::var& patch, std::string& error) {
 
         if (!persistMixerSettings(next, error)) return false;
 
+        gain = next.masterGain;
+        balance = next.masterBalance;
+        gainHandler = masterGainHandler;
+        balanceHandler = masterBalanceHandler;
         settings = next;
     }
+
+    if (applyGain && gainHandler != nullptr) gainHandler(gain);
+    if (applyBalance && balanceHandler != nullptr) balanceHandler(balance);
 
     notifyChanged("settings", -1);
 

@@ -153,12 +153,22 @@ public:
 
     void setFxTunerProvider(FxTunerProvider provider);
 
+    void setMasterFxHandlers(MasterFxChainProvider provider, MasterFxCommandHandler handler);
+
+    void setMasterGainHandler(MasterGainHandler handler);
+
+    void setMasterBalanceHandler(MasterBalanceHandler handler);
+
     bool getFxChain(int slot, FxChainState& chain, std::string& error) const;
 
     bool getFxTuner(int slot, int index, FxTunerState& tuner, std::string& error) const;
 
     bool applyFxCommand(int slot, const FxCommand& command, FxChainState& chain,
                         std::string& error);
+
+    bool getMasterFxChain(FxChainState& chain, std::string& error) const;
+
+    bool applyMasterFxCommand(const FxCommand& command, FxChainState& chain, std::string& error);
 
     StateSnapshot snapshot() const;
     double getUptimeMs() const noexcept;
@@ -217,6 +227,10 @@ private:
     FxChainProvider fxProvider;
     FxCommandHandler fxHandler;
     FxTunerProvider fxTunerProvider;
+    MasterFxChainProvider masterFxProvider;
+    MasterFxCommandHandler masterFxHandler;
+    MasterGainHandler masterGainHandler;
+    MasterBalanceHandler masterBalanceHandler;
     TrackGainHandler trackGainHandler;
     TransportProvider transportProvider;
     SlotRuntimeProvider slotRuntimeProvider;

@@ -46,6 +46,14 @@ export function pathForRoute(route: ShellRoute): string {
   return `/${route}`;
 }
 
+export function masterStagePath(): string {
+  return "/grid?master=1";
+}
+
+export function masterFromSearch(search: string): boolean {
+  return /(?:^\?|&)master=1(?:&|$)/.test(search);
+}
+
 export function parseRoute(path: string): ParsedRoute {
   const { pathname, search } = splitPath(path);
 

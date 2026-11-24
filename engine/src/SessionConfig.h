@@ -90,6 +90,7 @@ struct SessionConfig {
     SessionDeviceConfig device;
     std::vector<SessionSlotConfig> slots;
     std::vector<SessionTrackConfig> tracks;
+    std::vector<AudioEngine::FxInsertConfig> masterFxChain;
 
     SessionLayout layout = SessionLayout::tracks;
 

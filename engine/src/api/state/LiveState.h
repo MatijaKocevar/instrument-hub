@@ -27,6 +27,17 @@ using SlotRuntimeProvider = std::function<SlotRuntimeState(int slot)>;
 
 using TransportProvider = std::function<TransportState()>;
 
+struct MasterFxState {
+    int index = 0;
+    std::string id;
+    std::string name;
+    bool bypassed = false;
+};
+
+struct MasterState {
+    std::vector<MasterFxState> fx;
+};
+
 struct StateSnapshot {
     int schemaVersion = 1;
     std::uint64_t revision = 0;
@@ -41,6 +52,8 @@ struct StateSnapshot {
     std::vector<PluginPageStatus> pages;
 
     std::vector<FamilyState> families;
+
+    MasterState master;
 
     SettingsState settings;
     TransportState transport;

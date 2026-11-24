@@ -233,7 +233,8 @@ bool Session::build(const SessionConfig& newConfig, juce::String& error, bool ke
 
     fxChain.setEngine(engine.get());
     fxChain.setFormat(sampleRate, maximumBlockSize, numChannels);
-    fxChain.build(config.slots, *pluginFormats, transportControl.getFxTransport());
+    fxChain.build(config.slots, config.masterFxChain, *pluginFormats,
+                  transportControl.getFxTransport());
 
     const int initial = juce::jlimit(0, slotCount - 1, config.initialSlot);
     warmPool.setActiveSlot(initial);

@@ -4,6 +4,35 @@
 
 namespace ihub::app {
 
+namespace {
+
+bool toFxInsertConfig(const project::FxConfig& sourceFx, AudioEngine::FxInsertConfig& fx) {
+    fx = {};
+    fx.bypassed = sourceFx.bypassed;
+    fx.id = sourceFx.id;
+    fx.name = sourceFx.name;
+
+    if (sourceFx.kind == project::FxKind::plugin) {
+        fx.type = AudioEngine::FxInsertType::vst3;
+        fx.path = sourceFx.id;
+    } else if (!sourceFx.type.empty()) {
+        if (!AudioEngine::fxInsertTypeFromString(sourceFx.type, fx.type)) return false;
+    } else if (!AudioEngine::fxInsertTypeFromString(sourceFx.id, fx.type)) {
+        return false;
+    }
+
+    for (const auto& [key, value] : sourceFx.parameters) {
+        if (key == "wet")
+            fx.wet = juce::jlimit(0.0f, 1.0f, value);
+        else
+            fx.parameters[key] = value;
+    }
+
+    return true;
+}
+
+}  // namespace
+
 void applyProjectSlot(const project::SlotConfig& source, SessionSlotConfig& slot) {
     slot.gain = source.gain;
     slot.pan = source.pan;
@@ -58,27 +87,23 @@ void applyProjectSlot(const project::SlotConfig& source, SessionSlotConfig& slot
 
     for (const auto& sourceFx : source.fxChain) {
         AudioEngine::FxInsertConfig fx;
-        fx.bypassed = sourceFx.bypassed;
-        fx.id = sourceFx.id;
-        fx.name = sourceFx.name;
 
-        if (sourceFx.kind == project::FxKind::plugin) {
-            fx.type = AudioEngine::FxInsertType::vst3;
-            fx.path = sourceFx.id;
-        } else if (!sourceFx.type.empty()) {
-            if (!AudioEngine::fxInsertTypeFromString(sourceFx.type, fx.type)) continue;
-        } else if (!AudioEngine::fxInsertTypeFromString(sourceFx.id, fx.type)) {
-            continue;
-        }
-
-        for (const auto& [key, value] : sourceFx.parameters) {
-            if (key == "wet")
-                fx.wet = juce::jlimit(0.0f, 1.0f, value);
-            else
-                fx.parameters[key] = value;
-        }
+        if (!toFxInsertConfig(sourceFx, fx)) continue;
 
         slot.fxChain.push_back(std::move(fx));
+    }
+}
+
+void applyProjectMasterFx(const std::vector<project::FxConfig>& source,
+                          std::vector<AudioEngine::FxInsertConfig>& destination) {
+    destination.clear();
+
+    for (const auto& sourceFx : source) {
+        AudioEngine::FxInsertConfig fx;
+
+        if (!toFxInsertConfig(sourceFx, fx)) continue;
+
+        destination.push_back(std::move(fx));
     }
 }
 

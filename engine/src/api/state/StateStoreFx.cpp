@@ -16,6 +16,23 @@ void StateStore::setFxTunerProvider(FxTunerProvider provider) {
     fxTunerProvider = std::move(provider);
 }
 
+void StateStore::setMasterFxHandlers(MasterFxChainProvider provider,
+                                     MasterFxCommandHandler handler) {
+    const std::lock_guard<std::mutex> lock(mutex);
+    masterFxProvider = std::move(provider);
+    masterFxHandler = std::move(handler);
+}
+
+void StateStore::setMasterGainHandler(MasterGainHandler handler) {
+    const std::lock_guard<std::mutex> lock(mutex);
+    masterGainHandler = std::move(handler);
+}
+
+void StateStore::setMasterBalanceHandler(MasterBalanceHandler handler) {
+    const std::lock_guard<std::mutex> lock(mutex);
+    masterBalanceHandler = std::move(handler);
+}
+
 bool StateStore::getFxChain(int slot, FxChainState& chain, std::string& error) const {
     FxChainProvider provider;
 
@@ -136,6 +153,58 @@ bool StateStore::applyFxCommand(int slot, const FxCommand& command, FxChainState
             notifyEdited("track", index);
             notifyChanged("track", index);
         }
+    }
+
+    return applied;
+}
+
+bool StateStore::getMasterFxChain(FxChainState& chain, std::string& error) const {
+    MasterFxChainProvider provider;
+
+    {
+        const std::lock_guard<std::mutex> lock(mutex);
+        provider = masterFxProvider;
+    }
+
+    if (provider == nullptr) {
+        error = "no audio session is attached";
+        return false;
+    }
+
+    try {
+        return provider(chain, error);
+    } catch (...) {
+        error = "the master FX chain reader failed";
+        return false;
+    }
+}
+
+bool StateStore::applyMasterFxCommand(const FxCommand& command, FxChainState& chain,
+                                      std::string& error) {
+    MasterFxCommandHandler handler;
+
+    {
+        const std::lock_guard<std::mutex> lock(mutex);
+        handler = masterFxHandler;
+    }
+
+    if (handler == nullptr) {
+        error = "no audio session is attached";
+        return false;
+    }
+
+    bool applied = false;
+
+    try {
+        applied = handler(command, chain, error);
+    } catch (...) {
+        error = "the master FX chain edit failed";
+        return false;
+    }
+
+    if (applied) {
+        notifyEdited("master", -1);
+        notifyChanged("master", -1);
     }
 
     return applied;

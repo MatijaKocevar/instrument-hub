@@ -37,7 +37,7 @@
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
   gap: var(--ih-space-1);
-  min-width: 34rem;
+  min-width: 50rem;
   height: 100%;
 }
 
@@ -687,7 +687,7 @@
   padding: 8px 6px;
 }
 
-@media (max-width: 1150px) {
+@media (max-width: 1400px) {
   .track-grid__selector-state {
     display: none;
   }

@@ -152,7 +152,20 @@ export function isControlState(value: unknown): value is ControlState {
             typeof patch.colorIndex === "number",
         ),
     ) &&
+    candidate.master !== null &&
+    typeof candidate.master === "object" &&
+    Array.isArray(candidate.master.fx) &&
+    candidate.master.fx.every(
+      (fx) =>
+        fx !== null &&
+        typeof fx === "object" &&
+        typeof fx.index === "number" &&
+        typeof fx.id === "string" &&
+        typeof fx.name === "string" &&
+        typeof fx.bypassed === "boolean",
+    ) &&
     typeof candidate.settings?.masterGain === "number" &&
+    typeof candidate.settings?.masterBalance === "number" &&
     typeof candidate.transport?.bpm === "number"
   );
 }

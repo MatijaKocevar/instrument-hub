@@ -8,7 +8,11 @@ import {
 } from "../instrument";
 import { pluginAssignmentsFromState } from "../plugins";
 import { useAppState, useAppStore } from "../../state/AppStoreContext";
-import type { RouterState, ShellRoute } from "../../state/router";
+import {
+  masterFromSearch,
+  type RouterState,
+  type ShellRoute,
+} from "../../state/router";
 
 export function useShellData(router: RouterState) {
   const app = useAppState();
@@ -20,7 +24,8 @@ export function useShellData(router: RouterState) {
     [state],
   );
   const armedSlot = state?.armedSlot ?? -1;
-  const instrumentSlot = armedSlot >= 0 ? armedSlot : null;
+  const master = masterFromSearch(router.search);
+  const instrumentSlot = master ? null : armedSlot >= 0 ? armedSlot : null;
   const track =
     state?.layout === "tracks"
       ? trackForSlot(state.tracks, instrumentSlot)
@@ -58,13 +63,17 @@ export function useShellData(router: RouterState) {
   useEffect(() => {
     if (!hasState) return;
 
-    if (instrumentSlot !== null) void store.loadFxChain(instrumentSlot);
+    if (master) {
+      void store.loadMasterFxChain({ force: true });
+    } else if (instrumentSlot !== null) {
+      void store.loadFxChain(instrumentSlot);
+    }
 
     const snapshot = store.getSnapshot();
 
     if (snapshot.plugins === null && !snapshot.pluginBusy)
       void store.loadPlugins();
-  }, [hasState, instrumentSlot, store]);
+  }, [hasState, instrumentSlot, master, store]);
 
   useEffect(() => {
     if (router.route !== "audio") return;
@@ -82,6 +91,7 @@ export function useShellData(router: RouterState) {
     grid,
     pluginAssignments,
     armedSlot,
+    master,
     instrumentSlot,
     instrumentPatch,
     track,

@@ -149,7 +149,7 @@ export function InstrumentPage({
           <div className="instrument__workspace">
             <div className="instrument__grid">
               <InsertChain
-                patch={patch}
+                slot={patch.slot}
                 chain={chain}
                 chainUnavailable={chainUnavailable}
                 chainBusy={chainBusy}

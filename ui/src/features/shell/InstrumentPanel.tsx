@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 
-import { followsArmedSlot, InstrumentPage } from "../instrument";
+import { followsArmedSlot, InstrumentPage, MasterPage } from "../instrument";
 import type { ShellData } from "./useShellData";
 
 export function InstrumentPanel({
@@ -13,10 +13,43 @@ export function InstrumentPanel({
     store,
     state,
     armedSlot,
+    master,
     instrumentSlot,
     instrumentPatch,
     track,
   } = shell;
+
+  if (master) {
+    return (
+      <MasterPage
+        chain={app.masterFxChain}
+        chainUnavailable={app.masterFxError !== null}
+        chainBusy={app.masterFxBusy}
+        plugins={app.plugins?.plugins ?? null}
+        gain={state?.settings.masterGain ?? 1}
+        balance={state?.settings.masterBalance ?? 0}
+        loading={state === null}
+        onAddInsert={(insert) => {
+          void store.addMasterFxInsert(insert);
+        }}
+        onRemoveInsert={(index) => {
+          void store.removeMasterFxInsert(index);
+        }}
+        onToggleBypass={(index, bypassed) => {
+          void store.setMasterFxBypass(index, bypassed);
+        }}
+        onMoveInsert={(from, to) => {
+          void store.moveMasterFxInsert(from, to);
+        }}
+        onUpdateInsert={(index, update) => {
+          void store.updateMasterFxInsert(index, update);
+        }}
+        onRetryChain={() => {
+          void store.loadMasterFxChain({ force: true });
+        }}
+      />
+    );
+  }
 
   return (
     <InstrumentPage

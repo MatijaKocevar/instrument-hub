@@ -1,0 +1,52 @@
+.grid__stage {
+  display: flex;
+  flex: 1 1 auto;
+  gap: var(--ih-space-1);
+  min-width: 0;
+  min-height: 0;
+}
+
+.grid__stage > .grid__scroll {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+}
+
+.track-grid__column.master-track {
+  flex: 0 0 168px;
+  width: 168px;
+  min-height: 0;
+}
+
+.master-track__head {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: var(--ih-panel);
+}
+
+.master-track__head::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 2;
+  height: 3px;
+  background: var(--ih-accent);
+  content: "";
+  pointer-events: none;
+}
+
+@media (max-width: 1100px) {
+  .track-grid__column.master-track {
+    flex-basis: 150px;
+    width: 150px;
+  }
+}
+
+@media (max-width: 900px) {
+  .track-grid__column.master-track {
+    flex-basis: 132px;
+    width: 132px;
+  }
+}

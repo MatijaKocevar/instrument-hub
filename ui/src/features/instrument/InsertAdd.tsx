@@ -1,10 +1,6 @@
 import { useState, type ReactElement } from "react";
 
-import type {
-  ControlFxInsertRequest,
-  ControlPatch,
-  ControlPlugin,
-} from "../../api/client";
+import type { ControlFxInsertRequest, ControlPlugin } from "../../api/client";
 import { DRIVE_PRESETS, insertRequestForDrivePreset } from "./drive";
 import {
   BUILTIN_INSERT_TYPES,
@@ -18,7 +14,8 @@ import { effectPlugins } from "./selection";
 import { insertRequestForTuner } from "./tuner";
 
 interface InsertAddProps {
-  readonly patch: ControlPatch;
+  readonly slot: number;
+  readonly showTuner?: boolean;
   readonly plugins?: readonly ControlPlugin[] | null;
   readonly existingIds?: readonly string[];
   readonly chainBusy?: boolean;
@@ -26,7 +23,8 @@ interface InsertAddProps {
 }
 
 export function InsertAdd({
-  patch,
+  slot,
+  showTuner = true,
   plugins,
   existingIds = [],
   chainBusy,
@@ -51,11 +49,13 @@ export function InsertAdd({
         label: insertLabel(type),
       })),
     },
-    {
+  ];
+
+  if (showTuner)
+    groups.push({
       label: "Tools",
       options: [{ value: "tuner", label: "Tuner" }],
-    },
-  ];
+    });
 
   if (effects.length > 0)
     groups.push({
@@ -68,7 +68,7 @@ export function InsertAdd({
 
   const add = (): void => {
     if (selection === "tuner") {
-      onAddInsert?.(patch.slot, insertRequestForTuner(existingIds));
+      onAddInsert?.(slot, insertRequestForTuner(existingIds));
       return;
     }
 
@@ -79,10 +79,7 @@ export function InsertAdd({
       );
 
       if (preset !== undefined)
-        onAddInsert?.(
-          patch.slot,
-          insertRequestForDrivePreset(preset, existingIds),
-        );
+        onAddInsert?.(slot, insertRequestForDrivePreset(preset, existingIds));
 
       return;
     }
@@ -91,7 +88,7 @@ export function InsertAdd({
       const type = selection.slice("builtin:".length) as BuiltinInsertType;
 
       if ((BUILTIN_INSERT_TYPES as readonly string[]).includes(type))
-        onAddInsert?.(patch.slot, insertRequestForBuiltin(type));
+        onAddInsert?.(slot, insertRequestForBuiltin(type));
 
       return;
     }
@@ -102,7 +99,7 @@ export function InsertAdd({
       );
 
       if (plugin !== undefined)
-        onAddInsert?.(patch.slot, insertRequestForPlugin(plugin));
+        onAddInsert?.(slot, insertRequestForPlugin(plugin));
     }
   };
 

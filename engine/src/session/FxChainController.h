@@ -32,6 +32,7 @@ public:
     void setFormat(double sampleRate, int maximumBlockSize, int numChannels) noexcept;
 
     void build(const std::vector<SessionSlotConfig>& slotConfigs,
+               const std::vector<AudioEngine::FxInsertConfig>& masterFxChain,
                juce::AudioPluginFormatManager& formats, const AudioEngine::FxTransport& transport);
 
     void reset() noexcept;
@@ -59,6 +60,27 @@ public:
     bool clear(int slot, AudioEngine::FxChainSnapshot& snapshot, std::string& error,
                bool streamActive);
 
+    bool getMasterSnapshot(AudioEngine::FxChainSnapshot& snapshot, std::string& error) const;
+
+    bool addMaster(const AudioEngine::FxInsertConfig& insert, int position,
+                   AudioEngine::FxChainSnapshot& snapshot, std::string& error, bool streamActive);
+
+    bool replaceMaster(const std::vector<AudioEngine::FxInsertConfig>& chain,
+                       AudioEngine::FxChainSnapshot& snapshot, std::string& error,
+                       bool streamActive);
+
+    bool updateMaster(int index, const AudioEngine::FxInsertPatch& patch,
+                      AudioEngine::FxChainSnapshot& snapshot, std::string& error,
+                      bool streamActive);
+
+    bool removeMaster(int index, AudioEngine::FxChainSnapshot& snapshot, std::string& error,
+                      bool streamActive);
+
+    bool reorderMaster(const std::vector<int>& order, AudioEngine::FxChainSnapshot& snapshot,
+                       std::string& error, bool streamActive);
+
+    bool clearMaster(AudioEngine::FxChainSnapshot& snapshot, std::string& error, bool streamActive);
+
     void updateTransport(const AudioEngine::FxTransport& transport) noexcept;
 
     void noteBlockRendered() noexcept { renderEpoch.fetch_add(1, std::memory_order_release); }
@@ -69,10 +91,16 @@ private:
     void rebuild(int slot);
     bool makeSnapshot(int slot, AudioEngine::FxChainSnapshot& snapshot) const;
 
+    bool beginMasterEdit(bool streamActive, std::string& error);
+    void endMasterEdit() noexcept;
+    void rebuildMaster();
+    bool makeMasterSnapshot(AudioEngine::FxChainSnapshot& snapshot) const;
+
     mutable std::mutex mutex;
     AudioEngine::AudioEngine* engine = nullptr;
     juce::AudioPluginFormatManager* formats = nullptr;
     std::vector<std::unique_ptr<AudioEngine::FxRack>> racks;
+    std::unique_ptr<AudioEngine::FxRack> masterRack;
 
     double sampleRate = 48000.0;
     int maximumBlockSize = 128;

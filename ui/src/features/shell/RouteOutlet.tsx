@@ -14,7 +14,8 @@ export function RouteOutlet({
   readonly router: RouterState;
   readonly shell: ShellData;
 }): ReactElement {
-  if (router.route === "grid") return <GridRoute shell={shell} />;
+  if (router.route === "grid")
+    return <GridRoute router={router} shell={shell} />;
 
   if (router.route === "plugins") return <PluginsRoute shell={shell} />;
 

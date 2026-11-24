@@ -40,6 +40,40 @@ function TrackColumnSkeleton({ index }: { index: number }): ReactElement {
   );
 }
 
+export function MasterTrackSkeleton(): ReactElement {
+  return (
+    <section
+      className="track-grid__column master-track master-track--skeleton"
+      aria-hidden="true"
+    >
+      <div className="grid__cell track-grid__cell--track">
+        <div className="track-grid__skeleton-track">
+          <Skeleton width="38%" height="0.55rem" />
+          <Skeleton width="72%" height="0.9rem" />
+          <Skeleton width="52%" height="0.55rem" />
+        </div>
+      </div>
+
+      <div className="grid__cell track-grid__cell--fx track-grid__skeleton-cell">
+        <Skeleton width="58%" height="0.8rem" />
+      </div>
+
+      <div className="grid__cell track-grid__cell--fx track-grid__skeleton-cell">
+        <Skeleton width="58%" height="0.8rem" />
+      </div>
+
+      <div className="track-grid__channel">
+        <Skeleton width="100%" height="0.55rem" />
+        <Skeleton width="100%" height="0.4rem" />
+      </div>
+
+      <div className="grid__cell track-grid__cell--volume track-grid__skeleton-volume">
+        <Skeleton width="68%" height="2.6rem" radius="999px" />
+      </div>
+    </section>
+  );
+}
+
 export function TrackGridSkeleton(): ReactElement {
   return (
     <div className="grid__scroll" data-testid="grid-skeleton" aria-busy="true">

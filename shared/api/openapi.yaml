@@ -1222,6 +1222,239 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
 
+  /master/fx:
+    get:
+      tags: [control]
+      operationId: getMasterFxChain
+      summary: Read the master insert chain
+      description: |
+        Returns the ordered inserts on the master bus, after the track mix and
+        before the master fader and limiter. `slot` is -1 for the master bus.
+      security:
+        - tokenHeader: []
+        - bearerAuth: []
+        - {}
+      responses:
+        "200":
+          description: The master insert chain
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FxChain"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          description: No audio session is attached
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      tags: [control]
+      operationId: addMasterFxInsert
+      summary: Append or insert a master effect
+      description: |
+        Same body as adding a patch insert. The response is the complete master
+        chain after the change.
+      security:
+        - tokenHeader: []
+        - bearerAuth: []
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FxInsertRequest"
+      responses:
+        "200":
+          description: The master chain after the insert
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FxChain"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          description: No audio session is attached
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    put:
+      tags: [control]
+      operationId: replaceMasterFxChain
+      summary: Replace the master insert chain
+      description: |
+        Builds the complete master chain from `chain` in one atomic operation.
+        An empty array clears it.
+      security:
+        - tokenHeader: []
+        - bearerAuth: []
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FxChainReplace"
+      responses:
+        "200":
+          description: The master chain after the replacement
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FxChain"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          description: No audio session is attached
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    delete:
+      tags: [control]
+      operationId: clearMasterFxChain
+      summary: Clear the master insert chain
+      security:
+        - tokenHeader: []
+        - bearerAuth: []
+        - {}
+      responses:
+        "200":
+          description: The empty master chain
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FxChain"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          description: No audio session is attached
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /master/fx/reorder:
+    post:
+      tags: [control]
+      operationId: reorderMasterFxChain
+      summary: Reorder the master inserts
+      description: |
+        `order` must be a permutation of the current insert indices;
+        `order[0]` becomes the first insert.
+      security:
+        - tokenHeader: []
+        - bearerAuth: []
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FxReorderRequest"
+      responses:
+        "200":
+          description: The reordered master chain
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FxChain"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          description: No audio session is attached
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /master/fx/{index}:
+    parameters:
+      - name: index
+        in: path
+        required: true
+        description: 0-based insert index in the current master chain.
+        schema:
+          type: integer
+          minimum: 0
+    patch:
+      tags: [control]
+      operationId: updateMasterFxInsert
+      summary: Bypass, balance, re-parameterise, rename or move one master insert
+      security:
+        - tokenHeader: []
+        - bearerAuth: []
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FxInsertUpdate"
+      responses:
+        "200":
+          description: The master chain after the update
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FxChain"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: The insert index does not exist
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: No audio session is attached
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    delete:
+      tags: [control]
+      operationId: removeMasterFxInsert
+      summary: Remove one master insert
+      security:
+        - tokenHeader: []
+        - bearerAuth: []
+        - {}
+      responses:
+        "200":
+          description: The master chain after the removal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FxChain"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: The insert index does not exist
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: No audio session is attached
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
   /settings:
     get:
       tags: [state]
@@ -2008,7 +2241,7 @@ components:
 
     Settings:
       type: object
-      required: [masterGain, inputGain, midiChannel, metronome]
+      required: [masterGain, masterBalance, inputGain, midiChannel, metronome]
       additionalProperties: false
       properties:
         masterGain:
@@ -2017,6 +2250,14 @@ components:
           maximum: 1.5
           default: 0.8
           description: Linear gain applied to the master bus.
+        masterBalance:
+          type: number
+          minimum: -1.0
+          maximum: 1.0
+          default: 0.0
+          description: |
+            Stereo balance applied to the master bus. 0 is centre,
+            -1 leaves only the left channel and +1 only the right channel.
         inputGain:
           type: number
           minimum: 0.0
@@ -2043,6 +2284,10 @@ components:
           type: number
           minimum: 0.0
           maximum: 1.5
+        masterBalance:
+          type: number
+          minimum: -1.0
+          maximum: 1.0
         inputGain:
           type: number
           minimum: 0.0
@@ -2414,8 +2659,10 @@ components:
       properties:
         slot:
           type: integer
-          minimum: 0
-          description: Fixed audio-graph slot that hosts this patch.
+          minimum: -1
+          description: |
+            Fixed audio-graph slot that hosts this patch, or -1 for the master
+            bus.
         instrumentLatencySamples:
           type: integer
           minimum: 0
@@ -2555,7 +2802,7 @@ components:
       type: object
       required:
         [schemaVersion, revision, application, layout, armedSlot, uptimeMs,
-         slots, tracks, families, settings, transport]
+         slots, tracks, families, master, settings, transport]
       additionalProperties: false
       properties:
         schemaVersion:
@@ -2600,6 +2847,8 @@ components:
           description: Family -> patch tree, one entry per patch.
           items:
             $ref: "#/components/schemas/Family"
+        master:
+          $ref: "#/components/schemas/Master"
         settings:
           $ref: "#/components/schemas/Settings"
         transport:
@@ -2697,6 +2946,38 @@ components:
         insertId:
           type: string
           description: Insert id from the live chain; an empty string clears the slot.
+
+    Master:
+      type: object
+      required: [fx]
+      additionalProperties: false
+      properties:
+        fx:
+          type: array
+          maxItems: 2
+          description: The first two inserts in the master chain, in order.
+          items:
+            $ref: "#/components/schemas/MasterFx"
+
+    MasterFx:
+      type: object
+      required: [index, id, name, bypassed]
+      additionalProperties: false
+      properties:
+        index:
+          type: integer
+          minimum: 0
+          maximum: 1
+          description: Position in the master chain.
+        id:
+          type: string
+          description: Insert id.
+        name:
+          type: string
+          description: Insert display name.
+        bypassed:
+          type: boolean
+          description: The insert's current bypass state.
 
     TrackVolumeRequest:
       description: |

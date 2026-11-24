@@ -91,6 +91,26 @@ StateSnapshot StateStore::snapshot() const {
         }
     }
 
+    {
+        FxChainState masterChain;
+        std::string masterError;
+
+        if (getMasterFxChain(masterChain, masterError)) {
+            const auto count = std::min<std::size_t>(2, masterChain.inserts.size());
+
+            for (std::size_t index = 0; index < count; ++index) {
+                const auto& insert = masterChain.inserts[index];
+
+                MasterFxState fx;
+                fx.index = static_cast<int>(index);
+                fx.id = insert.id;
+                fx.name = insert.name.empty() ? insert.id : insert.name;
+                fx.bypassed = insert.bypassed;
+                result.master.fx.push_back(std::move(fx));
+            }
+        }
+    }
+
     result.tracks.reserve(trackConfigs.size());
 
     for (std::size_t index = 0; index < trackConfigs.size(); ++index) {
