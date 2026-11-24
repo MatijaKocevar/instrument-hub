@@ -35,7 +35,12 @@ export function SetListRow({
         }
       >
         <span className="remote__set-index">{pad2(index + 1)}</span>
-        <span className="remote__set-name">{patch.name}</span>
+        <span className="remote__set-text">
+          <span className="remote__set-name">{patch.name}</span>
+          {patch.instrumentName === patch.name ? null : (
+            <span className="remote__set-sub">{patch.instrumentName}</span>
+          )}
+        </span>
         <span className="remote__set-latency">
           {formatLatency(patch.latencyMs)}
         </span>

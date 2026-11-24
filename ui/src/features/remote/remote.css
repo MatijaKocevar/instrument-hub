@@ -430,6 +430,22 @@
   white-space: nowrap;
 }
 
+.remote__set-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.remote__set-sub {
+  overflow: hidden;
+  color: var(--remote-muted);
+  font-size: 11px;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .remote__set-latency {
   color: var(--ih-dim);
   font-family: var(--ih-mono);
@@ -571,7 +587,30 @@
   }
 
   .remote__set-list {
-    max-height: none;
+    max-height: 26vh;
+  }
+
+  .remote {
+    gap: 6px;
+    padding: 10px;
+  }
+
+  .remote__now {
+    padding: 10px;
+  }
+
+  .remote__set,
+  .remote__transport,
+  .remote__panic {
+    padding: 8px;
+  }
+
+  .remote__panic-hint {
+    display: none;
+  }
+
+  .remote button.remote__panic-button {
+    min-height: 56px;
   }
 }
 

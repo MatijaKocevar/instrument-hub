@@ -5,6 +5,7 @@ export type RemoteConnection = "idle" | "connecting" | "ready" | "offline";
 export interface RemotePatch {
   readonly id: string;
   readonly name: string;
+  readonly instrumentName: string;
   readonly slot: number;
   readonly latencyMs: number;
 }
@@ -26,9 +27,13 @@ export const EMPTY_REMOTE: RemoteModel = {
 export function remoteFromState(state: ControlState | null): RemoteModel {
   if (state === null) return EMPTY_REMOTE;
 
+  const trackNames = new Map(
+    state.tracks.map((track) => [track.slot, track.name] as const),
+  );
   const patches: RemotePatch[] = state.slots.map((slot) => ({
     id: `slot-${String(slot.index)}`,
-    name: slot.name,
+    name: trackNames.get(slot.index) ?? slot.name,
+    instrumentName: slot.name,
     slot: slot.index,
     latencyMs: slot.latencyMs,
   }));
