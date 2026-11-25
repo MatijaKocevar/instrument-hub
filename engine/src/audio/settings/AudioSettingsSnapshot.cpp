@@ -78,7 +78,19 @@ Api::AudioStateSnapshot AudioSettingsBridge::snapshot() {
     if (info != nullptr) {
         for (const auto rate : info->sampleRates) result.sampleRates.push_back(rate);
 
-        for (const auto size : info->bufferSizes) result.bufferSizes.push_back(size);
+        if (currentType == "JACK") {
+            constexpr int jackBufferSizes[] = {32, 64, 128, 256, 512, 1024, 2048};
+
+            for (const auto size : jackBufferSizes) result.bufferSizes.push_back(size);
+
+            if (std::find(result.bufferSizes.begin(), result.bufferSizes.end(), bufferSize) ==
+                result.bufferSizes.end()) {
+                result.bufferSizes.push_back(bufferSize);
+                std::sort(result.bufferSizes.begin(), result.bufferSizes.end());
+            }
+        } else {
+            for (const auto size : info->bufferSizes) result.bufferSizes.push_back(size);
+        }
     }
 
     if (settingsStore != nullptr) {

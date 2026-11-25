@@ -124,10 +124,43 @@ bool DeviceManager::setBufferSize(int bufferSize, juce::String* errorMessage) {
     if (getCurrentDeviceTypeName() == "JACK") {
         if (getCurrentBufferSize() == bufferSize) return true;
 
-        if (errorMessage != nullptr)
-            *errorMessage = "restart the app to change the JACK buffer size";
+        auto native = deviceManager.getAudioDeviceSetup();
+        const int previousSize = getCurrentBufferSize();
 
-        return false;
+        native.bufferSize = bufferSize;
+
+        if (!jackQuantum.apply(bufferSize, errorMessage)) return false;
+
+        juce::Thread::sleep(50);
+        deviceManager.closeAudioDevice();
+
+        if (!applyNativeSetup(native, errorMessage)) {
+            jackQuantum.restore();
+
+            auto fallback = native;
+            fallback.bufferSize = previousSize;
+            juce::String ignored;
+            (void)applyNativeSetup(fallback, &ignored);
+
+            return false;
+        }
+
+        if (getCurrentBufferSize() != bufferSize) {
+            if (errorMessage != nullptr)
+                *errorMessage =
+                    "the JACK server did not accept " + juce::String(bufferSize) + " frames";
+
+            jackQuantum.restore();
+
+            auto fallback = native;
+            fallback.bufferSize = previousSize;
+            juce::String ignored;
+            (void)applyNativeSetup(fallback, &ignored);
+
+            return false;
+        }
+
+        return true;
     }
 
     auto native = deviceManager.getAudioDeviceSetup();
