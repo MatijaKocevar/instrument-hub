@@ -2,12 +2,8 @@ import type { ReactElement } from "react";
 
 import { linkPhase, type RemoteLinkSnapshot } from "./MeterLink";
 import type { RemoteConnection, RemoteModel } from "./model";
-import { NowPlayingCard } from "./NowPlayingCard";
 import { RemoteHeader } from "./RemoteHeader";
-import { RemoteLayout } from "./RemoteLayout";
-import { RemotePanic } from "./RemotePanic";
-import { RemoteTransport } from "./RemoteTransport";
-import { SetList } from "./SetList";
+import { TrackGrid } from "./TrackGrid";
 import type { RemoteContrast } from "./theme";
 import type { WakeLockStatus } from "./wakeLockTypes";
 import "./remote.css";
@@ -23,11 +19,6 @@ export interface RemoteViewProps {
   readonly wakeLock?: WakeLockStatus;
   readonly onToggleContrast?: () => void;
   readonly onSelect?: (slot: number) => void;
-  readonly onPrevious?: () => void;
-  readonly onNext?: () => void;
-  readonly onTogglePlay?: () => void;
-  readonly onStop?: () => void;
-  readonly onPanic?: () => void;
   readonly onOpenMidi?: (() => void) | undefined;
   readonly midiOn?: boolean;
 }
@@ -41,16 +32,9 @@ export function RemoteView({
   wakeLock = "idle",
   onToggleContrast,
   onSelect,
-  onPrevious,
-  onNext,
-  onTogglePlay,
-  onStop,
-  onPanic,
   onOpenMidi,
   midiOn = false,
 }: RemoteViewProps): ReactElement {
-  const playing = model.transport.playing;
-
   return (
     <main
       className="remote"
@@ -62,7 +46,6 @@ export function RemoteView({
       data-link={linkPhase(link)}
       data-wake-lock={wakeLock}
       data-armed-slot={model.armedSlot}
-      data-playing={playing ? "true" : "false"}
     >
       <RemoteHeader
         applicationName={model.applicationName}
@@ -74,27 +57,7 @@ export function RemoteView({
         midiOn={midiOn}
       />
 
-      <RemoteLayout
-        now={
-          <NowPlayingCard
-            model={model}
-            loading={loading}
-            onPrevious={onPrevious}
-            onNext={onNext}
-          />
-        }
-        setList={
-          <SetList model={model} loading={loading} onSelect={onSelect} />
-        }
-        transport={
-          <RemoteTransport
-            transport={model.transport}
-            onTogglePlay={onTogglePlay}
-            onStop={onStop}
-          />
-        }
-        panic={<RemotePanic onPanic={onPanic} />}
-      />
+      <TrackGrid model={model} loading={loading} onSelect={onSelect} />
     </main>
   );
 }

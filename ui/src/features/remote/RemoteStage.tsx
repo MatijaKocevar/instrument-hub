@@ -4,7 +4,7 @@ import { metersUrlFor } from "../grid";
 import { useAppState, useAppStore } from "../../state/AppStoreContext";
 import { useRemoteLinkToasts } from "../toasts";
 import { RemoteView } from "./RemoteView";
-import { remoteFromState, stepPatch } from "./model";
+import { remoteFromState } from "./model";
 import {
   loadRemoteContrast,
   nextContrast,
@@ -64,12 +64,6 @@ export function RemoteStage({
     });
   };
 
-  const step = (direction: 1 | -1): void => {
-    const slot = stepPatch(model, direction);
-
-    if (slot !== null) void store.armSlot(slot);
-  };
-
   return (
     <RemoteView
       model={model}
@@ -81,25 +75,6 @@ export function RemoteStage({
       onToggleContrast={toggleContrast}
       onSelect={(slot) => {
         void store.armSlot(slot);
-      }}
-      onPrevious={() => {
-        step(-1);
-      }}
-      onNext={() => {
-        step(1);
-      }}
-      onTogglePlay={() => {
-        void store.updateTransport({ playing: !model.transport.playing });
-      }}
-      onStop={() => {
-        void store.updateTransport({
-          playing: false,
-          ppq: 0,
-          positionSamples: 0,
-        });
-      }}
-      onPanic={() => {
-        void store.panic();
       }}
       onOpenMidi={onOpenMidi}
       midiOn={midiOn}

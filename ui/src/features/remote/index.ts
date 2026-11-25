@@ -7,15 +7,9 @@ export {
   type RemoteLinkSnapshot,
 } from "./MeterLink";
 export {
-  currentPatch,
   EMPTY_REMOTE,
-  formatBpm,
-  formatPosition,
   isRemotePath,
-  patchIndex,
   remoteFromState,
-  stepPatch,
-  stepSlot,
   type RemoteConnection,
   type RemoteModel,
   type RemotePatch,
