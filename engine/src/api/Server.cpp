@@ -73,7 +73,7 @@ struct Server::Impl {
     }
 
     RouteContext makeRouteContext() {
-        RouteContext context{state, {}, {}, {}, {}, {}, {}, {}, &pairing,
+        RouteContext context{state, {}, {}, {}, {}, {}, {}, {}, &pairing, {},
                              {},    {}, {}, {}, {}, {}, {}, {}, {}};
 
         {
@@ -88,6 +88,7 @@ struct Server::Impl {
             context.pluginRescan = pluginRescan;
             context.midiProvider = midiProvider;
             context.midiUpdateInput = midiUpdateInput;
+            context.midiStartLatency = midiStartLatency;
             context.projectProvider = projectProvider;
             context.projectCommand = projectCommand;
             context.projectDialogBegin = projectDialogBegin;
@@ -344,6 +345,7 @@ struct Server::Impl {
     PluginRescanHandler pluginRescan;
     MidiStateProvider midiProvider;
     MidiInputHandler midiUpdateInput;
+    MidiLatencyHandler midiStartLatency;
     ProjectOverviewProvider projectProvider;
     ProjectCommandHandler projectCommand;
     ProjectDialogBeginHandler projectDialogBegin;
@@ -480,6 +482,11 @@ void Server::setMidiHandlers(MidiStateProvider provider, MidiInputHandler update
     const std::lock_guard<std::mutex> lock(impl->configMutex);
     impl->midiProvider = std::move(provider);
     impl->midiUpdateInput = std::move(updateInput);
+}
+
+void Server::setMidiLatencyHandler(MidiLatencyHandler handler) {
+    const std::lock_guard<std::mutex> lock(impl->configMutex);
+    impl->midiStartLatency = std::move(handler);
 }
 
 void Server::setNetworkMidiHandlers(NetworkMidiHandlers handlers) {

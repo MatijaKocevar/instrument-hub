@@ -58,6 +58,8 @@ public:
 
     void setMidiHandlers(MidiStateProvider provider, MidiInputHandler updateInput);
 
+    void setMidiLatencyHandler(MidiLatencyHandler handler);
+
     void setNetworkMidiHandlers(NetworkMidiHandlers handlers);
 
     void setProjectHandlers(ProjectOverviewProvider provider, ProjectCommandHandler command);

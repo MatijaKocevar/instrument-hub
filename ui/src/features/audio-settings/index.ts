@@ -3,6 +3,7 @@ export {
   type AudioSettingsPanelProps,
 } from "./AudioSettingsPanel";
 export { DevicePicker, type DevicePickerProps } from "./DevicePicker";
+export { WifiMidiPanel, type WifiMidiPanelProps } from "./WifiMidiPanel";
 export {
   activeChannels,
   bufferSizePatch,

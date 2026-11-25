@@ -1090,6 +1090,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/midi/latency": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Measure the phone bridge latency for a fixed window
+         * @description Starts a timed capture on a connected phone bridge. The phone's next
+         *     reports feed the session, and the result appears as
+         *     `latencyMeasurement` on that input. The capture covers the
+         *     phone-to-desktop WebSocket round trip and the phone's MIDI event
+         *     handling; it does not include the desktop audio path or the
+         *     keyboard's USB hop.
+         */
+        post: operations["startMidiLatency"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1866,6 +1891,60 @@ export interface components {
              *     empty when it is usable.
              */
             error: string;
+            /**
+             * @description Live latency reported by a phone bridge. Present only for a network
+             *     input that has sent at least one report, and only while that phone
+             *     is connected.
+             */
+            networkLatency?: {
+                /** @description Median WebSocket round trip in milliseconds. */
+                roundTripMs: number;
+                /** @description 95th percentile WebSocket round trip in milliseconds. */
+                p95Ms: number;
+                /** @description Half the median round trip, the phone-to-desktop leg. */
+                oneWayMs: number;
+                /**
+                 * @description Median delay from the browser creating the MIDI event to the
+                 *     page's handler reading it.
+                 */
+                browserMs: number;
+                /** @description 95th percentile of the browser delay. */
+                browserP95Ms: number;
+                /** @description Round-trip samples behind this report. */
+                samples: number;
+                /** @description Milliseconds since the engine received this report. */
+                ageMs: number;
+            };
+            /**
+             * @description A timed capture started with `POST /midi/latency`. While `running`,
+             *     `remainingMs` counts down and the result fields are zero; after
+             *     `done` they hold the session percentiles.
+             */
+            latencyMeasurement?: {
+                /**
+                 * @description Capture state.
+                 * @enum {string}
+                 */
+                state: "running" | "done";
+                /** @description Milliseconds left while running, zero when done. */
+                remainingMs: number;
+                /** @description Round-trip samples collected in this capture. */
+                samples: number;
+                /** @description Median round trip in this capture, milliseconds. */
+                roundTripMs: number;
+                /** @description 95th percentile round trip. */
+                p95Ms: number;
+                /** @description Slowest round trip in the capture. */
+                maxMs: number;
+                /** @description Half the median round trip. */
+                oneWayMs: number;
+                /** @description Median phone handler delay. */
+                browserMs: number;
+                /** @description 95th percentile phone handler delay. */
+                browserP95Ms: number;
+                /** @description Slowest phone handler delay. */
+                browserMaxMs: number;
+            };
         };
         MidiState: {
             inputs: components["schemas"]["MidiInput"][];
@@ -1896,6 +1975,18 @@ export interface components {
              *     partial learn.
              */
             learn?: boolean;
+        };
+        MidiLatencyRequest: {
+            /**
+             * @description A connected network MIDI input from `GET /midi`.
+             * @example net:6f3c1a
+             */
+            id: string;
+            /**
+             * @description Length of the capture window in seconds; the engine uses 30 when
+             *     omitted.
+             */
+            seconds?: number;
         };
     };
     responses: {
@@ -3758,6 +3849,41 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description The server has no MIDI backend attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    startMidiLatency: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MidiLatencyRequest"];
+            };
+        };
+        responses: {
+            /** @description MIDI state with the capture running */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MidiState"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
             /** @description The server has no MIDI backend attached */
             503: {
                 headers: {

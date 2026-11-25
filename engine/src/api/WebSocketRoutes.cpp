@@ -8,12 +8,18 @@
 #include <juce_core/juce_core.h>
 
 #include <chrono>
+#include <cmath>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <utility>
 
 namespace Api {
 namespace {
+
+constexpr unsigned char midiFrameTag = 1;
+constexpr unsigned char latencyProbeTag = 2;
+constexpr std::size_t latencyProbeBytes = 9;
 
 bool isClientId(const std::string& value) {
     if (value.empty() || value.size() > 64) return false;
@@ -64,6 +70,82 @@ bool isControlType(const std::string& message, const char* type) {
     if (object == nullptr) return false;
 
     return object->getProperty("type").toString() == juce::String(type);
+}
+
+std::optional<NetworkLatencyReport> parseLatency(const std::string& message) {
+    if (message.empty() || message.front() != '{') return std::nullopt;
+
+    const auto parsed = juce::JSON::parse(juce::String(message));
+    auto* object = parsed.getDynamicObject();
+
+    if (object == nullptr) return std::nullopt;
+    if (object->getProperty("type").toString() != "latency") return std::nullopt;
+
+    const auto readNumber = [object](const char* name) -> std::optional<double> {
+        const auto value = object->getProperty(name);
+
+        if (!value.isDouble() && !value.isInt() && !value.isInt64()) return std::nullopt;
+
+        const auto number = static_cast<double>(value);
+
+        if (!std::isfinite(number) || number < 0.0 || number > 60000.0) return std::nullopt;
+
+        return number;
+    };
+
+    const auto roundTrip = readNumber("rttMs");
+    const auto p95 = readNumber("p95Ms");
+    const auto browser = readNumber("browserMs");
+    const auto browserP95 = readNumber("browserP95Ms");
+
+    if (!roundTrip.has_value() || !p95.has_value() || !browser.has_value() ||
+        !browserP95.has_value()) {
+        return std::nullopt;
+    }
+
+    const auto samplesValue = object->getProperty("samples");
+
+    if (!samplesValue.isInt() && !samplesValue.isInt64()) return std::nullopt;
+
+    const auto samples = static_cast<juce::int64>(samplesValue);
+
+    if (samples <= 0) return std::nullopt;
+
+    NetworkLatencyReport report;
+    report.roundTripMs = *roundTrip;
+    report.p95Ms = *p95;
+    report.browserMs = *browser;
+    report.browserP95Ms = *browserP95;
+    report.samples = static_cast<std::uint64_t>(samples);
+
+    const auto readSamples = [object](const char* name) {
+        std::vector<double> values;
+        const auto stored = object->getProperty(name);
+        auto* array = stored.getArray();
+
+        if (array == nullptr) return values;
+
+        values.reserve(static_cast<std::size_t>(juce::jmin(array->size(), 512)));
+
+        for (const auto& item : *array) {
+            if (values.size() >= 512) break;
+
+            if (!item.isDouble() && !item.isInt() && !item.isInt64()) continue;
+
+            const auto value = static_cast<double>(item);
+
+            if (!std::isfinite(value) || value < 0.0 || value > 60000.0) continue;
+
+            values.push_back(value);
+        }
+
+        return values;
+    };
+
+    report.rttSamples = readSamples("rtt");
+    report.browserSamples = readSamples("browser");
+
+    return report;
 }
 
 }  // namespace
@@ -175,11 +257,25 @@ void WebSocketRoutes::registerRoutes(httplib::Server& server) {
                 continue;
             }
 
-            if (incoming.size() >= 2 && static_cast<unsigned char>(incoming.front()) == 1) {
+            if (incoming.size() == latencyProbeBytes &&
+                static_cast<unsigned char>(incoming.front()) == latencyProbeTag) {
+                if (!websocket.send(incoming.data(), incoming.size())) break;
+
+                continue;
+            }
+
+            if (incoming.size() >= 2 &&
+                static_cast<unsigned char>(incoming.front()) == midiFrameTag) {
                 const auto* data = reinterpret_cast<const std::uint8_t*>(incoming.data()) + 1;
                 const auto size = static_cast<int>(incoming.size()) - 1;
 
                 if (size <= 3) (void)networkMidi.midi(clientId, session, data, size);
+
+                continue;
+            }
+
+            if (const auto report = parseLatency(incoming); report.has_value()) {
+                if (networkMidi.latency) networkMidi.latency(clientId, session, *report);
 
                 continue;
             }

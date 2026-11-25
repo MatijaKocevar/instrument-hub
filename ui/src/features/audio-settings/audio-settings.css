@@ -474,6 +474,56 @@
   color: var(--ih-accent-bright);
 }
 
+.audio-settings__wifi-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ih-space-2);
+}
+
+.audio-settings__wifi-row + .audio-settings__wifi-row {
+  padding-top: var(--ih-space-2);
+  border-top: 1px solid var(--ih-border);
+}
+
+.audio-settings__wifi-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ih-space-2);
+}
+
+.audio-settings__wifi-name {
+  color: var(--ih-text-bright);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.audio-settings__wifi-state {
+  color: var(--ih-muted);
+  font-family: var(--ih-mono);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.audio-settings__wifi-measure {
+  align-self: flex-start;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--ih-accent);
+  border-radius: var(--ih-radius);
+  background: var(--ih-accent-soft);
+  color: var(--ih-accent-bright);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.audio-settings__wifi-measure:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
 .audio-settings__xruns {
   display: flex;
   flex-direction: column;

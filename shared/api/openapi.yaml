@@ -2153,6 +2153,49 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
 
+  /midi/latency:
+    post:
+      tags: [control]
+      operationId: startMidiLatency
+      summary: Measure the phone bridge latency for a fixed window
+      description: |
+        Starts a timed capture on a connected phone bridge. The phone's next
+        reports feed the session, and the result appears as
+        `latencyMeasurement` on that input. The capture covers the
+        phone-to-desktop WebSocket round trip and the phone's MIDI event
+        handling; it does not include the desktop audio path or the
+        keyboard's USB hop.
+      security:
+        - tokenHeader: []
+        - bearerAuth: []
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MidiLatencyRequest"
+            examples:
+              phone:
+                value: { id: "net:6f3c1a" }
+      responses:
+        "200":
+          description: MIDI state with the capture running
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MidiState"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          description: The server has no MIDI backend attached
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
 components:
   securitySchemes:
     tokenHeader:
@@ -3727,6 +3770,98 @@ components:
           description: |
             A readable reason when the input cannot be used as configured,
             empty when it is usable.
+        networkLatency:
+          type: object
+          additionalProperties: false
+          required:
+            [roundTripMs, p95Ms, oneWayMs, browserMs, browserP95Ms, samples,
+             ageMs]
+          description: |
+            Live latency reported by a phone bridge. Present only for a network
+            input that has sent at least one report, and only while that phone
+            is connected.
+          properties:
+            roundTripMs:
+              type: number
+              minimum: 0
+              description: Median WebSocket round trip in milliseconds.
+            p95Ms:
+              type: number
+              minimum: 0
+              description: 95th percentile WebSocket round trip in milliseconds.
+            oneWayMs:
+              type: number
+              minimum: 0
+              description: Half the median round trip, the phone-to-desktop leg.
+            browserMs:
+              type: number
+              minimum: 0
+              description: |
+                Median delay from the browser creating the MIDI event to the
+                page's handler reading it.
+            browserP95Ms:
+              type: number
+              minimum: 0
+              description: 95th percentile of the browser delay.
+            samples:
+              type: integer
+              minimum: 0
+              description: Round-trip samples behind this report.
+            ageMs:
+              type: integer
+              minimum: 0
+              description: Milliseconds since the engine received this report.
+        latencyMeasurement:
+          type: object
+          additionalProperties: false
+          required:
+            [state, remainingMs, samples, roundTripMs, p95Ms, maxMs, oneWayMs,
+             browserMs, browserP95Ms, browserMaxMs]
+          description: |
+            A timed capture started with `POST /midi/latency`. While `running`,
+            `remainingMs` counts down and the result fields are zero; after
+            `done` they hold the session percentiles.
+          properties:
+            state:
+              type: string
+              enum: [running, done]
+              description: Capture state.
+            remainingMs:
+              type: integer
+              minimum: 0
+              description: Milliseconds left while running, zero when done.
+            samples:
+              type: integer
+              minimum: 0
+              description: Round-trip samples collected in this capture.
+            roundTripMs:
+              type: number
+              minimum: 0
+              description: Median round trip in this capture, milliseconds.
+            p95Ms:
+              type: number
+              minimum: 0
+              description: 95th percentile round trip.
+            maxMs:
+              type: number
+              minimum: 0
+              description: Slowest round trip in the capture.
+            oneWayMs:
+              type: number
+              minimum: 0
+              description: Half the median round trip.
+            browserMs:
+              type: number
+              minimum: 0
+              description: Median phone handler delay.
+            browserP95Ms:
+              type: number
+              minimum: 0
+              description: 95th percentile phone handler delay.
+            browserMaxMs:
+              type: number
+              minimum: 0
+              description: Slowest phone handler delay.
 
     MidiState:
       type: object
@@ -3775,3 +3910,20 @@ components:
             True starts a 64-pad learn on a grid input. The first 64 distinct
             note-ons are stored in press order as pads 0-63. False cancels a
             partial learn.
+
+    MidiLatencyRequest:
+      type: object
+      required: [id]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          description: A connected network MIDI input from `GET /midi`.
+          example: "net:6f3c1a"
+        seconds:
+          type: integer
+          minimum: 5
+          maximum: 120
+          description: |
+            Length of the capture window in seconds; the engine uses 30 when
+            omitted.

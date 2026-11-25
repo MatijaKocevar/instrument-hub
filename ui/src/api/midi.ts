@@ -21,6 +21,49 @@ export interface MidiEndpoints {
     enabled: boolean,
     options?: { signal?: AbortSignal },
   ): Promise<ControlMidiState>;
+
+  startMidiLatency(
+    id: string,
+    options?: { signal?: AbortSignal },
+  ): Promise<ControlMidiState>;
+}
+
+type NetworkLatency = NonNullable<ControlMidiInput["networkLatency"]>;
+type LatencyMeasurement = NonNullable<ControlMidiInput["latencyMeasurement"]>;
+
+function isNetworkLatency(value: unknown): value is NetworkLatency {
+  if (value === null || typeof value !== "object") return false;
+
+  const latency = value as Partial<NetworkLatency>;
+
+  return (
+    typeof latency.roundTripMs === "number" &&
+    typeof latency.p95Ms === "number" &&
+    typeof latency.oneWayMs === "number" &&
+    typeof latency.browserMs === "number" &&
+    typeof latency.browserP95Ms === "number" &&
+    typeof latency.samples === "number" &&
+    typeof latency.ageMs === "number"
+  );
+}
+
+function isLatencyMeasurement(value: unknown): value is LatencyMeasurement {
+  if (value === null || typeof value !== "object") return false;
+
+  const measurement = value as Partial<LatencyMeasurement>;
+
+  return (
+    (measurement.state === "running" || measurement.state === "done") &&
+    typeof measurement.remainingMs === "number" &&
+    typeof measurement.samples === "number" &&
+    typeof measurement.roundTripMs === "number" &&
+    typeof measurement.p95Ms === "number" &&
+    typeof measurement.maxMs === "number" &&
+    typeof measurement.oneWayMs === "number" &&
+    typeof measurement.browserMs === "number" &&
+    typeof measurement.browserP95Ms === "number" &&
+    typeof measurement.browserMaxMs === "number"
+  );
 }
 
 function isMidiInput(value: unknown): value is ControlMidiInput {
@@ -44,7 +87,11 @@ function isMidiInput(value: unknown): value is ControlMidiInput {
     typeof input.learnActive === "boolean" &&
     typeof input.events === "number" &&
     typeof input.lastEvent === "string" &&
-    typeof input.error === "string"
+    typeof input.error === "string" &&
+    (input.networkLatency === undefined ||
+      isNetworkLatency(input.networkLatency)) &&
+    (input.latencyMeasurement === undefined ||
+      isLatencyMeasurement(input.latencyMeasurement))
   );
 }
 
@@ -119,6 +166,23 @@ export function createMidiEndpoints(
         error,
         response.status,
         "POST /midi/inputs",
+      );
+    },
+
+    async startMidiLatency(id, requestOptions) {
+      const { data, error, response } = await client.POST("/midi/latency", {
+        body: { id },
+        ...(requestOptions?.signal !== undefined
+          ? { signal: requestOptions.signal }
+          : {}),
+      });
+
+      return requireMidiState(
+        guard,
+        data,
+        error,
+        response.status,
+        "POST /midi/latency",
       );
     },
   };

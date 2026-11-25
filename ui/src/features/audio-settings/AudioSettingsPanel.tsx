@@ -37,6 +37,7 @@ export interface AudioSettingsPanelProps {
   readonly onDismissSetup?: () => void;
   readonly onRetry?: () => void;
   readonly midiPanel?: ReactNode;
+  readonly wifiPanel?: ReactNode;
 }
 
 export function AudioSettingsPanel({
@@ -54,6 +55,7 @@ export function AudioSettingsPanel({
   onDismissSetup,
   onRetry,
   midiPanel = null,
+  wifiPanel = null,
 }: AudioSettingsPanelProps): ReactElement {
   const [tab, setTab] = useState<AudioSettingsTab>("device");
 
@@ -104,6 +106,8 @@ export function AudioSettingsPanel({
                 <h3 className="audio-settings__panel-title">Latency</h3>
                 <LatencyReadout latency={audio.latency} />
               </section>
+
+              {wifiPanel}
 
               <section className="audio-settings__panel">
                 <h3 className="audio-settings__panel-title">Diagnostics</h3>

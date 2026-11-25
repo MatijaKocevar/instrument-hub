@@ -77,6 +77,8 @@ struct RouteContext {
     ProjectCommandHandler projectCommand;
     ProjectDialogBeginHandler projectDialogBegin;
     ProjectDialogPollHandler projectDialogPoll;
+
+    MidiLatencyHandler midiStartLatency;
 };
 
 void registerRoutes(httplib::Server& server, RouteContext context);

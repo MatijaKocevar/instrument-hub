@@ -111,6 +111,56 @@ void registerMidiRoutes(httplib::Server& server, const RouteContext& context) {
         decorate(context, response);
         setJson(response, 200, midiStateToVar(readMidiState()));
     });
+
+    server.Post("/midi/latency", [context, readMidiState](const httplib::Request& request,
+                                                          httplib::Response& response) {
+        if (context.midiStartLatency == nullptr) {
+            setError(response, 503, "MIDI latency measurement is not available");
+            return;
+        }
+
+        juce::var body;
+        std::string error;
+
+        if (!parseJsonObject(request, body, error)) {
+            setError(response, 400, error);
+            return;
+        }
+
+        auto* object = body.getDynamicObject();
+
+        if (!object->hasProperty("id")) {
+            setError(response, 400, "body must contain \"id\" (a string)");
+            return;
+        }
+
+        std::string id;
+
+        if (!readString(object->getProperty("id"), "id", id, error)) {
+            setError(response, 400, error);
+            return;
+        }
+
+        std::int64_t seconds = 30;
+
+        if (object->hasProperty("seconds")) {
+            if (!detail::readInteger(object->getProperty("seconds"), "seconds", 5, 120, seconds,
+                                     error)) {
+                setError(response, 400, error);
+                return;
+            }
+        }
+
+        if (!context.midiStartLatency(id, static_cast<int>(seconds), error)) {
+            setError(response, 400, error);
+            return;
+        }
+
+        context.state.notifyChanged("midi", -1);
+
+        decorate(context, response);
+        setJson(response, 200, midiStateToVar(readMidiState()));
+    });
 }
 
 }  // namespace Api::Routes

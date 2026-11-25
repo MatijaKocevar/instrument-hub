@@ -8,6 +8,7 @@ set(IHUB_ENGINE_SOURCES
     "${CMAKE_CURRENT_LIST_DIR}/src/api/midi/MidiBridgeGridSettings.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/src/api/midi/MidiBridgeInputs.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/src/api/midi/MidiBridgeNetwork.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/src/api/midi/MidiBridgeLatency.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/src/api/midi/MidiBridgeUpdate.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/src/api/midi/MidiBridgeMessages.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/src/api/midi/MidiBridgeState.cpp"

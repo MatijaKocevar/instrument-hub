@@ -28,6 +28,44 @@ juce::var midiStateToVar(const MidiStateSnapshot& midi) {
         itemObject->setProperty("events", static_cast<juce::int64>(input.events));
         itemObject->setProperty("lastEvent", juce::String(input.lastEvent));
         itemObject->setProperty("error", juce::String(input.error));
+
+        if (input.networkLatency.has_value()) {
+            auto latency = Routes::makeObject();
+            auto* latencyObject = latency.getDynamicObject();
+
+            latencyObject->setProperty("roundTripMs", input.networkLatency->roundTripMs);
+            latencyObject->setProperty("p95Ms", input.networkLatency->p95Ms);
+            latencyObject->setProperty("oneWayMs", input.networkLatency->oneWayMs);
+            latencyObject->setProperty("browserMs", input.networkLatency->browserMs);
+            latencyObject->setProperty("browserP95Ms", input.networkLatency->browserP95Ms);
+            latencyObject->setProperty("samples",
+                                       static_cast<juce::int64>(input.networkLatency->samples));
+            latencyObject->setProperty("ageMs",
+                                       static_cast<juce::int64>(input.networkLatency->ageMs));
+
+            itemObject->setProperty("networkLatency", latency);
+        }
+
+        if (input.latencyMeasurement.has_value()) {
+            auto measurement = Routes::makeObject();
+            auto* measurementObject = measurement.getDynamicObject();
+
+            measurementObject->setProperty("state", juce::String(input.latencyMeasurement->state));
+            measurementObject->setProperty(
+                "remainingMs", static_cast<juce::int64>(input.latencyMeasurement->remainingMs));
+            measurementObject->setProperty(
+                "samples", static_cast<juce::int64>(input.latencyMeasurement->samples));
+            measurementObject->setProperty("roundTripMs", input.latencyMeasurement->roundTripMs);
+            measurementObject->setProperty("p95Ms", input.latencyMeasurement->p95Ms);
+            measurementObject->setProperty("maxMs", input.latencyMeasurement->maxMs);
+            measurementObject->setProperty("oneWayMs", input.latencyMeasurement->oneWayMs);
+            measurementObject->setProperty("browserMs", input.latencyMeasurement->browserMs);
+            measurementObject->setProperty("browserP95Ms", input.latencyMeasurement->browserP95Ms);
+            measurementObject->setProperty("browserMaxMs", input.latencyMeasurement->browserMaxMs);
+
+            itemObject->setProperty("latencyMeasurement", measurement);
+        }
+
         inputs.add(item);
     }
 

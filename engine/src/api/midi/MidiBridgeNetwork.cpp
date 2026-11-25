@@ -5,11 +5,10 @@
 namespace Api {
 namespace {
 constexpr const char* networkPrefix = "net:";
-}
+constexpr std::size_t maxLatencySamples = 10000;
+}  // namespace
 
-bool MidiBridge::isNetworkId(const std::string& id) {
-    return id.rfind(networkPrefix, 0) == 0;
-}
+bool MidiBridge::isNetworkId(const std::string& id) { return id.rfind(networkPrefix, 0) == 0; }
 
 void MidiBridge::attachNetworkClient(const std::string& id, const std::string& name,
                                      std::uint64_t session) {
@@ -53,8 +52,8 @@ void MidiBridge::detachNetworkClient(const std::string& id, std::uint64_t sessio
     releaseNetworkNotes(notes, channels);
 }
 
-bool MidiBridge::networkMidi(const std::string& id, std::uint64_t session,
-                             const std::uint8_t* data, int size) {
+bool MidiBridge::networkMidi(const std::string& id, std::uint64_t session, const std::uint8_t* data,
+                             int size) {
     if (data == nullptr || size < 1 || size > 3) return false;
 
     const auto status = data[0];
@@ -84,14 +83,57 @@ bool MidiBridge::networkMidi(const std::string& id, std::uint64_t session,
             const auto note = data[1] & 0x7f;
             const auto index = channel * 128 + note;
 
-            client->second.notes[static_cast<std::size_t>(index)] =
-                type == 0x90 && data[2] > 0;
+            client->second.notes[static_cast<std::size_t>(index)] = type == 0x90 && data[2] > 0;
             client->second.channels |= static_cast<std::uint16_t>(1u << channel);
         }
     }
 
     return processMidiMessage(networkPrefix + id, juce::String(name),
                               juce::MidiMessage(data, size));
+}
+
+bool MidiBridge::setNetworkLatency(const std::string& id, std::uint64_t session,
+                                   const NetworkLatencyReport& report) {
+    const std::lock_guard<std::mutex> lock(networkMutex);
+    const auto client = networkClients.find(id);
+
+    if (client == networkClients.end() || client->second.session != session ||
+        !client->second.connected) {
+        return false;
+    }
+
+    const auto now = std::chrono::steady_clock::now();
+    auto& rolling = client->second.latency;
+
+    rolling.roundTripMs = report.roundTripMs;
+    rolling.p95Ms = report.p95Ms;
+    rolling.browserMs = report.browserMs;
+    rolling.browserP95Ms = report.browserP95Ms;
+    rolling.samples = report.samples;
+    client->second.hasLatency = true;
+    client->second.latencyAt = now;
+
+    auto& measurement = client->second.measurement;
+
+    if (measurement.state != LatencyMeasurement::State::running) return true;
+
+    measurement.samples += static_cast<std::uint64_t>(report.rttSamples.size());
+
+    for (const auto value : report.rttSamples) {
+        if (measurement.rttSamples.size() >= maxLatencySamples) break;
+
+        measurement.rttSamples.push_back(value);
+    }
+
+    for (const auto value : report.browserSamples) {
+        if (measurement.browserSamples.size() >= maxLatencySamples) break;
+
+        measurement.browserSamples.push_back(value);
+    }
+
+    if (now >= measurement.endsAt) finalizeLatencyMeasurement(measurement);
+
+    return true;
 }
 
 bool MidiBridge::setNetworkEnabled(const std::string& id, bool enabled) {

@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 
-import { AudioSettingsPanel } from "../audio-settings";
+import { AudioSettingsPanel, WifiMidiPanel } from "../audio-settings";
 import { MidiPanel } from "../midi";
 import type { ShellData } from "./useShellData";
 
@@ -39,6 +39,16 @@ export function AudioRoute({
         onRetry={() => {
           void store.refresh();
         }}
+        wifiPanel={
+          <WifiMidiPanel
+            midi={app.midi}
+            audio={app.audio}
+            busy={app.midiBusy}
+            onMeasure={(id) => {
+              void store.measureMidiLatency(id);
+            }}
+          />
+        }
         midiPanel={
           <MidiPanel
             midi={app.midi}

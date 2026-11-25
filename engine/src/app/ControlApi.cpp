@@ -90,6 +90,11 @@ bool ControlApi::start(const juce::String& commandLine, ihub::Session* session, 
                                    return midiBridge->updateInput(patch, error);
                                });
 
+    apiServer->setMidiLatencyHandler(
+        [this](const std::string& id, int seconds, std::string& error) {
+            return midiBridge != nullptr && midiBridge->startLatencyMeasurement(id, seconds, error);
+        });
+
     apiServer->setNetworkMidiHandlers(Api::NetworkMidiHandlers{
         [this](const std::string& id, const std::string& name, std::uint64_t connectionSession) {
             if (midiBridge != nullptr) midiBridge->attachNetworkClient(id, name, connectionSession);
@@ -105,6 +110,10 @@ bool ControlApi::start(const juce::String& commandLine, ihub::Session* session, 
                int size) {
             return midiBridge != nullptr &&
                    midiBridge->networkMidi(id, connectionSession, data, size);
+        },
+        [this](const std::string& id, std::uint64_t connectionSession,
+               const Api::NetworkLatencyReport& report) {
+            if (midiBridge != nullptr) midiBridge->setNetworkLatency(id, connectionSession, report);
         },
     });
 

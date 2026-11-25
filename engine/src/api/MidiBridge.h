@@ -59,6 +59,11 @@ public:
     bool networkMidi(const std::string& id, std::uint64_t session, const std::uint8_t* data,
                      int size);
 
+    bool setNetworkLatency(const std::string& id, std::uint64_t session,
+                           const NetworkLatencyReport& report);
+
+    bool startLatencyMeasurement(const std::string& inputId, int seconds, std::string& error);
+
     using RestoreHandler = std::function<void()>;
     void setRestoreHandler(RestoreHandler handler);
 
@@ -90,6 +95,22 @@ private:
         std::chrono::steady_clock::time_point learnDeadline{};
     };
 
+    struct LatencyMeasurement {
+        enum class State { idle, running, done };
+
+        State state = State::idle;
+        std::chrono::steady_clock::time_point endsAt{};
+        std::uint64_t samples = 0;
+        std::vector<double> rttSamples;
+        std::vector<double> browserSamples;
+        double roundTripMs = 0.0;
+        double p95Ms = 0.0;
+        double maxMs = 0.0;
+        double browserMs = 0.0;
+        double browserP95Ms = 0.0;
+        double browserMaxMs = 0.0;
+    };
+
     struct NetworkClient {
         static constexpr int noteCount = 16 * 128;
 
@@ -99,6 +120,10 @@ private:
         bool connected = false;
         std::uint64_t events = 0;
         std::string lastEvent;
+        NetworkLatencyReport latency;
+        bool hasLatency = false;
+        std::chrono::steady_clock::time_point latencyAt{};
+        LatencyMeasurement measurement;
         std::array<bool, noteCount> notes{};
         std::uint16_t channels = 0;
     };
@@ -118,6 +143,8 @@ private:
     void appendNetworkInputs(MidiStateSnapshot& state) const;
     std::optional<MidiInputDevice> findNetworkDevice(const std::string& id) const;
     bool setNetworkEnabled(const std::string& id, bool enabled);
+    void finalizeLatencyMeasurements();
+    static void finalizeLatencyMeasurement(LatencyMeasurement& measurement);
     void releaseNetworkNotes(std::array<bool, NetworkClient::noteCount> notes,
                              std::uint16_t channels);
     bool routeGridMessage(const std::string& id, const juce::MidiMessage& message);

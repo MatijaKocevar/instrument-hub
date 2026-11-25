@@ -1,12 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import type { MidiProbeSink } from "./midiLatency";
+
 export type BridgeLinkStatus =
   "idle" | "connecting" | "linked" | "reconnecting" | "closed" | "error";
+
+export interface MidiSendTiming {
+  readonly startedAt: number;
+  readonly eventTimeStamp: number;
+}
 
 export interface MidiBridgeLink {
   readonly status: BridgeLinkStatus;
   readonly error: string | null;
-  readonly sendMidi: (data: Uint8Array) => boolean;
+  readonly sendMidi: (data: Uint8Array, timing?: MidiSendTiming) => boolean;
   readonly reconnect: () => void;
 }
 
@@ -16,10 +23,25 @@ export interface MidiBridgeLinkOptions {
   readonly clientId: string;
   readonly name: string;
   readonly active: boolean;
+  readonly probe?: MidiProbeSink;
 }
 
 const HEARTBEAT_MS = 2500;
 const PONG_TIMEOUT_MS = 8000;
+const PROBE_TAG = 2;
+const PROBE_BYTES = 9;
+
+function sendProbeFrame(socket: WebSocket): void {
+  const frame = new Uint8Array(PROBE_BYTES);
+
+  frame[0] = PROBE_TAG;
+  new DataView(frame.buffer).setBigUint64(
+    1,
+    BigInt(Math.round(performance.now() * 1000)),
+    true,
+  );
+  socket.send(frame);
+}
 
 export function midiBridgeUrl(baseUrl: string, token: string | null): string {
   try {
@@ -53,6 +75,12 @@ export function useMidiBridgeLink(
   const heartbeatRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const lastPongRef = useRef(0);
   const attemptRef = useRef(0);
+  const pingSentRef = useRef(0);
+  const probeRef = useRef<MidiProbeSink | null>(options.probe ?? null);
+
+  useEffect(() => {
+    probeRef.current = options.probe ?? null;
+  }, [options.probe]);
 
   const clearTimers = useCallback((): void => {
     if (retryRef.current !== null) {
@@ -129,11 +157,28 @@ export function useMidiBridgeLink(
           return;
         }
 
+        pingSentRef.current = performance.now();
         socket.send(JSON.stringify({ type: "ping" }));
       }, HEARTBEAT_MS);
     });
 
     socket.addEventListener("message", (event) => {
+      if (event.data instanceof ArrayBuffer) {
+        const probe = probeRef.current;
+
+        if (probe === null || event.data.byteLength !== PROBE_BYTES) return;
+
+        const bytes = new Uint8Array(event.data);
+
+        if (bytes[0] !== PROBE_TAG) return;
+
+        const sent = Number(new DataView(event.data).getBigUint64(1, true));
+
+        probe.recordRtt((performance.now() * 1000 - sent) / 1000);
+
+        return;
+      }
+
       if (typeof event.data !== "string") return;
 
       try {
@@ -155,6 +200,14 @@ export function useMidiBridgeLink(
           setError(null);
         } else if (type === "pong") {
           lastPongRef.current = Date.now();
+
+          const probe = probeRef.current;
+          const pingSentAt = pingSentRef.current;
+
+          if (probe !== null && pingSentAt > 0)
+            probe.recordRtt(performance.now() - pingSentAt);
+
+          pingSentRef.current = 0;
         }
       } catch {}
     });
@@ -212,22 +265,64 @@ export function useMidiBridgeLink(
     };
   }, [connect, options.active]);
 
-  const sendMidi = useCallback((data: Uint8Array): boolean => {
-    const socket = socketRef.current;
+  useEffect(() => {
+    if (!options.active) return;
 
-    if (socket === null || socket.readyState !== WebSocket.OPEN) return false;
+    const timer = window.setInterval(() => {
+      const socket = socketRef.current;
+      const probe = probeRef.current;
 
-    const frame = new Uint8Array(data.length + 1);
-    frame[0] = 1;
-    frame.set(data, 1);
+      if (
+        socket === null ||
+        socket.readyState !== WebSocket.OPEN ||
+        probe === null
+      )
+        return;
 
-    try {
-      socket.send(frame);
-      return true;
-    } catch {
-      return false;
-    }
-  }, []);
+      const report = probe.report();
+
+      if (report === null) return;
+
+      try {
+        socket.send(JSON.stringify({ type: "latency", ...report }));
+      } catch {}
+    }, 2000);
+
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [options.active]);
+
+  const sendMidi = useCallback(
+    (data: Uint8Array, timing?: MidiSendTiming): boolean => {
+      const socket = socketRef.current;
+
+      if (socket === null || socket.readyState !== WebSocket.OPEN) return false;
+
+      const frame = new Uint8Array(data.length + 1);
+      frame[0] = 1;
+      frame.set(data, 1);
+
+      try {
+        socket.send(frame);
+
+        const probe = probeRef.current;
+
+        if (timing === undefined || probe === null) return true;
+
+        probe.recordEvent(timing.startedAt, timing.eventTimeStamp);
+
+        try {
+          sendProbeFrame(socket);
+        } catch {}
+
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    [],
+  );
 
   const reconnect = useCallback((): void => {
     if (!options.active) return;

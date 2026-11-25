@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { loadMidiClientId } from "./clientId";
+import { MidiLatency } from "./midiLatency";
 import { MidiTelemetry } from "./midiTelemetry";
 import { useMidiAccess, type MidiPermission } from "./useMidiAccess";
 import { useMidiBridgeLink, type BridgeLinkStatus } from "./useMidiBridgeLink";
@@ -35,6 +36,7 @@ export function useMidiBridgeController(
   const clientId = useMemo(() => loadMidiClientId(), []);
   const access = useMidiAccess();
   const telemetry = useMemo(() => new MidiTelemetry(), []);
+  const latency = useMemo(() => new MidiLatency(), []);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [bridgeOn, setBridgeOnState] = useState(false);
 
@@ -44,6 +46,7 @@ export function useMidiBridgeController(
     clientId,
     name: "Phone MIDI",
     active: bridgeOn,
+    probe: latency,
   });
 
   useEffect(() => {
@@ -75,11 +78,18 @@ export function useMidiBridgeController(
     if (input === undefined) return;
 
     const onMessage = (event: MIDIMessageEvent): void => {
+      const startedAt = performance.now();
       const data = event.data;
 
       if (data === null) return;
 
-      if (!sendMidi(data)) return;
+      if (
+        !sendMidi(data, {
+          startedAt,
+          eventTimeStamp: event.timeStamp,
+        })
+      )
+        return;
 
       telemetry.record(data);
     };

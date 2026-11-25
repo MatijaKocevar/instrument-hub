@@ -329,6 +329,9 @@ export class AppStore {
   toggleMidiInput = (id: string, enabled: boolean): Promise<boolean> =>
     this.midi.toggleMidiInput(id, enabled);
 
+  measureMidiLatency = (id: string): Promise<boolean> =>
+    this.midi.measureMidiLatency(id);
+
   updateTransport = (patch: ControlTransportPatch): Promise<boolean> =>
     this.transport.updateTransport(patch);
 

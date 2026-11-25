@@ -3,6 +3,7 @@
 #include "api/midi/MidiBridgeSupport.h"
 #include "controller/LaunchpadDriver.h"
 
+#include <algorithm>
 #include <string>
 
 namespace Api {
@@ -77,6 +78,50 @@ MidiInputState MidiBridge::makeNetworkState(const MidiInputDevice& device) const
         state.open = client->second.connected && client->second.enabled;
         state.events = client->second.events;
         state.lastEvent = client->second.lastEvent;
+
+        if (client->second.hasLatency) {
+            const auto age = std::chrono::duration_cast<std::chrono::milliseconds>(
+                std::chrono::steady_clock::now() - client->second.latencyAt);
+
+            MidiNetworkLatencyState latency;
+            latency.roundTripMs = client->second.latency.roundTripMs;
+            latency.p95Ms = client->second.latency.p95Ms;
+            latency.oneWayMs = client->second.latency.roundTripMs / 2.0;
+            latency.browserMs = client->second.latency.browserMs;
+            latency.browserP95Ms = client->second.latency.browserP95Ms;
+            latency.samples = client->second.latency.samples;
+            latency.ageMs = static_cast<std::int64_t>(age.count());
+
+            state.networkLatency = latency;
+        }
+
+        const auto& measurement = client->second.measurement;
+
+        if (measurement.state != LatencyMeasurement::State::idle) {
+            const bool running = measurement.state == LatencyMeasurement::State::running;
+
+            MidiLatencyMeasurementState latency;
+            latency.state = running ? "running" : "done";
+
+            if (running) {
+                const auto remaining = std::chrono::duration_cast<std::chrono::milliseconds>(
+                    measurement.endsAt - std::chrono::steady_clock::now());
+
+                latency.remainingMs =
+                    std::max<std::int64_t>(0, static_cast<std::int64_t>(remaining.count()));
+            }
+
+            latency.samples = measurement.samples;
+            latency.roundTripMs = measurement.roundTripMs;
+            latency.p95Ms = measurement.p95Ms;
+            latency.maxMs = measurement.maxMs;
+            latency.oneWayMs = measurement.roundTripMs / 2.0;
+            latency.browserMs = measurement.browserMs;
+            latency.browserP95Ms = measurement.browserP95Ms;
+            latency.browserMaxMs = measurement.browserMaxMs;
+
+            state.latencyMeasurement = latency;
+        }
     }
 
     applyGridState(state, device.id);
@@ -137,6 +182,7 @@ MidiStateSnapshot MidiBridge::snapshot() {
     restoreGridConfigs();
     expireLearnTimeouts();
     persistGridSettings();
+    finalizeLatencyMeasurements();
 
     MidiStateSnapshot state;
 

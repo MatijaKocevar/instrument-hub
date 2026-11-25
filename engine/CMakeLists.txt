@@ -101,6 +101,7 @@ target_include_directories(instrument-hub
 add_library(ihub-httplib INTERFACE)
 target_include_directories(ihub-httplib SYSTEM INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/cpp-httplib")
+target_compile_definitions(ihub-httplib INTERFACE CPPHTTPLIB_TCP_NODELAY=1)
 target_link_libraries(instrument-hub PRIVATE ihub-httplib)
 
 target_compile_definitions(instrument-hub
