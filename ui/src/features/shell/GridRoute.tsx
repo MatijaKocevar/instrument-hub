@@ -3,6 +3,7 @@ import type { ReactElement } from "react";
 import { GridView, metersUrlFor } from "../grid";
 import { masterStagePath, type RouterState } from "../../state/router";
 import { InstrumentPanel } from "./InstrumentPanel";
+import { LatencyIndicator } from "./LatencyIndicator";
 import type { ShellData } from "./useShellData";
 import "./stage.css";
 
@@ -13,10 +14,16 @@ export function GridRoute({
   readonly router: RouterState;
   readonly shell: ShellData;
 }): ReactElement {
-  const { state, grid, store, master } = shell;
+  const { app, state, grid, store, master } = shell;
 
   return (
     <div className="stage" data-testid="stage-page">
+      {app.audio !== null ? (
+        <div className="stage__latency">
+          <LatencyIndicator audio={app.audio} midi={app.midi} />
+        </div>
+      ) : null}
+
       <div className="stage__mixer">
         <GridView
           model={grid}

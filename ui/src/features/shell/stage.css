@@ -23,6 +23,31 @@
   min-height: 0;
 }
 
+.stage__latency {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 14px;
+}
+
+.latency-indicator {
+  color: var(--ih-muted);
+  font-family: var(--ih-mono);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.latency-indicator strong {
+  color: var(--ih-text-bright);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.latency-indicator__separator {
+  margin: 0 4px;
+}
+
 .stage__mixer {
   display: flex;
   flex: 0 0 46%;
