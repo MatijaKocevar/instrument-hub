@@ -1,0 +1,162 @@
+{
+  "id": "recording-playback",
+  "title": "Recording, Playback & Arrangement",
+  "plan": "plan.md",
+  "baseBranch": "main",
+  "gate": [
+    {
+      "label": "engine build",
+      "command": ["cmake", "--build", "build-debug", "--target", "instrument-hub"]
+    },
+    {
+      "label": "ui typecheck",
+      "command": ["pnpm", "--dir", "ui", "run", "typecheck"]
+    }
+  ],
+  "sections": [
+    {
+      "id": "S01",
+      "slug": "multitrack-render-foundation",
+      "title": "Multitrack render foundation",
+      "brief": "sections/S01.md",
+      "commit": "feat(arrangement): add multitrack arrangement render path",
+      "dependsOn": []
+    },
+    {
+      "id": "S02",
+      "slug": "transport-v2",
+      "title": "Transport v2: loop, time signature, metronome, count-in",
+      "brief": "sections/S02.md",
+      "commit": "feat(transport): add loop, count-in and metronome",
+      "dependsOn": ["S01"]
+    },
+    {
+      "id": "S03",
+      "slug": "arrangement-model-api-schema",
+      "title": "Arrangement model, API contract and persistence schema",
+      "brief": "sections/S03.md",
+      "commit": "feat(arrangement): add arrangement model and api",
+      "dependsOn": ["S02"]
+    },
+    {
+      "id": "S04",
+      "slug": "track-midi-routing",
+      "title": "Track MIDI routing and channel assignment",
+      "brief": "sections/S04.md",
+      "commit": "feat(midi): add per-track input routing",
+      "dependsOn": ["S03"]
+    },
+    {
+      "id": "S05",
+      "slug": "midi-clip-playback",
+      "title": "MIDI clip playback engine",
+      "brief": "sections/S05.md",
+      "commit": "feat(arrangement): play back midi clips",
+      "dependsOn": ["S04"]
+    },
+    {
+      "id": "S06",
+      "slug": "midi-recording",
+      "title": "MIDI recording",
+      "brief": "sections/S06.md",
+      "commit": "feat(arrangement): record midi clips",
+      "dependsOn": ["S05"]
+    },
+    {
+      "id": "S07",
+      "slug": "audio-recording-backend",
+      "title": "Audio recording backend",
+      "brief": "sections/S07.md",
+      "commit": "feat(arrangement): record audio clips",
+      "dependsOn": ["S06"]
+    },
+    {
+      "id": "S08",
+      "slug": "audio-playback-media-persistence",
+      "title": "Audio clip playback, asset cache and media persistence",
+      "brief": "sections/S08.md",
+      "commit": "feat(arrangement): play back and store audio clips",
+      "dependsOn": ["S07"]
+    },
+    {
+      "id": "S09",
+      "slug": "arrangement-page-shell",
+      "title": "Arrangement page shell and read-only timeline",
+      "brief": "sections/S09.md",
+      "commit": "feat(ui): add arrangement page and timeline",
+      "dependsOn": ["S08"]
+    },
+    {
+      "id": "S10",
+      "slug": "transport-bar-playback-ux",
+      "title": "Transport bar and playback UX",
+      "brief": "sections/S10.md",
+      "commit": "feat(ui): add arrangement transport controls",
+      "dependsOn": ["S09"]
+    },
+    {
+      "id": "S11",
+      "slug": "recording-ui",
+      "title": "Recording UI",
+      "brief": "sections/S11.md",
+      "commit": "feat(ui): add arrangement recording controls",
+      "dependsOn": ["S10"]
+    },
+    {
+      "id": "S12",
+      "slug": "clip-note-editing-backend",
+      "title": "Clip and note editing backend",
+      "brief": "sections/S12.md",
+      "commit": "feat(arrangement): add clip editing commands",
+      "dependsOn": ["S11"]
+    },
+    {
+      "id": "S13",
+      "slug": "timeline-clip-editing-ui",
+      "title": "Timeline clip editing UI",
+      "brief": "sections/S13.md",
+      "commit": "feat(ui): edit clips on the arrangement timeline",
+      "dependsOn": ["S12"]
+    },
+    {
+      "id": "S14",
+      "slug": "midi-piano-roll",
+      "title": "MIDI piano roll editor",
+      "brief": "sections/S14.md",
+      "commit": "feat(ui): add midi piano roll editor",
+      "dependsOn": ["S13"]
+    },
+    {
+      "id": "S15",
+      "slug": "audio-waveform-editor",
+      "title": "Audio waveform editor",
+      "brief": "sections/S15.md",
+      "commit": "feat(ui): add audio waveform clip editor",
+      "dependsOn": ["S14"]
+    },
+    {
+      "id": "S16",
+      "slug": "persistence-recovery-hardening",
+      "title": "Persistence, autosave, recovery and migration hardening",
+      "brief": "sections/S16.md",
+      "commit": "feat(arrangement): persist and recover arrangement projects",
+      "dependsOn": ["S15"]
+    },
+    {
+      "id": "S17",
+      "slug": "cross-page-polish",
+      "title": "Cross-page consistency and polished UX",
+      "brief": "sections/S17.md",
+      "commit": "fix(ui): polish arrangement and track controls",
+      "dependsOn": ["S16"]
+    },
+    {
+      "id": "S18",
+      "slug": "full-flow-hardening",
+      "title": "Full-flow hardening and handoff",
+      "brief": "sections/S18.md",
+      "commit": "fix(arrangement): harden arrangement workflow",
+      "dependsOn": ["S17"]
+    }
+  ]
+}
