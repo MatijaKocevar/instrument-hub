@@ -17,6 +17,7 @@ void registerRoutes(httplib::Server& server, RouteContext context) {
     Routes::registerMidiRoutes(server, context);
     Routes::registerPluginRoutes(server, context);
     Routes::registerTransportRoutes(server, context);
+    Routes::registerArrangementRoutes(server, context);
     Routes::registerPairingRoutes(server, context);
     Routes::registerUiRoutes(server);
 }

@@ -37,6 +37,7 @@ juce::var stateToVar(const StateSnapshot& state);
 juce::var settingsToVar(const SettingsState& settings);
 
 juce::var transportToVar(const TransportState& transport);
+juce::var arrangementToVar(const ArrangementState& arrangement);
 juce::var meterFrameToVar(const MeterFrame& frame);
 
 juce::var audioStateToVar(const AudioStateSnapshot& audio);

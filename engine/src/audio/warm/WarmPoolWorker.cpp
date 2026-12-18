@@ -139,6 +139,7 @@ void WarmPool::run() {
         auto& slot = slots[static_cast<size_t>(slotIndex)];
         const bool stillNeeded = needsWarmLocked(slotIndex);
         bool becameWarm = false;
+        bool becameFailed = false;
 
         if (created != nullptr && stillNeeded && liveCountLocked() < limitLocked()) {
             slot.instance = std::move(created);
@@ -153,6 +154,7 @@ void WarmPool::run() {
             if (error.isNotEmpty()) {
                 slot.lastError = error;
                 slot.failedId = request.id;
+                becameFailed = true;
             } else if (stillNeeded && isRetainedLocked(slotIndex)) {
                 slot.deferred = true;
             }
@@ -160,13 +162,21 @@ void WarmPool::run() {
 
         condition.notify_all();
 
-        if (becameWarm) {
-            auto callback = warmCallback;
+        if (becameWarm || becameFailed) {
+            auto warm = becameWarm ? warmCallback : WarmCallback{};
+            auto failure = becameFailed ? failureCallback : FailureCallback{};
             lock.unlock();
 
-            if (callback != nullptr) {
+            if (warm != nullptr) {
                 try {
-                    callback(slotIndex);
+                    warm(slotIndex);
+                } catch (...) {
+                }
+            }
+
+            if (failure != nullptr) {
+                try {
+                    failure(slotIndex);
                 } catch (...) {
                 }
             }

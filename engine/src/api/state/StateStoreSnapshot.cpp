@@ -8,6 +8,7 @@ namespace Api {
 StateSnapshot StateStore::snapshot() const {
     StateSnapshot result;
     TransportProvider transportReader;
+    ArrangementStateProvider arrangementReader;
     SlotRuntimeProvider slotReader;
     ProjectStateProvider projectReader;
     PluginPageProvider pageReader;
@@ -49,6 +50,7 @@ StateSnapshot StateStore::snapshot() const {
         trackConfigs = tracks;
 
         transportReader = transportProvider;
+        arrangementReader = arrangementProvider;
         slotReader = slotRuntimeProvider;
         projectReader = projectStateProvider;
         pageReader = pluginPageProvider;
@@ -57,6 +59,13 @@ StateSnapshot StateStore::snapshot() const {
     if (transportReader != nullptr) {
         try {
             result.transport = transportReader();
+        } catch (...) {
+        }
+    }
+
+    if (arrangementReader != nullptr) {
+        try {
+            result.arrangement = arrangementReader();
         } catch (...) {
         }
     }

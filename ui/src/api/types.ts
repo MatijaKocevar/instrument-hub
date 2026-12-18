@@ -5,6 +5,11 @@ export type ControlSlot = components["schemas"]["Slot"];
 export type ControlSettings = components["schemas"]["Settings"];
 export type ControlTransport = components["schemas"]["Transport"];
 export type ControlTransportPatch = components["schemas"]["TransportPatch"];
+export type ControlArrangementState = components["schemas"]["ArrangementState"];
+export type ControlArrangementTrack =
+  components["schemas"]["ArrangementTrack"];
+export type ControlArrangementModeRequest =
+  components["schemas"]["ArrangementModeRequest"];
 export type ControlAudioState = components["schemas"]["AudioState"];
 export type ControlAudioDevice = components["schemas"]["AudioDevice"];
 export type ControlAudioMeasurement = components["schemas"]["AudioMeasurement"];

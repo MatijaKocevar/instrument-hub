@@ -22,21 +22,41 @@ void WarmPool::setProtectedSlots(std::vector<int> newSlots) {
     notifyWorker();
 }
 
+void WarmPool::setArrangementSlots(std::vector<int> newSlots) {
+    {
+        const std::lock_guard<std::recursive_mutex> lock(mutex);
+
+        arrangementSlots = std::move(newSlots);
+        retryDeferred = true;
+        setActiveLocked(activeSlot);
+    }
+
+    notifyWorker();
+}
+
+std::vector<int> WarmPool::getArrangementSlots() const {
+    const std::lock_guard<std::recursive_mutex> lock(mutex);
+    return arrangementSlots;
+}
+
 std::vector<int> WarmPool::protectedLocked() const {
     std::vector<int> result;
 
     if (numSlots <= 0) return result;
 
-    if (!explicitProtectedSlots.empty()) {
-        for (const int index : explicitProtectedSlots) {
-            if (!isValidSlotLocked(index)) continue;
+    if (!explicitProtectedSlots.empty() || !arrangementSlots.empty()) {
+        auto addSlot = [this, &result](int index) {
+            if (!isValidSlotLocked(index)) return;
 
-            if (std::find(result.begin(), result.end(), index) != result.end()) continue;
+            if (std::find(result.begin(), result.end(), index) != result.end()) return;
 
             result.push_back(index);
-        }
+        };
 
-        return result;
+        for (const int index : explicitProtectedSlots) addSlot(index);
+        for (const int index : arrangementSlots) addSlot(index);
+
+        if (!result.empty()) return result;
     }
 
     const int anchor = isValidSlotLocked(activeSlot) ? activeSlot : 0;
@@ -93,7 +113,7 @@ bool WarmPool::isRetainedLocked(int slotIndex) const {
 int WarmPool::limitLocked() const {
     if (numSlots <= 0) return 0;
 
-    if (!explicitProtectedSlots.empty()) {
+    if (!explicitProtectedSlots.empty() || !arrangementSlots.empty()) {
         const int desired =
             juce::jmax(minimumWarmInstances, static_cast<int>(retainedLocked().size()));
 

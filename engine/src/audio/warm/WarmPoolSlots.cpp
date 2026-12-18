@@ -103,6 +103,24 @@ bool WarmPool::hasRequest(int slotIndex) const {
     return slots[static_cast<size_t>(slotIndex)].request.isValid();
 }
 
+bool WarmPool::isFailed(int slotIndex) const {
+    const std::lock_guard<std::recursive_mutex> lock(mutex);
+
+    if (!isValidSlotLocked(slotIndex)) return false;
+
+    const auto& slot = slots[static_cast<std::size_t>(slotIndex)];
+
+    return slot.request.isValid() && slot.failedId.isNotEmpty() && slot.failedId == slot.request.id;
+}
+
+juce::String WarmPool::getSlotError(int slotIndex) const {
+    const std::lock_guard<std::recursive_mutex> lock(mutex);
+
+    if (!isValidSlotLocked(slotIndex)) return {};
+
+    return slots[static_cast<std::size_t>(slotIndex)].lastError;
+}
+
 bool WarmPool::needsWarmLocked(int slotIndex) const {
     if (!isValidSlotLocked(slotIndex)) return false;
 

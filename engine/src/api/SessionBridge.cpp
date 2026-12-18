@@ -507,10 +507,41 @@ void attachSession(StateStore& state, Server& server, ihub::Session& session) {
         state.setMasterFxHandlers({}, {});
         state.setMasterGainHandler({});
         state.setMasterBalanceHandler({});
+        state.setArrangementProvider({});
+        state.setArrangementActiveHandler({});
     });
 
     state.setTransportProvider(
         [&session] { return toTransportState(session.getTransport().snapshot()); });
+
+    state.setArrangementProvider([&session] {
+        const auto status = session.getArrangementStatus();
+        ArrangementState arrangement;
+        arrangement.active = status.active;
+        arrangement.ready = status.ready;
+        arrangement.tracks.reserve(status.tracks.size());
+
+        for (const auto& source : status.tracks) {
+            ArrangementTrackState track;
+            track.index = source.index;
+            track.id = source.id;
+            track.name = source.name;
+            track.slot = source.slot;
+            track.active = source.active;
+            track.ready = source.ready;
+            track.warming = source.warming;
+            track.processing = source.processing;
+            track.gain = source.gain;
+            track.error = source.error;
+            arrangement.tracks.push_back(std::move(track));
+        }
+
+        return arrangement;
+    });
+
+    state.setArrangementActiveHandler([&session](bool active, std::string& error) {
+        return session.setArrangementActive(active, error);
+    });
 
     server.setMeterProvider([&session, &state] {
         MeterFrame frame;

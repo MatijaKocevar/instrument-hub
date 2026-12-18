@@ -1,5 +1,6 @@
 #pragma once
 
+#include "audio/ArrangementMix.h"
 #include "audio/AudioEngine.h"
 #include "audio/SlotSwitcher.h"
 
@@ -15,6 +16,7 @@ public:
     void reset() noexcept;
 
     void update(const AudioEngine::AudioEngine& engine, const AudioEngine::SlotSwitcher& switcher,
+                const AudioEngine::ArrangementMix& arrangement,
                 const juce::AudioBuffer<float>& master, int numSamples) noexcept;
 
     float getSlotPeak(int slot) const noexcept;

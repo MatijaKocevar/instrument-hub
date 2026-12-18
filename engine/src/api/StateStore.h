@@ -1,5 +1,6 @@
 #pragma once
 
+#include "state/ArrangementState.h"
 #include "state/AudioState.h"
 #include "state/FxState.h"
 #include "state/LiveState.h"
@@ -63,6 +64,13 @@ public:
     void setTransportHandler(TransportHandler handler);
 
     void setTransportProvider(TransportProvider provider);
+
+    void setArrangementProvider(ArrangementStateProvider provider);
+    ArrangementState getArrangement() const;
+
+    using ArrangementActiveHandler = std::function<bool(bool active, std::string& error)>;
+    void setArrangementActiveHandler(ArrangementActiveHandler handler);
+    bool setArrangementActive(bool active, std::string& error);
 
     void setSlotRuntimeProvider(SlotRuntimeProvider provider);
 
@@ -233,6 +241,8 @@ private:
     MasterBalanceHandler masterBalanceHandler;
     TrackGainHandler trackGainHandler;
     TransportProvider transportProvider;
+    ArrangementStateProvider arrangementProvider;
+    ArrangementActiveHandler arrangementActiveHandler;
     SlotRuntimeProvider slotRuntimeProvider;
     ProjectStateProvider projectStateProvider;
 

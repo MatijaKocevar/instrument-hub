@@ -4,11 +4,13 @@
 #include "SessionSwitchReport.h"
 #include "api/state/AudioState.h"
 #include "api/state/PluginPageState.h"
+#include "audio/ArrangementMix.h"
 #include "audio/AudioEngine.h"
 #include "audio/DeviceManager.h"
 #include "audio/FxRack.h"
 #include "audio/SlotSwitcher.h"
 #include "instruments/Instrument.h"
+#include "session/ArrangementStatus.h"
 #include "session/DeviceController.h"
 #include "session/FxChainController.h"
 #include "session/MeterBridge.h"
@@ -43,6 +45,10 @@ namespace ihub::session {
 class EditorHost;
 class MirrorSync;
 }  // namespace ihub::session
+
+namespace AudioEngine {
+class ArrangementMidiScheduler;
+}
 
 namespace ihub {
 
@@ -244,6 +250,14 @@ public:
 
     int getQueuedMidiCount() const noexcept { return midi.getQueuedCount(); }
 
+    bool setArrangementActive(bool active, std::string& error);
+
+    bool isArrangementActive() const noexcept;
+
+    ArrangementStatus getArrangementStatus() const;
+
+    void setArrangementMidiScheduler(AudioEngine::ArrangementMidiScheduler* scheduler) noexcept;
+
     void render(juce::AudioBuffer<float>& output, juce::MidiBuffer& midi, int numSamples) noexcept;
 
     SessionSwitchReport measureSwitch(int fromSlot, int toSlot, int settleBlocks = 8,
@@ -270,6 +284,22 @@ private:
                                 const session::PluginStateIdentity& identity);
     void onPageRecovered(int activeSlot);
     void retryPageWarmSlots();
+
+    struct ArrangementTrackEntry {
+        int index = 0;
+        std::string id;
+        std::string name;
+        int slot = -1;
+    };
+
+    std::vector<ArrangementTrackEntry> arrangementTrackEntries() const;
+
+    void resetArrangementState() noexcept;
+    void onArrangementSlotChanged(int slot);
+    void refreshArrangementRenderState();
+    bool arrangementSlotHasSource(int slot) const noexcept;
+    void renderArrangementBlock(int numSamples, std::uint64_t blockId,
+                                const juce::MidiBuffer& liveMidi) noexcept;
 
     void renderInternal(int numSamples, juce::MidiBuffer& midi) noexcept;
     void copyToOutput(float* const* outputChannelData, int numOutputChannels,
@@ -363,6 +393,16 @@ private:
 
     std::unique_ptr<AudioEngine::AudioEngine> engine;
     std::unique_ptr<AudioEngine::SlotSwitcher> switcher;
+    std::unique_ptr<AudioEngine::ArrangementMix> arrangementMix;
+    std::vector<juce::MidiBuffer> arrangementMidiBuffers;
+    std::atomic<AudioEngine::ArrangementMidiScheduler*> arrangementMidiScheduler{nullptr};
+    std::uint64_t renderBlockCounter = 0;
+    mutable std::mutex arrangementMutex;
+    std::mutex arrangementControlMutex;
+    std::atomic<bool> arrangementActiveFlag{false};
+    std::vector<int> arrangementRequestedSlots;
+    std::vector<int> arrangementWarmSlots;
+    std::vector<std::string> arrangementLimitErrors;
     session::DeviceController devices;
     session::TransportControl transportControl;
     session::MeterBridge meters;
