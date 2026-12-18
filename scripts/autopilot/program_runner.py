@@ -318,8 +318,9 @@ class ProgramRunner:
             log(f"END {section.id} status={result.status} attempt={attempt} rc={rc}")
 
             if result.status == "done":
-                if not result.verification.strip():
-                    prior_note = "session reported done without verification details"
+                verification = result.verification.strip()
+                if "playwright" not in verification.lower():
+                    prior_note = "session reported done without Playwright functional verification evidence"
                     log(f"RETRY {section.id} attempt {attempt}: {prior_note}")
                     if attempt < MAX_ATTEMPTS:
                         self._wait_before_retry(attempt)
@@ -328,7 +329,10 @@ class ProgramRunner:
                         section,
                         state,
                         reason=prior_note,
-                        needed="Rerun the section with explicit verification evidence",
+                        needed=(
+                            "Rerun the section and actually test the functionality in the "
+                            "running UI with Playwright MCP"
+                        ),
                     )
                     return False
 
