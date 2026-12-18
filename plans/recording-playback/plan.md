@@ -95,9 +95,19 @@ Today Session renders only the single active/neighbour slot through `WarmPool` +
 - Layout: sticky transport bar; fixed track-header column; horizontally scrollable, vertically aligned lanes; ruler with bars/beats and loop bracket; clips as styled blocks with wave/note preview; playhead line; inspector for selected clip; editors open in a docked bottom panel/overlay. Virtualize rendering so zoom/scroll stays smooth; pointer math in pure model for unit-like reasoning without test harness files. Keyboard shortcuts: Space play/stop, R record, L loop, Ctrl+Z/Y undo/redo, Ctrl+S save, delete/duplicate/split, shift-click multi-select, wheel scroll, Ctrl+wheel zoom around pointer; ignored while typing. Desktop-first with narrow fallback usable; remote route untouched.
 - UX states: empty track lanes, engine warming before play, recording countdown/red pulse, finalizing, errors/recovery.
 
+### 2.9 Functional verification with Playwright
+
+After implementing new functionality, a section is not done until the session has actually used it in the running UI with Playwright MCP:
+
+- Open the running app, click the new/changed controls, type or drag values, navigate between pages, and exercise the real workflow end to end against the running engine. Use it like a user, not just curl/API/state checks.
+- Verify the happy path plus at least one important error, empty, blocked or loading state. Build success, typecheck and API/state assertions are supporting evidence only and cannot replace live UI interaction.
+- Record the exact Playwright actions and observed outcomes in the result file's `VERIFICATION` field. A `STATUS: done` result without Playwright functional evidence is rejected by the driver and retried.
+- If the app is not running or the engine is rebuilding, restart `scripts/dev.sh` detached and test against it. If a real interaction cannot be performed, report `blocked` or `partial` with the exact limitation instead of claiming done.
+- Do not write Playwright test files, test targets or test tooling; the repository's testing ban remains in force. Playwright is used live through the MCP browser during verification.
+
 ## 3. Section plan
 
-Each section is one fresh OpenCode session, one branch, one logical commit/merge. Dependencies are sequential unless noted.
+Each section is one fresh OpenCode session, one branch, one logical commit/merge. Dependencies are sequential unless noted. Every section must complete the live Playwright functional verification defined in 2.9 before reporting done.
 
 | # | Section | Delivers | Verification gate |
 |---|---|---|---|
@@ -132,9 +142,9 @@ A plan-driven driver, separate from the Time Manager task autopilot, runs the se
   2. Compose brief: fixed AGENTS rules + architecture contract summary + this section brief + previous sections' concise summaries only + result-file contract. Never feed full logs; each session starts fresh.
   3. Launch `opencode run --auto --agent build -m deepseek/deepseek-flash#max --title ... --file brief` detached process group, timeout, log capture. Do not nest OpenCode env vars. No pushing.
   4. Parse result file (`STATUS: done|blocked|partial`, `SUMMARY`, `VERIFICATION`, etc.). Retry failed/partial up to 3 attempts with backoff and brief including prior attempt note and "tree not reverted; inspect and finish".
-  5. On `done`: require non-empty verification, run configured gate commands (explicit `cmake --build build-debug --target instrument-hub`, `pnpm --dir ui run typecheck`; maybe API check), commit all changes with Conventional Commit subject (e.g. `feat(arrangement): ...`), merge `--no-ff` into `main`, update state/progress with commit + summary + verification.
+  5. On `done`: require non-empty verification that includes Playwright functional interaction evidence (the session must have opened and used the running UI, not only API/curl); reject/retry done results missing it. Run configured gate commands (explicit `cmake --build build-debug --target instrument-hub`, `pnpm --dir ui run typecheck`; maybe API check), commit all changes with Conventional Commit subject (e.g. `feat(arrangement): ...`), merge `--no-ff` into `main`, update state/progress with commit + summary + verification.
   6. On `blocked`/failure after attempts/merge failure/gate failure: checkpoint commit on section branch, mark `BLOCKED`/`ON_HOLD` in state/progress, stop the programme (later sections depend on this one) with resume instructions; return non-zero.
   7. `--dry-run`, `--status`, `--once`, `--max-sections`, `--from Sxx`, `--ignore-schedule`, `--offpeak-margin-min`, `--repo`, and reusable off-peak wait (weekday 01–04/06–10 UTC peak rules from existing schedule) mirror the existing autopilot UX.
 - Handoff discipline: session updates no driver state directly; driver owns state. Sessions may write/update `docs/plans/...` only when their section requires it; each result is appended to progress as a compact summary. If a section discovers a contract change, result `SUMMARY` must call it out and driver/gate or human resolves before later sections depend on it.
-- Build/verify rules per session preserved from existing briefs: explicit target builds only, restart app detached once ready, verify via Playwright/curl against running UI, artifacts outside repo in `/tmp/opencode`, no test files/tooling, hardware-dependent checks explicitly marked and left for final developer verification.
+- Build/verify rules per session preserved from existing briefs: explicit target builds only, restart app detached once ready, artifacts outside repo in `/tmp/opencode`, no test files/tooling, hardware-dependent checks explicitly marked and left for final developer verification. Every section must use Playwright MCP to actually open the running app and click/type/drag through its new/changed functionality, record exact actions/outcomes in `VERIFICATION`, and exercise at least one error/empty/blocked state where relevant; build/typecheck/API/curl checks supplement but never replace this live functional check.
 - Implementation of the plan documents, section briefs, runner and dry-run/`--status` comes first in build mode; only then launch `scripts/feature-autopilot.sh` (or equivalent) detached. Never auto-start the programme without the developer's go-ahead after reviewing dry-run.
