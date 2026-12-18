@@ -5,6 +5,7 @@
 #include <juce_audio_basics/juce_audio_basics.h>
 
 #include <atomic>
+#include <cstdint>
 #include <memory>
 #include <vector>
 
@@ -42,7 +43,7 @@ public:
 
     float getSlotGain(int slotIndex) const noexcept;
 
-    bool process(int numSamples, juce::MidiBuffer& midi) noexcept;
+    bool process(int numSamples, juce::MidiBuffer& midi, std::uint64_t blockId = 0) noexcept;
 
     const juce::AudioBuffer<float>& getOutputBuffer() const noexcept { return mixBuffer; }
 

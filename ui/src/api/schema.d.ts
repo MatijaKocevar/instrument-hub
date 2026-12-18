@@ -666,6 +666,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/arrangement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read arrangement render mode state
+         * @description Reports whether the multitrack arrangement render path is active and
+         *     ready, plus per-track warming, error, active and processing state.
+         */
+        get: operations["getArrangement"];
+        put?: never;
+        /**
+         * Activate or deactivate arrangement render mode
+         * @description Activates or deactivates the multitrack arrangement render path. When
+         *     active, every configured track slot with a source is pinned and
+         *     preloaded in the warm pool. Returns the complete control state.
+         */
+        post: operations["setArrangementActive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/audio": {
         parameters: {
             query?: never;
@@ -1200,6 +1227,39 @@ export interface components {
             ppq?: number;
             positionSamples?: number;
         };
+        ArrangementModeRequest: {
+            /** @description True activates the multitrack arrangement render mode; false returns to the stage path. */
+            active: boolean;
+        };
+        ArrangementTrack: {
+            /** @description Zero-based track index. */
+            index: number;
+            /** @description Stable track id from the set mapping. */
+            id: string;
+            /** @description Track display name. */
+            name: string;
+            /** @description Audio-graph slot that hosts this track. */
+            slot: number;
+            /** @description True while this track belongs to the active arrangement render set. */
+            active: boolean;
+            /** @description True when the track source is warm and available for rendering. */
+            ready: boolean;
+            /** @description True while the track source is being pinned and preloaded. */
+            warming: boolean;
+            /** @description True when the track rendered in the most recent audio block. */
+            processing: boolean;
+            /** @description Current linear slot gain. */
+            gain: number;
+            /** @description Warming or plugin failure for this track, empty when healthy. */
+            error: string;
+        };
+        ArrangementState: {
+            /** @description True while the arrangement render path is active. */
+            active: boolean;
+            /** @description True when active and all requested track sources are warm without error. */
+            ready: boolean;
+            tracks: components["schemas"]["ArrangementTrack"][];
+        };
         ArmRequest: {
             /** @description Slot to arm. `null` or a negative value disarms. */
             slot?: number | null;
@@ -1468,6 +1528,7 @@ export interface components {
             master: components["schemas"]["Master"];
             settings: components["schemas"]["Settings"];
             transport: components["schemas"]["Transport"];
+            arrangement: components["schemas"]["ArrangementState"];
             project?: components["schemas"]["ProjectState"];
         };
         Track: {
@@ -3383,6 +3444,62 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+        };
+    };
+    getArrangement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current arrangement render state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArrangementState"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    setArrangementActive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArrangementModeRequest"];
+            };
+        };
+        responses: {
+            /** @description The control state after the mode change */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["State"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description The server has no audio session attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     getAudio: {

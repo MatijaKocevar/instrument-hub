@@ -41,6 +41,9 @@ void Slot::prepare(double newSampleRate, int newMaximumBlockSize, int newNumChan
     storage.setSize(numChannels, maximumBlockSize, false, true, true);
     storage.clear();
 
+    preFxTap.setSize(numChannels, maximumBlockSize, false, true, true);
+    preFxTap.clear();
+
     view.setSize(0, 0, false, true, true);
     view.setDataToReferTo(storage.getArrayOfWritePointers(), numChannels, 0);
 
@@ -56,6 +59,8 @@ void Slot::prepare(double newSampleRate, int newMaximumBlockSize, int newNumChan
     fadeGain = 0.0f;
     appliedGain = juce::jlimit(0.0f, maximumGain, gainTarget.load(std::memory_order_relaxed));
     publishedState.store(SlotState::idle, std::memory_order_relaxed);
+    hasRenderedBlock = false;
+    lastRenderedBlock = 0;
 
     prepared = true;
 
@@ -70,7 +75,10 @@ void Slot::reset() noexcept {
     appliedGain = juce::jlimit(0.0f, maximumGain, gainTarget.load(std::memory_order_relaxed));
     activated.store(false, std::memory_order_relaxed);
     publishedState.store(SlotState::idle, std::memory_order_relaxed);
+    hasRenderedBlock = false;
+    lastRenderedBlock = 0;
     storage.clear();
+    preFxTap.clear();
     fxChain.reset();
 }
 
@@ -78,6 +86,14 @@ void Slot::setSource(SlotSource* newSource) noexcept {
     source = newSource;
 
     if (source != nullptr && prepared) source->prepare(sampleRate, maximumBlockSize);
+}
+
+void Slot::setClipAudioSource(ClipAudioSource* newSource) noexcept {
+    clipAudioSource.store(newSource, std::memory_order_release);
+}
+
+ClipAudioSource* Slot::getClipAudioSource() const noexcept {
+    return clipAudioSource.load(std::memory_order_acquire);
 }
 
 void Slot::activate() noexcept { activated.store(true, std::memory_order_release); }
@@ -135,13 +151,28 @@ bool Slot::process(int numSamples, juce::MidiBuffer& midi) noexcept {
 }
 
 bool Slot::processUnfaded(int numSamples, juce::MidiBuffer& midi) noexcept {
+    return processUnfadedInBlock(numSamples, midi, 0);
+}
+
+bool Slot::processUnfadedInBlock(int numSamples, juce::MidiBuffer& midi,
+                                 std::uint64_t blockId) noexcept {
     if (!prepared || numSamples <= 0 || source == nullptr) return false;
 
     const int samples = juce::jmin(numSamples, maximumBlockSize);
 
-    if (samples <= 0 || !renderSource(samples, midi)) return false;
+    if (samples <= 0) return false;
+
+    if (blockId != 0 && hasRenderedBlock && lastRenderedBlock == blockId) return true;
+
+    if (!renderSource(samples, midi)) return false;
 
     applyGains(samples, false);
+
+    if (blockId != 0) {
+        lastRenderedBlock = blockId;
+        hasRenderedBlock = true;
+    }
+
     return true;
 }
 
@@ -153,12 +184,32 @@ void Slot::feedDeviceInput(const float* const* channelData, int newNumChannels) 
 bool Slot::renderSource(int numSamples, juce::MidiBuffer& midi) noexcept {
     view.setDataToReferTo(storage.getArrayOfWritePointers(), numChannels, numSamples);
     view.clear();
-    source->process(view, midi);
-
-    if (!source->bypassesFxChain() && !fxChainEditing.load(std::memory_order_acquire))
-        fxChain.process(view, midi);
+    renderInstrumentSource(midi);
+    injectClipAudio(numSamples);
+    capturePreFxTap(numSamples);
+    applyFxChain(midi);
 
     return true;
+}
+
+void Slot::renderInstrumentSource(juce::MidiBuffer& midi) noexcept { source->process(view, midi); }
+
+void Slot::injectClipAudio(int numSamples) noexcept {
+    if (auto* clipSource = clipAudioSource.load(std::memory_order_acquire); clipSource != nullptr)
+        clipSource->mixInto(view, numSamples);
+}
+
+void Slot::capturePreFxTap(int numSamples) noexcept {
+    const int channels = juce::jmin(numChannels, preFxTap.getNumChannels(), view.getNumChannels());
+    const int samples = juce::jmin(numSamples, preFxTap.getNumSamples(), view.getNumSamples());
+
+    for (int channel = 0; channel < channels; ++channel)
+        preFxTap.copyFrom(channel, 0, view, channel, 0, samples);
+}
+
+void Slot::applyFxChain(juce::MidiBuffer& midi) noexcept {
+    if (!source->bypassesFxChain() && !fxChainEditing.load(std::memory_order_acquire))
+        fxChain.process(view, midi);
 }
 
 void Slot::applyGains(int numSamples, bool applyFade) noexcept {

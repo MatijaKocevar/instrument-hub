@@ -177,6 +177,7 @@ juce::var stateToVar(const StateSnapshot& state) {
 
     object->setProperty("settings", settingsToVar(state.settings));
     object->setProperty("transport", transportToVar(state.transport));
+    object->setProperty("arrangement", arrangementToVar(state.arrangement));
 
     auto project = Routes::makeObject();
     auto* projectObject = project.getDynamicObject();

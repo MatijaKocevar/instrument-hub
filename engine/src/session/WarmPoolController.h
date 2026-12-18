@@ -24,6 +24,7 @@ public:
     using BeforeArmHook = std::function<void(int slot)>;
     using CancelLoads = std::function<void()>;
     using SlotStateObserver = std::function<void(int slot)>;
+    using ArrangementObserver = std::function<void(int slot)>;
 
     WarmPoolController();
     ~WarmPoolController();
@@ -41,6 +42,11 @@ public:
                    AudioEngine::SlotSwitcher* switcherToUse, CancelLoads cancelLoads);
 
     void setSlotStateObserver(SlotStateObserver observer);
+    void setArrangementObserver(ArrangementObserver observer);
+
+    void activateArrangement(const std::vector<int>& slots);
+    void deactivateArrangement() noexcept;
+    bool isArrangementReady(int slot) const noexcept;
 
     void setFormat(double sampleRate, int maximumBlockSize);
     void setNumSlots(int slotCount);
@@ -91,6 +97,10 @@ public:
 
 private:
     void warmCallback(int slot);
+    void failureCallback(int slot);
+    void notifyArrangementObserver(int slot) const;
+    bool isArrangementRequestedLocked(int slot) const noexcept;
+    bool removeArrangementPinLocked(int slot) noexcept;
     bool finishArmLocked(int slot, AudioEngine::SlotSource* pinnedInstance);
     bool warmSlotBlockingLocked(int slot, int timeoutMs);
     bool waitForWarmIdle(int timeoutMs);
@@ -102,10 +112,15 @@ private:
     BeforeArmHook beforeArmHook;
     CancelLoads cancelLoads;
     SlotStateObserver slotStateObserver;
+    ArrangementObserver arrangementObserver;
     AudioEngine::SlotSwitcher* switcher = nullptr;
 
     std::unique_ptr<AudioEngine::WarmPool> warmPool;
     std::vector<std::unique_ptr<AudioEngine::SlotSource>> voices;
+    std::vector<int> arrangementSlots;
+    std::vector<int> arrangementPinnedSlots;
+    std::unique_ptr<std::atomic<bool>[]> arrangementReady;
+    int arrangementReadySlots = 0;
 
     mutable std::mutex armMutex;
     std::atomic<int> requestedSlot{-1};

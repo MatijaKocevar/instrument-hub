@@ -25,6 +25,11 @@ void WarmPool::setWarmCallback(WarmCallback callback) {
     warmCallback = std::move(callback);
 }
 
+void WarmPool::setFailureCallback(FailureCallback callback) {
+    const std::lock_guard<std::recursive_mutex> lock(mutex);
+    failureCallback = std::move(callback);
+}
+
 void WarmPool::setFormat(double newSampleRate, int newMaximumBlockSize) {
     const std::lock_guard<std::recursive_mutex> lock(mutex);
 

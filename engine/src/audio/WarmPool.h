@@ -51,6 +51,8 @@ public:
 
     using WarmCallback = std::function<void(int slot)>;
 
+    using FailureCallback = std::function<void(int slot)>;
+
     static constexpr int defaultNeighbourCount = 2;
     static constexpr int maximumWarmInstances = 32;
 
@@ -61,6 +63,7 @@ public:
     void setFactory(Factory factory);
     void setDestroyHook(DestroyHook hook);
     void setWarmCallback(WarmCallback callback);
+    void setFailureCallback(FailureCallback callback);
 
     void setFormat(double sampleRate, int maximumBlockSize);
 
@@ -70,6 +73,9 @@ public:
     void setProtectedSlots(std::vector<int> slots);
     std::vector<int> getProtectedSlots() const;
     int getProtectedCount() const;
+
+    void setArrangementSlots(std::vector<int> slots);
+    std::vector<int> getArrangementSlots() const;
 
     void setNumSlots(int count);
     int getNumSlots() const;
@@ -93,6 +99,10 @@ public:
     bool isWarm(int slot) const;
 
     bool isWarming(int slot) const;
+
+    bool isFailed(int slot) const;
+
+    juce::String getSlotError(int slot) const;
 
     int getInstanceLimit() const;
 
@@ -168,6 +178,7 @@ private:
     Factory factory;
     DestroyHook destroyHook;
     WarmCallback warmCallback;
+    FailureCallback failureCallback;
 
     std::vector<SlotState> slots;
 
@@ -181,6 +192,7 @@ private:
     int neighbourCount = defaultNeighbourCount;
     int activeSlot = -1;
     std::vector<int> explicitProtectedSlots;
+    std::vector<int> arrangementSlots;
 
     bool warming = false;
     bool retryDeferred = false;

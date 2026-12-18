@@ -136,7 +136,7 @@ float SlotSwitcher::getSlotGain(int slotIndex) const noexcept {
     return publishedGains[static_cast<size_t>(slotIndex)].load(std::memory_order_relaxed);
 }
 
-bool SlotSwitcher::process(int numSamples, juce::MidiBuffer& midi) noexcept {
+bool SlotSwitcher::process(int numSamples, juce::MidiBuffer& midi, std::uint64_t blockId) noexcept {
     if (!prepared || numSlots <= 0 || numSamples <= 0) return false;
 
     const int samples = juce::jmin(numSamples, maximumBlockSize);
@@ -163,7 +163,7 @@ bool SlotSwitcher::process(int numSamples, juce::MidiBuffer& midi) noexcept {
 
         Slot* slot = slots[static_cast<size_t>(index)];
 
-        if (slot == nullptr || !slot->processUnfaded(samples, midi)) {
+        if (slot == nullptr || !slot->processUnfadedInBlock(samples, midi, blockId)) {
             state = RuntimeState{};
             continue;
         }

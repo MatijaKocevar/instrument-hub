@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ArrangementState.h"
 #include "PatchState.h"
 #include "PluginPageState.h"
 #include "ProjectState.h"
@@ -58,6 +59,7 @@ struct StateSnapshot {
     SettingsState settings;
     TransportState transport;
     ProjectSaveState project;
+    ArrangementState arrangement;
 
     double uptimeMs = 0.0;
 };

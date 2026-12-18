@@ -51,6 +51,10 @@ bool Session::build(const SessionConfig& newConfig, juce::String& error, bool ke
     resetPageHost();
     shuttingDown.store(false, std::memory_order_release);
     loadAbort = std::make_shared<std::atomic<bool>>(false);
+    resetArrangementState();
+    arrangementMix.reset();
+    arrangementMidiBuffers.clear();
+    setArrangementMidiScheduler(nullptr);
     switcher.reset();
     engine.reset();
     fxChain.reset();
@@ -143,6 +147,7 @@ bool Session::build(const SessionConfig& newConfig, juce::String& error, bool ke
 
     engine = std::make_unique<AudioEngine::AudioEngine>(slotCount, config.device.numOutputChannels);
     switcher = std::make_unique<AudioEngine::SlotSwitcher>(config.fadeMilliseconds);
+    arrangementMix = std::make_unique<AudioEngine::ArrangementMix>();
 
     pluginFormats = std::make_unique<juce::AudioPluginFormatManager>();
 
@@ -192,6 +197,8 @@ bool Session::build(const SessionConfig& newConfig, juce::String& error, bool ke
                 pluginState.applyToRegistered(slot, identity);
         },
         switcher.get(), [this] { cancelPendingLoads(); });
+
+    warmPool.setArrangementObserver([this](int slot) { onArrangementSlotChanged(slot); });
 
     bool anySolo = false;
 
@@ -384,6 +391,21 @@ void Session::prepare(double newSampleRate, int newMaximumBlockSize, int newNumC
 
     if (switcher != nullptr) switcher->prepare(sampleRate, maximumBlockSize, numChannels);
 
+    if (arrangementMix != nullptr)
+        arrangementMix->prepare(sampleRate, maximumBlockSize, numChannels, engine->getNumSlots(),
+                                config.fadeMilliseconds);
+
+    arrangementMidiBuffers.resize(static_cast<std::size_t>(engine->getNumSlots()));
+    const auto midiCapacity =
+        static_cast<std::size_t>(session::MidiBridge::queueCapacity) * 12u + 64u;
+
+    for (auto& arrangementMidi : arrangementMidiBuffers) {
+        arrangementMidi.ensureSize(midiCapacity);
+        arrangementMidi.clear();
+    }
+
+    renderBlockCounter = 0;
+
     transportControl.prepare(sampleRate, maximumBlockSize);
 
     meters.prepare(juce::jmax(1, engine->getNumSlots()));
@@ -408,6 +430,10 @@ void Session::resetGraph() noexcept {
     if (engine != nullptr) engine->reset();
 
     if (switcher != nullptr) switcher->reset();
+
+    if (arrangementMix != nullptr) arrangementMix->reset();
+
+    for (auto& arrangementMidi : arrangementMidiBuffers) arrangementMidi.clear();
 
     transportControl.rewind();
 

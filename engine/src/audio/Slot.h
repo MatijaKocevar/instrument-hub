@@ -1,10 +1,12 @@
 #pragma once
 
+#include "ClipAudioSource.h"
 #include "FxChain.h"
 
 #include <juce_audio_basics/juce_audio_basics.h>
 
 #include <atomic>
+#include <cstdint>
 
 namespace AudioEngine {
 
@@ -45,6 +47,11 @@ public:
     void setSource(SlotSource* newSource) noexcept;
     SlotSource* getSource() const noexcept { return source; }
 
+    void setClipAudioSource(ClipAudioSource* newSource) noexcept;
+    ClipAudioSource* getClipAudioSource() const noexcept;
+
+    const juce::AudioBuffer<float>& getPreFxTapBuffer() const noexcept { return preFxTap; }
+
     FxChain& getFxChain() noexcept { return fxChain; }
     const FxChain& getFxChain() const noexcept { return fxChain; }
 
@@ -71,6 +78,9 @@ public:
 
     bool processUnfaded(int numSamples, juce::MidiBuffer& midi) noexcept;
 
+    bool processUnfadedInBlock(int numSamples, juce::MidiBuffer& midi,
+                               std::uint64_t blockId) noexcept;
+
     const juce::AudioBuffer<float>& getOutputBuffer() const noexcept { return view; }
 
     SlotState getState() const noexcept;
@@ -84,6 +94,10 @@ public:
 
 private:
     bool renderSource(int numSamples, juce::MidiBuffer& midi) noexcept;
+    void renderInstrumentSource(juce::MidiBuffer& midi) noexcept;
+    void injectClipAudio(int numSamples) noexcept;
+    void capturePreFxTap(int numSamples) noexcept;
+    void applyFxChain(juce::MidiBuffer& midi) noexcept;
     void applyGains(int numSamples, bool applyFade) noexcept;
 
     const int index;
@@ -91,7 +105,9 @@ private:
 
     juce::AudioBuffer<float> storage;
     juce::AudioBuffer<float> view;
+    juce::AudioBuffer<float> preFxTap;
     SlotSource* source = nullptr;
+    std::atomic<ClipAudioSource*> clipAudioSource{nullptr};
     FxChain fxChain;
 
     double sampleRate = 0.0;
@@ -109,6 +125,8 @@ private:
     float fadeStep = 0.0f;
     float appliedGain = 1.0f;
     float gainStep = 0.0f;
+    std::uint64_t lastRenderedBlock = 0;
+    bool hasRenderedBlock = false;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(Slot)
 };

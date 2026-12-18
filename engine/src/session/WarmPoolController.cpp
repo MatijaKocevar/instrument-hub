@@ -23,6 +23,15 @@ void WarmPoolController::createVoices(int slotCount) {
 
     for (int slot = 0; slot < slotCount; ++slot)
         voices.push_back(std::make_unique<detail::WarmPoolVoice>());
+
+    arrangementSlots.clear();
+    arrangementPinnedSlots.clear();
+    arrangementReadySlots = std::max(1, slotCount);
+    arrangementReady =
+        std::make_unique<std::atomic<bool>[]>(static_cast<std::size_t>(arrangementReadySlots));
+
+    for (int slot = 0; slot < arrangementReadySlots; ++slot)
+        arrangementReady[static_cast<std::size_t>(slot)].store(false, std::memory_order_relaxed);
 }
 
 void WarmPoolController::clearVoices() noexcept { voices.clear(); }
@@ -76,11 +85,23 @@ void WarmPoolController::configure(SourceFactory factory, DestroyObserver destro
     });
 
     warmPool->setWarmCallback([this](int slot) { warmCallback(slot); });
+    warmPool->setFailureCallback([this](int slot) { failureCallback(slot); });
+}
+
+void WarmPoolController::setArrangementObserver(ArrangementObserver observer) {
+    const std::lock_guard<std::mutex> lock(armMutex);
+    arrangementObserver = std::move(observer);
 }
 
 void WarmPoolController::setSlotStateObserver(SlotStateObserver observer) {
     const std::lock_guard<std::mutex> lock(armMutex);
     slotStateObserver = std::move(observer);
+}
+
+bool WarmPoolController::isArrangementReady(int slot) const noexcept {
+    if (arrangementReady == nullptr || slot < 0 || slot >= arrangementReadySlots) return false;
+
+    return arrangementReady[static_cast<std::size_t>(slot)].load(std::memory_order_acquire);
 }
 
 void WarmPoolController::setFormat(double sampleRate, int maximumBlockSize) {
@@ -128,6 +149,15 @@ void WarmPoolController::shutdown() noexcept {
     if (cancelLoads) cancelLoads();
 
     warmPool->setWarmCallback(nullptr);
+    warmPool->setFailureCallback(nullptr);
+
+    for (int slot = 0; slot < arrangementReadySlots; ++slot)
+        if (arrangementReady != nullptr)
+            arrangementReady[static_cast<std::size_t>(slot)].store(false,
+                                                                   std::memory_order_release);
+
+    arrangementSlots.clear();
+    arrangementPinnedSlots.clear();
 
     if (!warmPool->shutdown(shutdownBudgetMs)) {
         std::cerr << "session: the warm pool did not stop; abandoning its worker" << std::endl;

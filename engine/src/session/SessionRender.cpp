@@ -1,5 +1,6 @@
 #include "Session.h"
 
+#include "audio/ArrangementMidiScheduler.h"
 #include "audio/RtGuard.h"
 
 #include <algorithm>
@@ -8,10 +9,41 @@ namespace ihub {
 
 bool Session::pushMidi(const juce::MidiMessage& message) noexcept { return midi.push(message); }
 
+void Session::renderArrangementBlock(int numSamples, std::uint64_t blockId,
+                                     const juce::MidiBuffer& liveMidi) noexcept {
+    const std::uint64_t mask = arrangementMix->getTrackMask() & arrangementMix->getReadyMask();
+
+    if (mask == 0) return;
+
+    auto* scheduler = arrangementMidiScheduler.load(std::memory_order_acquire);
+    const int slotCount =
+        juce::jmin(engine->getNumSlots(), static_cast<int>(arrangementMidiBuffers.size()));
+
+    for (int slot = 0; slot < slotCount; ++slot) {
+        const auto bit = std::uint64_t{1} << static_cast<unsigned>(slot);
+
+        if ((mask & bit) == 0) continue;
+
+        auto& trackMidi = arrangementMidiBuffers[static_cast<std::size_t>(slot)];
+        trackMidi.clear();
+
+        if (scheduler != nullptr) scheduler->fillTrackMidi(slot, numSamples, trackMidi);
+
+        for (const auto metadata : liveMidi)
+            trackMidi.addEvent(metadata.data, metadata.numBytes, metadata.samplePosition);
+
+        auto& slotObject = engine->getSlot(slot);
+
+        if (slotObject.processUnfadedInBlock(numSamples, trackMidi, blockId))
+            arrangementMix->addSlotOutput(slot, slotObject.getOutputBuffer(), numSamples);
+    }
+}
+
 void Session::renderInternal(int numSamples, juce::MidiBuffer& midiBuffer) noexcept {
     const int samples = juce::jmin(numSamples, maximumBlockSize);
 
-    if (samples <= 0 || engine == nullptr || switcher == nullptr) return;
+    if (samples <= 0 || engine == nullptr || switcher == nullptr || arrangementMix == nullptr)
+        return;
 
     midi.drain(midiBuffer);
 
@@ -19,13 +51,27 @@ void Session::renderInternal(int numSamples, juce::MidiBuffer& midiBuffer) noexc
 
     bus.beginBlock(samples);
 
-    if (switcher->process(samples, midiBuffer)) bus.add(switcher->getOutputBuffer(), samples);
+    const auto blockId = ++renderBlockCounter;
+
+    arrangementMix->beginBlock(samples);
+
+    if (arrangementMix->shouldRenderArrangement())
+        renderArrangementBlock(samples, blockId, midiBuffer);
+
+    const juce::AudioBuffer<float>* stageOutput = nullptr;
+
+    if (arrangementMix->shouldRenderStage())
+        if (switcher->process(samples, midiBuffer, blockId))
+            stageOutput = &switcher->getOutputBuffer();
+
+    if (const auto* mixed = arrangementMix->mix(stageOutput, samples); mixed != nullptr)
+        bus.add(*mixed, samples);
 
     bus.finish(renderBuffer, samples);
 
     transportControl.process(samples);
 
-    meters.update(*engine, *switcher, renderBuffer, samples);
+    meters.update(*engine, *switcher, *arrangementMix, renderBuffer, samples);
 
     fxChain.noteBlockRendered();
 }

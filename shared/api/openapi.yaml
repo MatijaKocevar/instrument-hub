@@ -1561,6 +1561,68 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
 
+  /arrangement:
+    get:
+      tags: [state]
+      operationId: getArrangement
+      summary: Read arrangement render mode state
+      description: |
+        Reports whether the multitrack arrangement render path is active and
+        ready, plus per-track warming, error, active and processing state.
+      security:
+        - tokenHeader: []
+        - bearerAuth: []
+        - {}
+      responses:
+        "200":
+          description: Current arrangement render state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArrangementState"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      tags: [control]
+      operationId: setArrangementActive
+      summary: Activate or deactivate arrangement render mode
+      description: |
+        Activates or deactivates the multitrack arrangement render path. When
+        active, every configured track slot with a source is pinned and
+        preloaded in the warm pool. Returns the complete control state.
+      security:
+        - tokenHeader: []
+        - bearerAuth: []
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ArrangementModeRequest"
+            examples:
+              activate:
+                value: { active: true }
+              deactivate:
+                value: { active: false }
+      responses:
+        "200":
+          description: The control state after the mode change
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/State"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          description: The server has no audio session attached
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
   /audio:
     get:
       tags: [audio]
@@ -2381,6 +2443,72 @@ components:
           type: integer
           minimum: 0
 
+    ArrangementModeRequest:
+      type: object
+      required: [active]
+      additionalProperties: false
+      properties:
+        active:
+          type: boolean
+          description: True activates the multitrack arrangement render mode; false returns to the stage path.
+
+    ArrangementTrack:
+      type: object
+      required:
+        [index, id, name, slot, active, ready, warming, processing, gain,
+         error]
+      additionalProperties: false
+      properties:
+        index:
+          type: integer
+          minimum: 0
+          description: Zero-based track index.
+        id:
+          type: string
+          description: Stable track id from the set mapping.
+        name:
+          type: string
+          description: Track display name.
+        slot:
+          type: integer
+          minimum: 0
+          description: Audio-graph slot that hosts this track.
+        active:
+          type: boolean
+          description: True while this track belongs to the active arrangement render set.
+        ready:
+          type: boolean
+          description: True when the track source is warm and available for rendering.
+        warming:
+          type: boolean
+          description: True while the track source is being pinned and preloaded.
+        processing:
+          type: boolean
+          description: True when the track rendered in the most recent audio block.
+        gain:
+          type: number
+          minimum: 0
+          description: Current linear slot gain.
+        error:
+          type: string
+          description: Warming or plugin failure for this track, empty when healthy.
+
+    ArrangementState:
+      type: object
+      required: [active, ready, tracks]
+      additionalProperties: false
+      properties:
+        active:
+          type: boolean
+          description: True while the arrangement render path is active.
+        ready:
+          type: boolean
+          description: True when active and all requested track sources are warm without error.
+        tracks:
+          type: array
+          items:
+            $ref: "#/components/schemas/ArrangementTrack"
+
     ArmRequest:
       type: object
       additionalProperties: false
@@ -2845,7 +2973,7 @@ components:
       type: object
       required:
         [schemaVersion, revision, application, layout, armedSlot, uptimeMs,
-         slots, tracks, families, master, settings, transport]
+         slots, tracks, families, master, settings, transport, arrangement]
       additionalProperties: false
       properties:
         schemaVersion:
@@ -2896,6 +3024,8 @@ components:
           $ref: "#/components/schemas/Settings"
         transport:
           $ref: "#/components/schemas/Transport"
+        arrangement:
+          $ref: "#/components/schemas/ArrangementState"
         project:
           $ref: "#/components/schemas/ProjectState"
 
