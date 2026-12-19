@@ -1,5 +1,6 @@
 #include "ProjectLifecycle.h"
 
+#include "ProjectApply.h"
 #include "ProjectAutosave.h"
 #include "ProjectImport.h"
 #include "ProjectPaths.h"
@@ -35,6 +36,13 @@ bool ProjectLifecycle::openProject(const juce::File& file, bool remember, std::s
         return false;
     }
 
+    std::string stateError;
+
+    if (!validateProjectArrangement(*set, config, stateError)) {
+        error = stateError;
+        return false;
+    }
+
     const auto previousAutosave = currentAutosave();
 
     if (previousAutosave != nullptr) {
@@ -62,8 +70,17 @@ bool ProjectLifecycle::openProject(const juce::File& file, bool remember, std::s
         return false;
     }
 
+    if (!applyProjectState(session, *set, stateError)) {
+        if (previousAutosave != nullptr) previousAutosave->resume();
+
+        error = stateError;
+        return false;
+    }
+
     installAutosave(file, std::move(set));
     recordProject(file, remember);
+    state.notifyChanged("transport", -1);
+    state.notifyChanged("arrangement", -1);
     notifyChanged();
 
     OpenedHandler handler;

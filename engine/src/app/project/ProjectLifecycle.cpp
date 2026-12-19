@@ -1,5 +1,6 @@
 #include "ProjectLifecycle.h"
 
+#include "ProjectApply.h"
 #include "ProjectAutosave.h"
 #include "ProjectCapture.h"
 #include "ProjectPaths.h"
@@ -84,8 +85,23 @@ bool ProjectLifecycle::attach(const juce::File& file, bool remember, juce::Strin
         return false;
     }
 
+    std::string stateError;
+
+    if (!applyProjectState(session, *set, stateError)) {
+        {
+            const std::lock_guard<std::mutex> stateLock(stateMutex);
+            errorState = errorProjectState(file, juce::String(stateError));
+        }
+
+        notifyChanged();
+        error = stateError;
+        return false;
+    }
+
     installAutosave(file, std::move(set));
     recordProject(file, remember);
+    state.notifyChanged("transport", -1);
+    state.notifyChanged("arrangement", -1);
     notifyChanged();
     error.clear();
     return true;

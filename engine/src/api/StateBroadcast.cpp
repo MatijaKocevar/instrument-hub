@@ -41,6 +41,8 @@ const char* eventKindName(StateEventKind kind) noexcept {
             return "track";
         case StateEventKind::master:
             return "master";
+        case StateEventKind::arrangement:
+            return "arrangement";
     }
 
     return "state";
@@ -72,6 +74,8 @@ StateEventKind kindForChange(const char* kind) noexcept {
     if (name == "track") return StateEventKind::track;
 
     if (name == "master") return StateEventKind::master;
+
+    if (name == "arrangement") return StateEventKind::arrangement;
 
     return StateEventKind::slot;
 }
