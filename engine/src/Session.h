@@ -4,6 +4,7 @@
 #include "SessionSwitchReport.h"
 #include "api/state/AudioState.h"
 #include "api/state/PluginPageState.h"
+#include "arrangement/ArrangementModel.h"
 #include "audio/ArrangementMix.h"
 #include "audio/AudioEngine.h"
 #include "audio/DeviceManager.h"
@@ -256,6 +257,16 @@ public:
 
     ArrangementStatus getArrangementStatus() const;
 
+    arrangement::ArrangementModel& getArrangementModel() noexcept { return arrangementModel; }
+
+    const arrangement::ArrangementModel& getArrangementModel() const noexcept {
+        return arrangementModel;
+    }
+
+    std::vector<std::string> arrangementTrackIds() const;
+
+    bool loadArrangementData(const arrangement::ArrangementData& data, std::string& error);
+
     void setArrangementMidiScheduler(AudioEngine::ArrangementMidiScheduler* scheduler) noexcept;
 
     void render(juce::AudioBuffer<float>& output, juce::MidiBuffer& midi, int numSamples) noexcept;
@@ -394,6 +405,7 @@ private:
     std::unique_ptr<AudioEngine::AudioEngine> engine;
     std::unique_ptr<AudioEngine::SlotSwitcher> switcher;
     std::unique_ptr<AudioEngine::ArrangementMix> arrangementMix;
+    arrangement::ArrangementModel arrangementModel;
     std::vector<juce::MidiBuffer> arrangementMidiBuffers;
     std::atomic<AudioEngine::ArrangementMidiScheduler*> arrangementMidiScheduler{nullptr};
     std::uint64_t renderBlockCounter = 0;

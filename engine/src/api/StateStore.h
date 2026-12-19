@@ -1,5 +1,6 @@
 #pragma once
 
+#include "arrangement/ArrangementModel.h"
 #include "state/ArrangementState.h"
 #include "state/AudioState.h"
 #include "state/FxState.h"
@@ -71,6 +72,21 @@ public:
     using ArrangementActiveHandler = std::function<bool(bool active, std::string& error)>;
     void setArrangementActiveHandler(ArrangementActiveHandler handler);
     bool setArrangementActive(bool active, std::string& error);
+
+    using ArrangementSnapshotProvider = std::function<ihub::arrangement::ArrangementSnapshot()>;
+    void setArrangementSnapshotProvider(ArrangementSnapshotProvider provider);
+    ihub::arrangement::ArrangementSnapshot getArrangementSnapshot() const;
+
+    using ArrangementMutationHandler = std::function<bool(
+        const std::string& operation, const std::string& targetId, const juce::var& body,
+        ihub::arrangement::ArrangementSnapshot& snapshot, std::string& error, int& status)>;
+    void setArrangementMutationHandler(ArrangementMutationHandler handler);
+    bool applyArrangementMutation(const std::string& operation, const std::string& targetId,
+                                  const juce::var& body,
+                                  ihub::arrangement::ArrangementSnapshot& snapshot,
+                                  std::string& error, int& status);
+
+    void noteArrangementEdit();
 
     void setSlotRuntimeProvider(SlotRuntimeProvider provider);
 
@@ -243,6 +259,8 @@ private:
     TransportProvider transportProvider;
     ArrangementStateProvider arrangementProvider;
     ArrangementActiveHandler arrangementActiveHandler;
+    ArrangementSnapshotProvider arrangementSnapshotProvider;
+    ArrangementMutationHandler arrangementMutationHandler;
     SlotRuntimeProvider slotRuntimeProvider;
     ProjectStateProvider projectStateProvider;
 

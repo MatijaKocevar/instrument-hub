@@ -2,6 +2,7 @@
 
 #include "Session.h"
 #include "TrackBridge.h"
+#include "arrangement/ArrangementCommands.h"
 
 #include <algorithm>
 #include <cmath>
@@ -548,6 +549,8 @@ void attachSession(StateStore& state, Server& server, ihub::Session& session) {
         state.setMasterBalanceHandler({});
         state.setArrangementProvider({});
         state.setArrangementActiveHandler({});
+        state.setArrangementSnapshotProvider({});
+        state.setArrangementMutationHandler({});
     });
 
     state.setTransportProvider(
@@ -555,9 +558,14 @@ void attachSession(StateStore& state, Server& server, ihub::Session& session) {
 
     state.setArrangementProvider([&session] {
         const auto status = session.getArrangementStatus();
+        const auto domain = session.getArrangementModel().snapshot();
         ArrangementState arrangement;
         arrangement.active = status.active;
         arrangement.ready = status.ready;
+        arrangement.revision = domain.revision;
+        arrangement.canUndo = domain.canUndo;
+        arrangement.canRedo = domain.canRedo;
+        arrangement.clipCount = static_cast<int>(domain.data.clips.size());
         arrangement.tracks.reserve(status.tracks.size());
 
         for (const auto& source : status.tracks) {
@@ -572,6 +580,19 @@ void attachSession(StateStore& state, Server& server, ihub::Session& session) {
             track.processing = source.processing;
             track.gain = source.gain;
             track.error = source.error;
+
+            const auto found =
+                std::find_if(domain.data.tracks.begin(), domain.data.tracks.end(),
+                             [&source](const ihub::arrangement::TrackArrangement& candidate) {
+                                 return candidate.id == source.id;
+                             });
+
+            if (found != domain.data.tracks.end()) {
+                track.armed = found->armed;
+                track.recordMode = ihub::arrangement::toString(found->recordMode);
+                track.overdub = found->overdub;
+            }
+
             arrangement.tracks.push_back(std::move(track));
         }
 
@@ -581,6 +602,23 @@ void attachSession(StateStore& state, Server& server, ihub::Session& session) {
     state.setArrangementActiveHandler([&session](bool active, std::string& error) {
         return session.setArrangementActive(active, error);
     });
+
+    state.setArrangementSnapshotProvider(
+        [&session] { return session.getArrangementModel().snapshot(); });
+
+    state.setArrangementMutationHandler(
+        [&session, &state](const std::string& operation, const std::string& targetId,
+                           const juce::var& body, ihub::arrangement::ArrangementSnapshot& snapshot,
+                           std::string& error, int& status) {
+            if (!ihub::arrangement::applyArrangementCommand(session.getArrangementModel(),
+                                                            operation, targetId, body, snapshot,
+                                                            error, status))
+                return false;
+
+            state.noteArrangementEdit();
+            state.notifyChanged("arrangement", -1);
+            return true;
+        });
 
     server.setMeterProvider([&session, &state] {
         MeterFrame frame;

@@ -1,9 +1,11 @@
 #include "project/serializer/SetManifest.h"
 
+#include "arrangement/ArrangementJson.h"
 #include "project/Migrations.h"
 #include "project/serializer/JsonFields.h"
 #include "project/serializer/PluginStateBlob.h"
 #include "project/serializer/SetPatch.h"
+#include "project/serializer/SetTransport.h"
 
 #include <string>
 #include <utility>
@@ -11,30 +13,6 @@
 namespace ihub::project::serializer {
 
 using juce::var;
-
-namespace {
-
-bool parseTransport(const var& value, const juce::String& context, TransportConfig& transport,
-                    juce::String& error) {
-    if (!value.isObject()) {
-        error = context + ": expected an object";
-        return false;
-    }
-
-    double bpm = transport.bpm;
-    double positionPpq = transport.positionPpq;
-
-    if (!readNumber(value, "bpm", context, bpm, error, false) ||
-        !readNumber(value, "positionPpq", context, positionPpq, error, false) ||
-        !readBool(value, "playing", context, transport.playing, error, false))
-        return false;
-
-    transport.bpm = bpm;
-    transport.positionPpq = positionPpq;
-    return true;
-}
-
-}  // namespace
 
 juce::String makeManifest(const SetFile& set) {
     auto root = makeObject();
@@ -44,11 +22,8 @@ juce::String makeManifest(const SetFile& set) {
     object->setProperty("name", juce::String(set.name));
     object->setProperty("notes", juce::String(set.notes));
 
-    auto transport = makeObject();
-    transport.getDynamicObject()->setProperty("bpm", set.transport.bpm);
-    transport.getDynamicObject()->setProperty("positionPpq", set.transport.positionPpq);
-    transport.getDynamicObject()->setProperty("playing", set.transport.playing);
-    object->setProperty("transport", transport);
+    object->setProperty("transport", transportToVar(set.transport));
+    object->setProperty("arrangement", ihub::arrangement::arrangementDataToVar(set.arrangement));
 
     juce::Array<var> slots;
 
@@ -106,6 +81,20 @@ bool parseManifest(const juce::MemoryBlock& manifest, SetFile& set,
 
     if (transport.isObject() && !parseTransport(transport, "set.transport", set.transport, error))
         return false;
+
+    var arrangement;
+
+    if (!readObject(root, "arrangement", "set", arrangement, error, false)) return false;
+
+    if (arrangement.isObject()) {
+        std::string arrangementError;
+
+        if (!ihub::arrangement::parseArrangementData(arrangement, "set.arrangement",
+                                                     set.arrangement, arrangementError)) {
+            error = juce::String(arrangementError);
+            return false;
+        }
+    }
 
     var mapping;
 

@@ -680,9 +680,14 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Read arrangement render mode state
-         * @description Reports whether the multitrack arrangement render path is active and
-         *     ready, plus per-track warming, error, active and processing state.
+         * Read the arrangement snapshot
+         * @description Returns the authoritative arrangement snapshot: revision, undo/redo
+         *     availability, arrangement settings, per-track arm/record-mode/overdub
+         *     fields merged with the render-mode runtime state, all MIDI and audio
+         *     metadata clips, and read-only transport references. `active`, `ready`
+         *     and the runtime track fields preserve the S01 arrangement render-mode
+         *     contract. Loop, time signature, metronome and count-in remain
+         *     transport-owned and are included under `transport` for convenience.
          */
         get: operations["getArrangement"];
         put?: never;
@@ -690,9 +695,296 @@ export interface paths {
          * Activate or deactivate arrangement render mode
          * @description Activates or deactivates the multitrack arrangement render path. When
          *     active, every configured track slot with a source is pinned and
-         *     preloaded in the warm pool. Returns the complete control state.
+         *     preloaded in the warm pool. Returns the complete control state. This
+         *     S01 activation endpoint is unchanged; use `PATCH /arrangement` for
+         *     arrangement settings.
          */
         post: operations["setArrangementActive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update arrangement settings
+         * @description Updates arrangement-owned settings. The body must contain the current
+         *     arrangement `revision`; a stale revision returns `409`. Arrangement
+         *     settings currently hold `snapTicks` (the default grid snap in timeline
+         *     ticks at 960 PPQ). Loop, time signature, count-in and metronome are
+         *     transport-owned and are changed through `POST /transport`.
+         */
+        patch: operations["patchArrangement"];
+        trace?: never;
+    };
+    "/arrangement/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Undo the last arrangement mutation
+         * @description Restores the arrangement data from the previous undo entry and
+         *     increments the arrangement revision. History is bounded to 100 steps.
+         *     Requires the current arrangement `revision`; a stale revision returns
+         *     `409`.
+         */
+        post: operations["undoArrangement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/arrangement/redo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Redo the last undone arrangement mutation
+         * @description Reapplies the next redo entry and increments the arrangement revision.
+         *     Requires the current arrangement `revision`; a stale revision returns
+         *     `409`.
+         */
+        post: operations["redoArrangement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/arrangement/tracks/{trackId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update per-track arrangement fields
+         * @description Updates the armed flag, record mode (`midi` or `audio`) and overdub
+         *     flag for the track with the stable `SessionTrackConfig::id`. Defaults
+         *     for a track are `armed: false`, `recordMode: "midi"`, `overdub: true`.
+         *     Requires the current arrangement `revision`; a stale revision returns
+         *     `409`.
+         */
+        patch: operations["patchArrangementTrack"];
+        trace?: never;
+    };
+    "/arrangement/clips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a MIDI clip or audio clip metadata
+         * @description Creates a clip on an existing track. The body carries the current
+         *     arrangement `revision` plus the clip fields; `id` is generated when
+         *     omitted. MIDI notes are clip-relative at 960 PPQ, must fit inside
+         *     `lengthTicks`, and validate pitch 0-127, velocity 1-127, channel 1-16
+         *     and positive duration. Audio clips are metadata references only in
+         *     S03: no media blob is created or required. Overlapping clips on the
+         *     same track are allowed. Stale revision returns `409`.
+         */
+        post: operations["createArrangementClip"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/arrangement/clips/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a clip
+         * @description Deletes the clip and records an undo entry. Requires the current
+         *     arrangement `revision` either in the JSON body or as the `revision`
+         *     query parameter; stale revision returns `409`.
+         */
+        delete: operations["deleteArrangementClip"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a clip
+         * @description Partial update of clip metadata and clip content. For MIDI clips the
+         *     accepted fields are `name`, `colour`, `muted`, `startTick`,
+         *     `lengthTicks`, `loopLengthTicks` (null clears it), `notes` and
+         *     `sustain`. For audio clips they are `name`, `colour`, `muted`,
+         *     `startTick`, `lengthTicks`, `assetId`, `sourceOffsetSamples`,
+         *     `lengthSamples`, `recordedSampleRate`, `recordedBpm`, `gainDb`,
+         *     `fadeInTicks` and `fadeOutTicks`. `id`, `type` and `trackId` cannot be
+         *     changed here; cross-track move is deferred to S12. Requires the current
+         *     arrangement `revision`; stale revision returns `409`. Overlapping
+         *     clips on the same track are allowed.
+         */
+        patch: operations["updateArrangementClip"];
+        trace?: never;
+    };
+    "/arrangement/clips/{id}/split": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Split a clip at a timeline tick (deferred to S12)
+         * @description **Deferred to S12 (not implemented in S03).** Splits the clip at the
+         *     absolute timeline tick `splitTick`, which must satisfy
+         *     `startTick < splitTick < startTick + lengthTicks`, producing two
+         *     non-overlapping clips. Requires the current arrangement `revision`.
+         */
+        post: operations["splitArrangementClip"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/arrangement/clips/{id}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Duplicate a clip (deferred to S12)
+         * @description **Deferred to S12 (not implemented in S03).** Creates a copy of the
+         *     clip with a generated id on `targetTrackId` (default: same track) at
+         *     `startTick` (default: original `startTick + lengthTicks`). Requires the
+         *     current arrangement `revision`.
+         */
+        post: operations["duplicateArrangementClip"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/arrangement/clips/{id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move a clip in time or across tracks (deferred to S12)
+         * @description **Deferred to S12 (not implemented in S03).** Moves the clip to the
+         *     optional `trackId` and/or `startTick`. At least one of the two fields
+         *     must be present. Requires the current arrangement `revision`.
+         */
+        post: operations["moveArrangementClip"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/arrangement/clips/{id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Batch replace MIDI notes and sustain (deferred to S12)
+         * @description **Deferred to S12 (not implemented in S03).** Replaces all notes and
+         *     optionally sustain events of a MIDI clip in one revision-checked
+         *     command. Notes must satisfy the same bounds, pitch, velocity, channel
+         *     and duration validation as clip creation. Requires the current
+         *     arrangement `revision`.
+         */
+        put: operations["replaceArrangementClipNotes"];
+        /**
+         * Add a MIDI note (deferred to S12)
+         * @description **Deferred to S12 (not implemented in S03).** Adds one note to a MIDI
+         *     clip. A missing note id is generated; validation matches clip creation.
+         *     Requires the current arrangement `revision`.
+         */
+        post: operations["addArrangementClipNote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/arrangement/clips/{id}/notes/{noteId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete one MIDI note (deferred to S12)
+         * @description **Deferred to S12 (not implemented in S03).** Deletes one note from a
+         *     MIDI clip. Requires the current arrangement `revision`.
+         */
+        delete: operations["deleteArrangementClipNote"];
+        options?: never;
+        head?: never;
+        /**
+         * Update one MIDI note (deferred to S12)
+         * @description **Deferred to S12 (not implemented in S03).** Partially updates one
+         *     note's timing, pitch, velocity or channel. Requires the current
+         *     arrangement `revision`.
+         */
+        patch: operations["updateArrangementClipNote"];
+        trace?: never;
+    };
+    "/arrangement/clips/{id}/notes/quantize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Quantize MIDI notes (deferred to S12)
+         * @description **Deferred to S12 (not implemented in S03).** Quantizes note starts
+         *     (and optionally durations) to `gridTicks` within clip bounds. Requires
+         *     the current arrangement `revision`.
+         */
+        post: operations["quantizeArrangementClipNotes"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1155,6 +1447,13 @@ export interface components {
         Error: {
             /** @description Human-readable reason for the rejection. */
             error: string;
+            /** @description Optional machine-readable error code. */
+            code?: string;
+            /**
+             * Format: int64
+             * @description Current arrangement revision on a stale-revision conflict.
+             */
+            currentRevision?: number;
         };
         Application: {
             /** @example Instrument Hub */
@@ -1293,6 +1592,15 @@ export interface components {
             name: string;
             /** @description Audio-graph slot that hosts this track. */
             slot: number;
+            /** @description True when the track is armed for recording in the arrangement. */
+            armed: boolean;
+            /**
+             * @description Recording mode for this track.
+             * @enum {string}
+             */
+            recordMode: "midi" | "audio";
+            /** @description True when loop recording overdubs into an existing MIDI clip. */
+            overdub: boolean;
             /** @description True while this track belongs to the active arrangement render set. */
             active: boolean;
             /** @description True when the track source is warm and available for rendering. */
@@ -1311,7 +1619,330 @@ export interface components {
             active: boolean;
             /** @description True when active and all requested track sources are warm without error. */
             ready: boolean;
+            /**
+             * Format: int64
+             * @description Current arrangement revision; incremented by every accepted mutation, undo and redo.
+             */
+            revision: number;
+            canUndo: boolean;
+            canRedo: boolean;
+            /** @description Total number of MIDI and audio clips in the arrangement. */
+            clipCount: number;
             tracks: components["schemas"]["ArrangementTrack"][];
+        };
+        /**
+         * @description MIDI note in clip-relative source coordinates at 960 PPQ. `startTick`
+         *     must be in `[0, lengthTicks)`, `startTick + durationTicks` must not
+         *     exceed `lengthTicks`, pitch is 0-127, velocity is 1-127 and channel is
+         *     1-16.
+         */
+        ArrangementMidiNote: {
+            id: string;
+            /** Format: int64 */
+            startTick: number;
+            /** Format: int64 */
+            durationTicks: number;
+            pitch: number;
+            velocity: number;
+            channel: number;
+        };
+        /**
+         * @description Note input for clip creation/update. Missing `id` is generated,
+         *     `velocity` defaults to 100 and `channel` defaults to 1.
+         */
+        ArrangementMidiNoteInput: {
+            id?: string;
+            /** Format: int64 */
+            startTick: number;
+            /** Format: int64 */
+            durationTicks: number;
+            pitch: number;
+            /** @default 100 */
+            velocity: number;
+            /** @default 1 */
+            channel: number;
+        };
+        /**
+         * @description Sustain pedal (CC64) event in clip-relative ticks; `tick` is in
+         *     `[0, lengthTicks)` and `value` is 0-127.
+         */
+        ArrangementSustainEvent: {
+            /** Format: int64 */
+            tick: number;
+            value: number;
+        };
+        /**
+         * @description MIDI clip. Notes and sustain events use clip-relative source
+         *     coordinates at 960 PPQ and must stay within `[0, lengthTicks)` plus
+         *     note duration inside `lengthTicks`. `loopLengthTicks`, when present, is
+         *     between 1 and `lengthTicks` and repeats the source content across the
+         *     clip length. Clips on the same track may overlap.
+         */
+        ArrangementMidiClip: {
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "midi";
+            /** @description Stable track id from SessionTrackConfig::id. */
+            trackId: string;
+            /** Format: int64 */
+            startTick: number;
+            /** Format: int64 */
+            lengthTicks: number;
+            /** Format: int64 */
+            loopLengthTicks?: number;
+            name: string;
+            colour: string;
+            muted: boolean;
+            notes: components["schemas"]["ArrangementMidiNote"][];
+            sustain: components["schemas"]["ArrangementSustainEvent"][];
+        };
+        /**
+         * @description Audio clip metadata. S03 stores and validates metadata references only;
+         *     media blobs live in the `.ihub` container in later sections
+         *     (`media/<assetId>.wav`), so a missing blob does not reject the
+         *     metadata manifest here. `fadeInTicks + fadeOutTicks` must not exceed
+         *     `lengthTicks`.
+         */
+        ArrangementAudioClip: {
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "audio";
+            trackId: string;
+            /** Format: int64 */
+            startTick: number;
+            /** Format: int64 */
+            lengthTicks: number;
+            assetId: string;
+            /** Format: int64 */
+            sourceOffsetSamples: number;
+            /** Format: int64 */
+            lengthSamples: number;
+            recordedSampleRate: number;
+            recordedBpm: number;
+            gainDb: number;
+            /** Format: int64 */
+            fadeInTicks: number;
+            /** Format: int64 */
+            fadeOutTicks: number;
+            name: string;
+            colour: string;
+            muted: boolean;
+        };
+        ArrangementClip: components["schemas"]["ArrangementMidiClip"] | components["schemas"]["ArrangementAudioClip"];
+        /**
+         * @description Creates a MIDI clip. Missing `id` is generated; `name` defaults to
+         *     "MIDI Clip", `colour` to "#5a6478", `muted` to false and `notes` /
+         *     `sustain` to empty arrays. `id` must be unique when supplied.
+         */
+        ArrangementMidiClipCreate: {
+            /** Format: int64 */
+            revision: number;
+            id?: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "midi";
+            trackId: string;
+            /** Format: int64 */
+            startTick: number;
+            /** Format: int64 */
+            lengthTicks: number;
+            /** Format: int64 */
+            loopLengthTicks?: number;
+            name?: string;
+            colour?: string;
+            muted?: boolean;
+            notes?: components["schemas"]["ArrangementMidiNoteInput"][];
+            sustain?: components["schemas"]["ArrangementSustainEvent"][];
+        };
+        /**
+         * @description Creates an audio clip metadata placeholder. Missing `id` is generated;
+         *     `sourceOffsetSamples`, `gainDb`, `fadeInTicks` and `fadeOutTicks`
+         *     default to 0; `name` defaults to "Audio Clip", `colour` to "#5a6478"
+         *     and `muted` to false. No media blob is written in S03.
+         */
+        ArrangementAudioClipCreate: {
+            /** Format: int64 */
+            revision: number;
+            id?: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "audio";
+            trackId: string;
+            /** Format: int64 */
+            startTick: number;
+            /** Format: int64 */
+            lengthTicks: number;
+            assetId: string;
+            /** Format: int64 */
+            sourceOffsetSamples?: number;
+            /** Format: int64 */
+            lengthSamples: number;
+            recordedSampleRate: number;
+            recordedBpm: number;
+            gainDb?: number;
+            /** Format: int64 */
+            fadeInTicks?: number;
+            /** Format: int64 */
+            fadeOutTicks?: number;
+            name?: string;
+            colour?: string;
+            muted?: boolean;
+        };
+        ArrangementClipCreate: components["schemas"]["ArrangementMidiClipCreate"] | components["schemas"]["ArrangementAudioClipCreate"];
+        /**
+         * @description Partial clip update. MIDI-only fields (`loopLengthTicks`, `notes`,
+         *     `sustain`) are rejected on audio clips; audio-only fields are rejected
+         *     on MIDI clips. Sending only `revision` is a `400`. Stale revision is a
+         *     `409`.
+         */
+        ArrangementClipUpdate: {
+            /** Format: int64 */
+            revision: number;
+            name?: string;
+            colour?: string;
+            muted?: boolean;
+            /** Format: int64 */
+            startTick?: number;
+            /** Format: int64 */
+            lengthTicks?: number;
+            /**
+             * Format: int64
+             * @description MIDI clip loop length in ticks; null clears looping.
+             */
+            loopLengthTicks?: number | null;
+            notes?: components["schemas"]["ArrangementMidiNoteInput"][];
+            sustain?: components["schemas"]["ArrangementSustainEvent"][];
+            assetId?: string;
+            /** Format: int64 */
+            sourceOffsetSamples?: number;
+            /** Format: int64 */
+            lengthSamples?: number;
+            recordedSampleRate?: number;
+            recordedBpm?: number;
+            gainDb?: number;
+            /** Format: int64 */
+            fadeInTicks?: number;
+            /** Format: int64 */
+            fadeOutTicks?: number;
+        };
+        ArrangementSettings: {
+            /**
+             * Format: int64
+             * @description Default timeline grid snap in ticks at 960 PPQ.
+             * @default 240
+             */
+            snapTicks: number;
+        };
+        ArrangementSettingsPatch: {
+            /** Format: int64 */
+            revision: number;
+            /** Format: int64 */
+            snapTicks?: number;
+        };
+        ArrangementTrackPatch: {
+            /** Format: int64 */
+            revision: number;
+            armed?: boolean;
+            /** @enum {string} */
+            recordMode?: "midi" | "audio";
+            overdub?: boolean;
+        };
+        /**
+         * @description Read-only view of transport-owned settings referenced by the
+         *     arrangement; the authoritative values live on `/transport`.
+         */
+        ArrangementTransportReferences: {
+            loop: components["schemas"]["TransportLoop"];
+            timeSignature: components["schemas"]["TransportTimeSignature"];
+            metronome: boolean;
+            countInBars: number;
+        };
+        ArrangementSnapshot: {
+            /** @description True while the arrangement render path is active. */
+            active: boolean;
+            /** @description True when active and all requested track sources are warm without error. */
+            ready: boolean;
+            /**
+             * Format: int64
+             * @description Authoritative arrangement revision used for optimistic concurrency.
+             */
+            revision: number;
+            /**
+             * @description Canonical timeline resolution in ticks per quarter note.
+             * @constant
+             */
+            ppqTicksPerQuarterNote: 960;
+            canUndo: boolean;
+            canRedo: boolean;
+            settings: components["schemas"]["ArrangementSettings"];
+            tracks: components["schemas"]["ArrangementTrack"][];
+            clips: components["schemas"]["ArrangementClip"][];
+            transport: components["schemas"]["ArrangementTransportReferences"];
+        };
+        ArrangementRevisionRequest: {
+            /** Format: int64 */
+            revision: number;
+        };
+        ArrangementClipSplitRequest: {
+            /** Format: int64 */
+            revision: number;
+            /**
+             * Format: int64
+             * @description Absolute timeline tick where the clip is split.
+             */
+            splitTick: number;
+        };
+        ArrangementClipDuplicateRequest: {
+            /** Format: int64 */
+            revision: number;
+            targetTrackId?: string;
+            /** Format: int64 */
+            startTick?: number;
+        };
+        ArrangementClipMoveRequest: {
+            /** Format: int64 */
+            revision: number;
+            trackId?: string;
+            /** Format: int64 */
+            startTick?: number;
+        };
+        ArrangementNotesReplaceRequest: {
+            /** Format: int64 */
+            revision: number;
+            notes: components["schemas"]["ArrangementMidiNoteInput"][];
+            sustain?: components["schemas"]["ArrangementSustainEvent"][];
+        };
+        ArrangementNoteCreateRequest: {
+            /** Format: int64 */
+            revision: number;
+            note: components["schemas"]["ArrangementMidiNoteInput"];
+        };
+        ArrangementNoteUpdateRequest: {
+            /** Format: int64 */
+            revision: number;
+            /** Format: int64 */
+            startTick?: number;
+            /** Format: int64 */
+            durationTicks?: number;
+            pitch?: number;
+            velocity?: number;
+            channel?: number;
+        };
+        ArrangementNoteQuantizeRequest: {
+            /** Format: int64 */
+            revision: number;
+            /** Format: int64 */
+            gridTicks: number;
         };
         ArmRequest: {
             /** @description Slot to arm. `null` or a negative value disarms. */
@@ -2127,6 +2758,20 @@ export interface components {
                 /**
                  * @example {
                  *       "error": "unauthorized"
+                 *     }
+                 */
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description The supplied arrangement revision is stale */
+        ArrangementConflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": "revision conflict: expected 3, current is 4"
                  *     }
                  */
                 "application/json": components["schemas"]["Error"];
@@ -3508,13 +4153,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Current arrangement render state */
+            /** @description Current arrangement snapshot */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ArrangementState"];
+                    "application/json": components["schemas"]["ArrangementSnapshot"];
                 };
             };
             401: components["responses"]["Unauthorized"];
@@ -3553,6 +4198,601 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+        };
+    };
+    patchArrangement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArrangementSettingsPatch"];
+            };
+        };
+        responses: {
+            /** @description Arrangement snapshot after the update */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArrangementSnapshot"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            409: components["responses"]["ArrangementConflict"];
+            /** @description The server has no audio session attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    undoArrangement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArrangementRevisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Arrangement snapshot after the undo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArrangementSnapshot"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            409: components["responses"]["ArrangementConflict"];
+            /** @description The server has no audio session attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    redoArrangement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArrangementRevisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Arrangement snapshot after the redo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArrangementSnapshot"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            409: components["responses"]["ArrangementConflict"];
+            /** @description The server has no audio session attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    patchArrangementTrack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Stable track id from `SessionTrackConfig::id`. */
+                trackId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArrangementTrackPatch"];
+            };
+        };
+        responses: {
+            /** @description Arrangement snapshot after the update */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArrangementSnapshot"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description No arrangement track has that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            409: components["responses"]["ArrangementConflict"];
+            /** @description The server has no audio session attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    createArrangementClip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArrangementClipCreate"];
+            };
+        };
+        responses: {
+            /** @description Arrangement snapshot after the clip was created */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArrangementSnapshot"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            409: components["responses"]["ArrangementConflict"];
+            /** @description The server has no audio session attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deleteArrangementClip: {
+        parameters: {
+            query?: {
+                /** @description Alternative to the JSON `revision` body field. */
+                revision?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArrangementRevisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Arrangement snapshot after the deletion */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArrangementSnapshot"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description No clip has that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            409: components["responses"]["ArrangementConflict"];
+            /** @description The server has no audio session attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    updateArrangementClip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArrangementClipUpdate"];
+            };
+        };
+        responses: {
+            /** @description Arrangement snapshot after the update */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArrangementSnapshot"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description No clip has that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            409: components["responses"]["ArrangementConflict"];
+            /** @description The server has no audio session attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    splitArrangementClip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArrangementClipSplitRequest"];
+            };
+        };
+        responses: {
+            /** @description Arrangement snapshot after the split */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArrangementSnapshot"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description No clip has that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            409: components["responses"]["ArrangementConflict"];
+        };
+    };
+    duplicateArrangementClip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArrangementClipDuplicateRequest"];
+            };
+        };
+        responses: {
+            /** @description Arrangement snapshot after the duplicate */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArrangementSnapshot"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description No clip has that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            409: components["responses"]["ArrangementConflict"];
+        };
+    };
+    moveArrangementClip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArrangementClipMoveRequest"];
+            };
+        };
+        responses: {
+            /** @description Arrangement snapshot after the move */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArrangementSnapshot"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description No clip has that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            409: components["responses"]["ArrangementConflict"];
+        };
+    };
+    replaceArrangementClipNotes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArrangementNotesReplaceRequest"];
+            };
+        };
+        responses: {
+            /** @description Arrangement snapshot after the batch update */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArrangementSnapshot"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description No MIDI clip has that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            409: components["responses"]["ArrangementConflict"];
+        };
+    };
+    addArrangementClipNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArrangementNoteCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Arrangement snapshot after the note was added */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArrangementSnapshot"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description No MIDI clip has that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            409: components["responses"]["ArrangementConflict"];
+        };
+    };
+    deleteArrangementClipNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                noteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArrangementRevisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Arrangement snapshot after the note was deleted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArrangementSnapshot"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description No clip or note has that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            409: components["responses"]["ArrangementConflict"];
+        };
+    };
+    updateArrangementClipNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                noteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArrangementNoteUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Arrangement snapshot after the note was updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArrangementSnapshot"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description No clip or note has that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            409: components["responses"]["ArrangementConflict"];
+        };
+    };
+    quantizeArrangementClipNotes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArrangementNoteQuantizeRequest"];
+            };
+        };
+        responses: {
+            /** @description Arrangement snapshot after quantization */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArrangementSnapshot"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description No MIDI clip has that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            409: components["responses"]["ArrangementConflict"];
         };
     };
     getAudio: {

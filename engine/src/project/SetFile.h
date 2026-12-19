@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Migrations.h"
+#include "arrangement/ArrangementTypes.h"
 
 #include <juce_core/juce_core.h>
 
@@ -126,10 +127,29 @@ struct PluginStateChunk {
     bool operator==(const PluginStateChunk&) const = default;
 };
 
+struct TransportLoopConfig {
+    bool enabled = false;
+    std::int64_t startTick = 0;
+    std::int64_t endTick = 4 * 4 * 960;
+
+    bool operator==(const TransportLoopConfig&) const = default;
+};
+
+struct TransportTimeSignatureConfig {
+    int numerator = 4;
+    int denominator = 4;
+
+    bool operator==(const TransportTimeSignatureConfig&) const = default;
+};
+
 struct TransportConfig {
     double bpm = 120.0;
     double positionPpq = 0.0;
     bool playing = false;
+    TransportLoopConfig loop;
+    TransportTimeSignatureConfig timeSignature;
+    bool metronome = false;
+    int countInBars = 0;
 
     bool operator==(const TransportConfig&) const = default;
 };
@@ -149,6 +169,8 @@ struct SetFile {
     std::string mappingYaml;
 
     TransportConfig transport;
+
+    ihub::arrangement::ArrangementData arrangement;
 
     bool operator==(const SetFile&) const = default;
 

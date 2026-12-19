@@ -132,6 +132,8 @@ bool Session::build(const SessionConfig& newConfig, juce::String& error, bool ke
         return false;
     }
 
+    arrangementModel.reset(arrangementTrackIds());
+
     for (int index = 0; index < slotCount; ++index) {
         const auto& slotConfig = config.slots[static_cast<std::size_t>(index)];
 

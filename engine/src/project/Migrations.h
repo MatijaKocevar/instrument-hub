@@ -8,7 +8,7 @@ namespace ihub::project {
 
 inline constexpr int oldestSupportedSetSchemaVersion = 1;
 
-inline constexpr int currentSetSchemaVersion = 4;
+inline constexpr int currentSetSchemaVersion = 5;
 
 inline constexpr const char* defaultSlotColour = "#5a6478";
 

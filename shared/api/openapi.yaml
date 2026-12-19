@@ -1577,21 +1577,26 @@ paths:
     get:
       tags: [state]
       operationId: getArrangement
-      summary: Read arrangement render mode state
+      summary: Read the arrangement snapshot
       description: |
-        Reports whether the multitrack arrangement render path is active and
-        ready, plus per-track warming, error, active and processing state.
+        Returns the authoritative arrangement snapshot: revision, undo/redo
+        availability, arrangement settings, per-track arm/record-mode/overdub
+        fields merged with the render-mode runtime state, all MIDI and audio
+        metadata clips, and read-only transport references. `active`, `ready`
+        and the runtime track fields preserve the S01 arrangement render-mode
+        contract. Loop, time signature, metronome and count-in remain
+        transport-owned and are included under `transport` for convenience.
       security:
         - tokenHeader: []
         - bearerAuth: []
         - {}
       responses:
         "200":
-          description: Current arrangement render state
+          description: Current arrangement snapshot
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ArrangementState"
+                $ref: "#/components/schemas/ArrangementSnapshot"
         "401":
           $ref: "#/components/responses/Unauthorized"
     post:
@@ -1601,7 +1606,9 @@ paths:
       description: |
         Activates or deactivates the multitrack arrangement render path. When
         active, every configured track slot with a source is pinned and
-        preloaded in the warm pool. Returns the complete control state.
+        preloaded in the warm pool. Returns the complete control state. This
+        S01 activation endpoint is unchanged; use `PATCH /arrangement` for
+        arrangement settings.
       security:
         - tokenHeader: []
         - bearerAuth: []
@@ -1634,6 +1641,742 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+    patch:
+      tags: [control]
+      operationId: patchArrangement
+      summary: Update arrangement settings
+      description: |
+        Updates arrangement-owned settings. The body must contain the current
+        arrangement `revision`; a stale revision returns `409`. Arrangement
+        settings currently hold `snapTicks` (the default grid snap in timeline
+        ticks at 960 PPQ). Loop, time signature, count-in and metronome are
+        transport-owned and are changed through `POST /transport`.
+      security:
+        - tokenHeader: []
+        - bearerAuth: []
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ArrangementSettingsPatch"
+            examples:
+              snapSixteenth:
+                value: { revision: 2, snapTicks: 240 }
+      responses:
+        "200":
+          description: Arrangement snapshot after the update
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArrangementSnapshot"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/ArrangementConflict"
+        "503":
+          description: The server has no audio session attached
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /arrangement/undo:
+    post:
+      tags: [control]
+      operationId: undoArrangement
+      summary: Undo the last arrangement mutation
+      description: |
+        Restores the arrangement data from the previous undo entry and
+        increments the arrangement revision. History is bounded to 100 steps.
+        Requires the current arrangement `revision`; a stale revision returns
+        `409`.
+      security:
+        - tokenHeader: []
+        - bearerAuth: []
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ArrangementRevisionRequest"
+      responses:
+        "200":
+          description: Arrangement snapshot after the undo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArrangementSnapshot"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/ArrangementConflict"
+        "503":
+          description: The server has no audio session attached
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /arrangement/redo:
+    post:
+      tags: [control]
+      operationId: redoArrangement
+      summary: Redo the last undone arrangement mutation
+      description: |
+        Reapplies the next redo entry and increments the arrangement revision.
+        Requires the current arrangement `revision`; a stale revision returns
+        `409`.
+      security:
+        - tokenHeader: []
+        - bearerAuth: []
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ArrangementRevisionRequest"
+      responses:
+        "200":
+          description: Arrangement snapshot after the redo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArrangementSnapshot"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/ArrangementConflict"
+        "503":
+          description: The server has no audio session attached
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /arrangement/tracks/{trackId}:
+    patch:
+      tags: [control]
+      operationId: patchArrangementTrack
+      summary: Update per-track arrangement fields
+      description: |
+        Updates the armed flag, record mode (`midi` or `audio`) and overdub
+        flag for the track with the stable `SessionTrackConfig::id`. Defaults
+        for a track are `armed: false`, `recordMode: "midi"`, `overdub: true`.
+        Requires the current arrangement `revision`; a stale revision returns
+        `409`.
+      security:
+        - tokenHeader: []
+        - bearerAuth: []
+        - {}
+      parameters:
+        - name: trackId
+          in: path
+          required: true
+          description: Stable track id from `SessionTrackConfig::id`.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ArrangementTrackPatch"
+      responses:
+        "200":
+          description: Arrangement snapshot after the update
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArrangementSnapshot"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: No arrangement track has that id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          $ref: "#/components/responses/ArrangementConflict"
+        "503":
+          description: The server has no audio session attached
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /arrangement/clips:
+    post:
+      tags: [control]
+      operationId: createArrangementClip
+      summary: Create a MIDI clip or audio clip metadata
+      description: |
+        Creates a clip on an existing track. The body carries the current
+        arrangement `revision` plus the clip fields; `id` is generated when
+        omitted. MIDI notes are clip-relative at 960 PPQ, must fit inside
+        `lengthTicks`, and validate pitch 0-127, velocity 1-127, channel 1-16
+        and positive duration. Audio clips are metadata references only in
+        S03: no media blob is created or required. Overlapping clips on the
+        same track are allowed. Stale revision returns `409`.
+      security:
+        - tokenHeader: []
+        - bearerAuth: []
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ArrangementClipCreate"
+      responses:
+        "200":
+          description: Arrangement snapshot after the clip was created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArrangementSnapshot"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/ArrangementConflict"
+        "503":
+          description: The server has no audio session attached
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /arrangement/clips/{id}:
+    patch:
+      tags: [control]
+      operationId: updateArrangementClip
+      summary: Update a clip
+      description: |
+        Partial update of clip metadata and clip content. For MIDI clips the
+        accepted fields are `name`, `colour`, `muted`, `startTick`,
+        `lengthTicks`, `loopLengthTicks` (null clears it), `notes` and
+        `sustain`. For audio clips they are `name`, `colour`, `muted`,
+        `startTick`, `lengthTicks`, `assetId`, `sourceOffsetSamples`,
+        `lengthSamples`, `recordedSampleRate`, `recordedBpm`, `gainDb`,
+        `fadeInTicks` and `fadeOutTicks`. `id`, `type` and `trackId` cannot be
+        changed here; cross-track move is deferred to S12. Requires the current
+        arrangement `revision`; stale revision returns `409`. Overlapping
+        clips on the same track are allowed.
+      security:
+        - tokenHeader: []
+        - bearerAuth: []
+        - {}
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ArrangementClipUpdate"
+      responses:
+        "200":
+          description: Arrangement snapshot after the update
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArrangementSnapshot"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: No clip has that id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          $ref: "#/components/responses/ArrangementConflict"
+        "503":
+          description: The server has no audio session attached
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    delete:
+      tags: [control]
+      operationId: deleteArrangementClip
+      summary: Delete a clip
+      description: |
+        Deletes the clip and records an undo entry. Requires the current
+        arrangement `revision` either in the JSON body or as the `revision`
+        query parameter; stale revision returns `409`.
+      security:
+        - tokenHeader: []
+        - bearerAuth: []
+        - {}
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+        - name: revision
+          in: query
+          required: false
+          description: Alternative to the JSON `revision` body field.
+          schema:
+            type: integer
+            format: int64
+            minimum: 0
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ArrangementRevisionRequest"
+      responses:
+        "200":
+          description: Arrangement snapshot after the deletion
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArrangementSnapshot"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: No clip has that id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          $ref: "#/components/responses/ArrangementConflict"
+        "503":
+          description: The server has no audio session attached
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /arrangement/clips/{id}/split:
+    post:
+      tags: [control]
+      operationId: splitArrangementClip
+      x-implementation-status: deferred-s12
+      summary: Split a clip at a timeline tick (deferred to S12)
+      description: |
+        **Deferred to S12 (not implemented in S03).** Splits the clip at the
+        absolute timeline tick `splitTick`, which must satisfy
+        `startTick < splitTick < startTick + lengthTicks`, producing two
+        non-overlapping clips. Requires the current arrangement `revision`.
+      security:
+        - tokenHeader: []
+        - bearerAuth: []
+        - {}
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ArrangementClipSplitRequest"
+      responses:
+        "200":
+          description: Arrangement snapshot after the split
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArrangementSnapshot"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: No clip has that id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          $ref: "#/components/responses/ArrangementConflict"
+
+  /arrangement/clips/{id}/duplicate:
+    post:
+      tags: [control]
+      operationId: duplicateArrangementClip
+      x-implementation-status: deferred-s12
+      summary: Duplicate a clip (deferred to S12)
+      description: |
+        **Deferred to S12 (not implemented in S03).** Creates a copy of the
+        clip with a generated id on `targetTrackId` (default: same track) at
+        `startTick` (default: original `startTick + lengthTicks`). Requires the
+        current arrangement `revision`.
+      security:
+        - tokenHeader: []
+        - bearerAuth: []
+        - {}
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ArrangementClipDuplicateRequest"
+      responses:
+        "200":
+          description: Arrangement snapshot after the duplicate
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArrangementSnapshot"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: No clip has that id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          $ref: "#/components/responses/ArrangementConflict"
+
+  /arrangement/clips/{id}/move:
+    post:
+      tags: [control]
+      operationId: moveArrangementClip
+      x-implementation-status: deferred-s12
+      summary: Move a clip in time or across tracks (deferred to S12)
+      description: |
+        **Deferred to S12 (not implemented in S03).** Moves the clip to the
+        optional `trackId` and/or `startTick`. At least one of the two fields
+        must be present. Requires the current arrangement `revision`.
+      security:
+        - tokenHeader: []
+        - bearerAuth: []
+        - {}
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ArrangementClipMoveRequest"
+      responses:
+        "200":
+          description: Arrangement snapshot after the move
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArrangementSnapshot"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: No clip has that id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          $ref: "#/components/responses/ArrangementConflict"
+
+  /arrangement/clips/{id}/notes:
+    put:
+      tags: [control]
+      operationId: replaceArrangementClipNotes
+      x-implementation-status: deferred-s12
+      summary: Batch replace MIDI notes and sustain (deferred to S12)
+      description: |
+        **Deferred to S12 (not implemented in S03).** Replaces all notes and
+        optionally sustain events of a MIDI clip in one revision-checked
+        command. Notes must satisfy the same bounds, pitch, velocity, channel
+        and duration validation as clip creation. Requires the current
+        arrangement `revision`.
+      security:
+        - tokenHeader: []
+        - bearerAuth: []
+        - {}
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ArrangementNotesReplaceRequest"
+      responses:
+        "200":
+          description: Arrangement snapshot after the batch update
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArrangementSnapshot"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: No MIDI clip has that id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          $ref: "#/components/responses/ArrangementConflict"
+    post:
+      tags: [control]
+      operationId: addArrangementClipNote
+      x-implementation-status: deferred-s12
+      summary: Add a MIDI note (deferred to S12)
+      description: |
+        **Deferred to S12 (not implemented in S03).** Adds one note to a MIDI
+        clip. A missing note id is generated; validation matches clip creation.
+        Requires the current arrangement `revision`.
+      security:
+        - tokenHeader: []
+        - bearerAuth: []
+        - {}
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ArrangementNoteCreateRequest"
+      responses:
+        "200":
+          description: Arrangement snapshot after the note was added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArrangementSnapshot"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: No MIDI clip has that id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          $ref: "#/components/responses/ArrangementConflict"
+
+  /arrangement/clips/{id}/notes/{noteId}:
+    patch:
+      tags: [control]
+      operationId: updateArrangementClipNote
+      x-implementation-status: deferred-s12
+      summary: Update one MIDI note (deferred to S12)
+      description: |
+        **Deferred to S12 (not implemented in S03).** Partially updates one
+        note's timing, pitch, velocity or channel. Requires the current
+        arrangement `revision`.
+      security:
+        - tokenHeader: []
+        - bearerAuth: []
+        - {}
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+        - name: noteId
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ArrangementNoteUpdateRequest"
+      responses:
+        "200":
+          description: Arrangement snapshot after the note was updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArrangementSnapshot"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: No clip or note has that id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          $ref: "#/components/responses/ArrangementConflict"
+    delete:
+      tags: [control]
+      operationId: deleteArrangementClipNote
+      x-implementation-status: deferred-s12
+      summary: Delete one MIDI note (deferred to S12)
+      description: |
+        **Deferred to S12 (not implemented in S03).** Deletes one note from a
+        MIDI clip. Requires the current arrangement `revision`.
+      security:
+        - tokenHeader: []
+        - bearerAuth: []
+        - {}
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+        - name: noteId
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ArrangementRevisionRequest"
+      responses:
+        "200":
+          description: Arrangement snapshot after the note was deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArrangementSnapshot"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: No clip or note has that id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          $ref: "#/components/responses/ArrangementConflict"
+
+  /arrangement/clips/{id}/notes/quantize:
+    post:
+      tags: [control]
+      operationId: quantizeArrangementClipNotes
+      x-implementation-status: deferred-s12
+      summary: Quantize MIDI notes (deferred to S12)
+      description: |
+        **Deferred to S12 (not implemented in S03).** Quantizes note starts
+        (and optionally durations) to `gridTicks` within clip bounds. Requires
+        the current arrangement `revision`.
+      security:
+        - tokenHeader: []
+        - bearerAuth: []
+        - {}
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ArrangementNoteQuantizeRequest"
+      responses:
+        "200":
+          description: Arrangement snapshot after quantization
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArrangementSnapshot"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: No MIDI clip has that id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          $ref: "#/components/responses/ArrangementConflict"
 
   /audio:
     get:
@@ -2299,6 +3042,14 @@ components:
             $ref: "#/components/schemas/Error"
           example:
             error: "unauthorized"
+    ArrangementConflict:
+      description: The supplied arrangement revision is stale
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error: "revision conflict: expected 3, current is 4"
 
   schemas:
     Error:
@@ -2309,6 +3060,14 @@ components:
         error:
           type: string
           description: Human-readable reason for the rejection.
+        code:
+          type: string
+          description: Optional machine-readable error code.
+        currentRevision:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Current arrangement revision on a stale-revision conflict.
 
     Application:
       type: object
@@ -2587,8 +3346,8 @@ components:
     ArrangementTrack:
       type: object
       required:
-        [index, id, name, slot, active, ready, warming, processing, gain,
-         error]
+        [index, id, name, slot, armed, recordMode, overdub, active, ready,
+         warming, processing, gain, error]
       additionalProperties: false
       properties:
         index:
@@ -2605,6 +3364,16 @@ components:
           type: integer
           minimum: 0
           description: Audio-graph slot that hosts this track.
+        armed:
+          type: boolean
+          description: True when the track is armed for recording in the arrangement.
+        recordMode:
+          type: string
+          enum: [midi, audio]
+          description: Recording mode for this track.
+        overdub:
+          type: boolean
+          description: True when loop recording overdubs into an existing MIDI clip.
         active:
           type: boolean
           description: True while this track belongs to the active arrangement render set.
@@ -2627,7 +3396,8 @@ components:
 
     ArrangementState:
       type: object
-      required: [active, ready, tracks]
+      required:
+        [active, ready, revision, canUndo, canRedo, clipCount, tracks]
       additionalProperties: false
       properties:
         active:
@@ -2636,10 +3406,759 @@ components:
         ready:
           type: boolean
           description: True when active and all requested track sources are warm without error.
+        revision:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Current arrangement revision; incremented by every accepted mutation, undo and redo.
+        canUndo:
+          type: boolean
+        canRedo:
+          type: boolean
+        clipCount:
+          type: integer
+          minimum: 0
+          description: Total number of MIDI and audio clips in the arrangement.
         tracks:
           type: array
           items:
             $ref: "#/components/schemas/ArrangementTrack"
+
+    ArrangementMidiNote:
+      type: object
+      required: [id, startTick, durationTicks, pitch, velocity, channel]
+      additionalProperties: false
+      description: |
+        MIDI note in clip-relative source coordinates at 960 PPQ. `startTick`
+        must be in `[0, lengthTicks)`, `startTick + durationTicks` must not
+        exceed `lengthTicks`, pitch is 0-127, velocity is 1-127 and channel is
+        1-16.
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: "^[A-Za-z0-9_-]+$"
+        startTick:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 1000000000000000
+        durationTicks:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 1000000000000000
+        pitch:
+          type: integer
+          minimum: 0
+          maximum: 127
+        velocity:
+          type: integer
+          minimum: 1
+          maximum: 127
+        channel:
+          type: integer
+          minimum: 1
+          maximum: 16
+
+    ArrangementMidiNoteInput:
+      type: object
+      required: [startTick, durationTicks, pitch]
+      additionalProperties: false
+      description: |
+        Note input for clip creation/update. Missing `id` is generated,
+        `velocity` defaults to 100 and `channel` defaults to 1.
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: "^[A-Za-z0-9_-]+$"
+        startTick:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 1000000000000000
+        durationTicks:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 1000000000000000
+        pitch:
+          type: integer
+          minimum: 0
+          maximum: 127
+        velocity:
+          type: integer
+          minimum: 1
+          maximum: 127
+          default: 100
+        channel:
+          type: integer
+          minimum: 1
+          maximum: 16
+          default: 1
+
+    ArrangementSustainEvent:
+      type: object
+      required: [tick, value]
+      additionalProperties: false
+      description: |
+        Sustain pedal (CC64) event in clip-relative ticks; `tick` is in
+        `[0, lengthTicks)` and `value` is 0-127.
+      properties:
+        tick:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 1000000000000000
+        value:
+          type: integer
+          minimum: 0
+          maximum: 127
+
+    ArrangementMidiClip:
+      type: object
+      required:
+        [id, type, trackId, startTick, lengthTicks, name, colour, muted,
+         notes, sustain]
+      additionalProperties: false
+      description: |
+        MIDI clip. Notes and sustain events use clip-relative source
+        coordinates at 960 PPQ and must stay within `[0, lengthTicks)` plus
+        note duration inside `lengthTicks`. `loopLengthTicks`, when present, is
+        between 1 and `lengthTicks` and repeats the source content across the
+        clip length. Clips on the same track may overlap.
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: "^[A-Za-z0-9_-]+$"
+        type:
+          type: string
+          const: midi
+        trackId:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: Stable track id from SessionTrackConfig::id.
+        startTick:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 1000000000000000
+        lengthTicks:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 1000000000000000
+        loopLengthTicks:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 1000000000000000
+        name:
+          type: string
+          maxLength: 120
+        colour:
+          type: string
+          pattern: "^#[0-9a-fA-F]{6}$"
+        muted:
+          type: boolean
+        notes:
+          type: array
+          maxItems: 65536
+          items:
+            $ref: "#/components/schemas/ArrangementMidiNote"
+        sustain:
+          type: array
+          maxItems: 16384
+          items:
+            $ref: "#/components/schemas/ArrangementSustainEvent"
+
+    ArrangementAudioClip:
+      type: object
+      required:
+        [id, type, trackId, startTick, lengthTicks, assetId,
+         sourceOffsetSamples, lengthSamples, recordedSampleRate, recordedBpm,
+         gainDb, fadeInTicks, fadeOutTicks, name, colour, muted]
+      additionalProperties: false
+      description: |
+        Audio clip metadata. S03 stores and validates metadata references only;
+        media blobs live in the `.ihub` container in later sections
+        (`media/<assetId>.wav`), so a missing blob does not reject the
+        metadata manifest here. `fadeInTicks + fadeOutTicks` must not exceed
+        `lengthTicks`.
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: "^[A-Za-z0-9_-]+$"
+        type:
+          type: string
+          const: audio
+        trackId:
+          type: string
+          minLength: 1
+          maxLength: 128
+        startTick:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 1000000000000000
+        lengthTicks:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 1000000000000000
+        assetId:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: "^[A-Za-z0-9_.-]+$"
+        sourceOffsetSamples:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 1000000000000000
+        lengthSamples:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 1000000000000000
+        recordedSampleRate:
+          type: number
+          minimum: 1000
+          maximum: 768000
+        recordedBpm:
+          type: number
+          minimum: 20
+          maximum: 300
+        gainDb:
+          type: number
+          minimum: -60
+          maximum: 24
+        fadeInTicks:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 1000000000000000
+        fadeOutTicks:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 1000000000000000
+        name:
+          type: string
+          maxLength: 120
+        colour:
+          type: string
+          pattern: "^#[0-9a-fA-F]{6}$"
+        muted:
+          type: boolean
+
+    ArrangementClip:
+      oneOf:
+        - $ref: "#/components/schemas/ArrangementMidiClip"
+        - $ref: "#/components/schemas/ArrangementAudioClip"
+      discriminator:
+        propertyName: type
+        mapping:
+          midi: "#/components/schemas/ArrangementMidiClip"
+          audio: "#/components/schemas/ArrangementAudioClip"
+
+    ArrangementMidiClipCreate:
+      type: object
+      required: [revision, type, trackId, startTick, lengthTicks]
+      additionalProperties: false
+      description: |
+        Creates a MIDI clip. Missing `id` is generated; `name` defaults to
+        "MIDI Clip", `colour` to "#5a6478", `muted` to false and `notes` /
+        `sustain` to empty arrays. `id` must be unique when supplied.
+      properties:
+        revision:
+          type: integer
+          format: int64
+          minimum: 0
+        id:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: "^[A-Za-z0-9_-]+$"
+        type:
+          type: string
+          const: midi
+        trackId:
+          type: string
+          minLength: 1
+          maxLength: 128
+        startTick:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 1000000000000000
+        lengthTicks:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 1000000000000000
+        loopLengthTicks:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 1000000000000000
+        name:
+          type: string
+          maxLength: 120
+        colour:
+          type: string
+          pattern: "^#[0-9a-fA-F]{6}$"
+        muted:
+          type: boolean
+        notes:
+          type: array
+          maxItems: 65536
+          items:
+            $ref: "#/components/schemas/ArrangementMidiNoteInput"
+        sustain:
+          type: array
+          maxItems: 16384
+          items:
+            $ref: "#/components/schemas/ArrangementSustainEvent"
+
+    ArrangementAudioClipCreate:
+      type: object
+      required:
+        [revision, type, trackId, startTick, lengthTicks, assetId,
+         lengthSamples, recordedSampleRate, recordedBpm]
+      additionalProperties: false
+      description: |
+        Creates an audio clip metadata placeholder. Missing `id` is generated;
+        `sourceOffsetSamples`, `gainDb`, `fadeInTicks` and `fadeOutTicks`
+        default to 0; `name` defaults to "Audio Clip", `colour` to "#5a6478"
+        and `muted` to false. No media blob is written in S03.
+      properties:
+        revision:
+          type: integer
+          format: int64
+          minimum: 0
+        id:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: "^[A-Za-z0-9_-]+$"
+        type:
+          type: string
+          const: audio
+        trackId:
+          type: string
+          minLength: 1
+          maxLength: 128
+        startTick:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 1000000000000000
+        lengthTicks:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 1000000000000000
+        assetId:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: "^[A-Za-z0-9_.-]+$"
+        sourceOffsetSamples:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 1000000000000000
+        lengthSamples:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 1000000000000000
+        recordedSampleRate:
+          type: number
+          minimum: 1000
+          maximum: 768000
+        recordedBpm:
+          type: number
+          minimum: 20
+          maximum: 300
+        gainDb:
+          type: number
+          minimum: -60
+          maximum: 24
+        fadeInTicks:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 1000000000000000
+        fadeOutTicks:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 1000000000000000
+        name:
+          type: string
+          maxLength: 120
+        colour:
+          type: string
+          pattern: "^#[0-9a-fA-F]{6}$"
+        muted:
+          type: boolean
+
+    ArrangementClipCreate:
+      oneOf:
+        - $ref: "#/components/schemas/ArrangementMidiClipCreate"
+        - $ref: "#/components/schemas/ArrangementAudioClipCreate"
+      discriminator:
+        propertyName: type
+        mapping:
+          midi: "#/components/schemas/ArrangementMidiClipCreate"
+          audio: "#/components/schemas/ArrangementAudioClipCreate"
+
+    ArrangementClipUpdate:
+      type: object
+      required: [revision]
+      additionalProperties: false
+      minProperties: 2
+      description: |
+        Partial clip update. MIDI-only fields (`loopLengthTicks`, `notes`,
+        `sustain`) are rejected on audio clips; audio-only fields are rejected
+        on MIDI clips. Sending only `revision` is a `400`. Stale revision is a
+        `409`.
+      properties:
+        revision:
+          type: integer
+          format: int64
+          minimum: 0
+        name:
+          type: string
+          maxLength: 120
+        colour:
+          type: string
+          pattern: "^#[0-9a-fA-F]{6}$"
+        muted:
+          type: boolean
+        startTick:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 1000000000000000
+        lengthTicks:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 1000000000000000
+        loopLengthTicks:
+          type: [integer, "null"]
+          format: int64
+          minimum: 1
+          maximum: 1000000000000000
+          description: MIDI clip loop length in ticks; null clears looping.
+        notes:
+          type: array
+          maxItems: 65536
+          items:
+            $ref: "#/components/schemas/ArrangementMidiNoteInput"
+        sustain:
+          type: array
+          maxItems: 16384
+          items:
+            $ref: "#/components/schemas/ArrangementSustainEvent"
+        assetId:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: "^[A-Za-z0-9_.-]+$"
+        sourceOffsetSamples:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 1000000000000000
+        lengthSamples:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 1000000000000000
+        recordedSampleRate:
+          type: number
+          minimum: 1000
+          maximum: 768000
+        recordedBpm:
+          type: number
+          minimum: 20
+          maximum: 300
+        gainDb:
+          type: number
+          minimum: -60
+          maximum: 24
+        fadeInTicks:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 1000000000000000
+        fadeOutTicks:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 1000000000000000
+
+    ArrangementSettings:
+      type: object
+      required: [snapTicks]
+      additionalProperties: false
+      properties:
+        snapTicks:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 15360
+          default: 240
+          description: Default timeline grid snap in ticks at 960 PPQ.
+
+    ArrangementSettingsPatch:
+      type: object
+      required: [revision]
+      additionalProperties: false
+      minProperties: 2
+      properties:
+        revision:
+          type: integer
+          format: int64
+          minimum: 0
+        snapTicks:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 15360
+
+    ArrangementTrackPatch:
+      type: object
+      required: [revision]
+      additionalProperties: false
+      minProperties: 2
+      properties:
+        revision:
+          type: integer
+          format: int64
+          minimum: 0
+        armed:
+          type: boolean
+        recordMode:
+          type: string
+          enum: [midi, audio]
+        overdub:
+          type: boolean
+
+    ArrangementTransportReferences:
+      type: object
+      required: [loop, timeSignature, metronome, countInBars]
+      additionalProperties: false
+      description: |
+        Read-only view of transport-owned settings referenced by the
+        arrangement; the authoritative values live on `/transport`.
+      properties:
+        loop:
+          $ref: "#/components/schemas/TransportLoop"
+        timeSignature:
+          $ref: "#/components/schemas/TransportTimeSignature"
+        metronome:
+          type: boolean
+        countInBars:
+          type: integer
+          minimum: 0
+          maximum: 32
+
+    ArrangementSnapshot:
+      type: object
+      required:
+        [active, ready, revision, ppqTicksPerQuarterNote, canUndo, canRedo,
+         settings, tracks, clips, transport]
+      additionalProperties: false
+      properties:
+        active:
+          type: boolean
+          description: True while the arrangement render path is active.
+        ready:
+          type: boolean
+          description: True when active and all requested track sources are warm without error.
+        revision:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Authoritative arrangement revision used for optimistic concurrency.
+        ppqTicksPerQuarterNote:
+          type: integer
+          const: 960
+          description: Canonical timeline resolution in ticks per quarter note.
+        canUndo:
+          type: boolean
+        canRedo:
+          type: boolean
+        settings:
+          $ref: "#/components/schemas/ArrangementSettings"
+        tracks:
+          type: array
+          items:
+            $ref: "#/components/schemas/ArrangementTrack"
+        clips:
+          type: array
+          items:
+            $ref: "#/components/schemas/ArrangementClip"
+        transport:
+          $ref: "#/components/schemas/ArrangementTransportReferences"
+
+    ArrangementRevisionRequest:
+      type: object
+      required: [revision]
+      additionalProperties: false
+      properties:
+        revision:
+          type: integer
+          format: int64
+          minimum: 0
+
+    ArrangementClipSplitRequest:
+      type: object
+      required: [revision, splitTick]
+      additionalProperties: false
+      properties:
+        revision:
+          type: integer
+          format: int64
+          minimum: 0
+        splitTick:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 1000000000000000
+          description: Absolute timeline tick where the clip is split.
+
+    ArrangementClipDuplicateRequest:
+      type: object
+      required: [revision]
+      additionalProperties: false
+      properties:
+        revision:
+          type: integer
+          format: int64
+          minimum: 0
+        targetTrackId:
+          type: string
+          minLength: 1
+          maxLength: 128
+        startTick:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 1000000000000000
+
+    ArrangementClipMoveRequest:
+      type: object
+      required: [revision]
+      additionalProperties: false
+      minProperties: 2
+      properties:
+        revision:
+          type: integer
+          format: int64
+          minimum: 0
+        trackId:
+          type: string
+          minLength: 1
+          maxLength: 128
+        startTick:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 1000000000000000
+
+    ArrangementNotesReplaceRequest:
+      type: object
+      required: [revision, notes]
+      additionalProperties: false
+      properties:
+        revision:
+          type: integer
+          format: int64
+          minimum: 0
+        notes:
+          type: array
+          maxItems: 65536
+          items:
+            $ref: "#/components/schemas/ArrangementMidiNoteInput"
+        sustain:
+          type: array
+          maxItems: 16384
+          items:
+            $ref: "#/components/schemas/ArrangementSustainEvent"
+
+    ArrangementNoteCreateRequest:
+      type: object
+      required: [revision, note]
+      additionalProperties: false
+      properties:
+        revision:
+          type: integer
+          format: int64
+          minimum: 0
+        note:
+          $ref: "#/components/schemas/ArrangementMidiNoteInput"
+
+    ArrangementNoteUpdateRequest:
+      type: object
+      required: [revision]
+      additionalProperties: false
+      minProperties: 2
+      properties:
+        revision:
+          type: integer
+          format: int64
+          minimum: 0
+        startTick:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 1000000000000000
+        durationTicks:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 1000000000000000
+        pitch:
+          type: integer
+          minimum: 0
+          maximum: 127
+        velocity:
+          type: integer
+          minimum: 1
+          maximum: 127
+        channel:
+          type: integer
+          minimum: 1
+          maximum: 16
+
+    ArrangementNoteQuantizeRequest:
+      type: object
+      required: [revision, gridTicks]
+      additionalProperties: false
+      properties:
+        revision:
+          type: integer
+          format: int64
+          minimum: 0
+        gridTicks:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 15360
 
     ArmRequest:
       type: object

@@ -169,6 +169,14 @@ bool captureProject(ihub::Session& session, const Api::StateStore& state,
     set.transport.bpm = transport.bpm;
     set.transport.positionPpq = transport.ppq;
     set.transport.playing = transport.playing;
+    set.transport.loop.enabled = transport.loop.enabled;
+    set.transport.loop.startTick = transport.loop.startTick;
+    set.transport.loop.endTick = transport.loop.endTick;
+    set.transport.timeSignature.numerator = transport.timeSignature.numerator;
+    set.transport.timeSignature.denominator = transport.timeSignature.denominator;
+    set.transport.metronome = transport.metronome;
+    set.transport.countInBars = transport.countInBars;
+    set.arrangement = session.getArrangementModel().snapshot().data;
 
     if (!set.validate(error)) return false;
 

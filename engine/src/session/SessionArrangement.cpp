@@ -58,6 +58,20 @@ std::vector<Session::ArrangementTrackEntry> Session::arrangementTrackEntries() c
     return entries;
 }
 
+std::vector<std::string> Session::arrangementTrackIds() const {
+    std::vector<std::string> ids;
+    const auto entries = arrangementTrackEntries();
+    ids.reserve(entries.size());
+
+    for (const auto& entry : entries) ids.push_back(entry.id);
+
+    return ids;
+}
+
+bool Session::loadArrangementData(const arrangement::ArrangementData& data, std::string& error) {
+    return arrangementModel.replaceData(data, arrangementTrackIds(), error);
+}
+
 bool Session::arrangementSlotHasSource(int slot) const noexcept {
     if (slot < 0 || slot >= static_cast<int>(config.slots.size())) return false;
 

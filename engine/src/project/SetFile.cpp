@@ -1,6 +1,7 @@
 #include "SetFile.h"
 
 #include "../audio/AudioEngine.h"
+#include "arrangement/ArrangementValidation.h"
 
 #include <cmath>
 #include <set>
@@ -156,6 +157,31 @@ bool SetFile::validate(juce::String& error) const {
 
     if (!std::isfinite(transport.positionPpq) || transport.positionPpq < 0.0)
         return fail("transport.positionPpq must be finite and non-negative");
+
+    if (transport.loop.startTick < 0 ||
+        transport.loop.startTick > ihub::arrangement::maxTimelineTicks ||
+        transport.loop.endTick <= transport.loop.startTick ||
+        transport.loop.endTick > ihub::arrangement::maxTimelineTicks)
+        return fail(
+            "transport.loop.startTick and endTick must form a non-empty range within the "
+            "timeline limit");
+
+    if (transport.timeSignature.numerator < 1 || transport.timeSignature.numerator > 32)
+        return fail("transport.timeSignature.numerator must be between 1 and 32");
+
+    if (transport.timeSignature.denominator < 1 || transport.timeSignature.denominator > 32 ||
+        (transport.timeSignature.denominator & (transport.timeSignature.denominator - 1)) != 0)
+        return fail("transport.timeSignature.denominator must be a power of two between 1 and 32");
+
+    if (transport.countInBars < 0 || transport.countInBars > 32)
+        return fail("transport.countInBars must be between 0 and 32");
+
+    {
+        std::string arrangementError;
+
+        if (!ihub::arrangement::validateArrangementData(arrangement, nullptr, arrangementError))
+            return fail("arrangement: " + juce::String(arrangementError));
+    }
 
     std::set<int> usedIndices;
     std::set<std::string> usedStateIds;

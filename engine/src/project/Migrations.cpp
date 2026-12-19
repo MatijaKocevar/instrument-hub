@@ -104,6 +104,56 @@ bool migrateV2ToV3(juce::var& root, juce::String& error) {
     return true;
 }
 
+bool migrateV4ToV5(juce::var& root, juce::String& error) {
+    auto* set = root.getDynamicObject();
+
+    if (set == nullptr) {
+        error = "set.json is not a JSON object";
+        return false;
+    }
+
+    if (!set->hasProperty("arrangement")) {
+        auto arrangement = juce::var(new juce::DynamicObject());
+        auto* arrangementObject = arrangement.getDynamicObject();
+
+        auto settings = juce::var(new juce::DynamicObject());
+        settings.getDynamicObject()->setProperty("snapTicks", static_cast<juce::int64>(240));
+        arrangementObject->setProperty("settings", settings);
+        arrangementObject->setProperty("tracks", juce::Array<juce::var>());
+        arrangementObject->setProperty("clips", juce::Array<juce::var>());
+        set->setProperty("arrangement", arrangement);
+    }
+
+    auto* transport = set->getProperties().getVarPointer("transport");
+
+    if (transport != nullptr && transport->isObject()) {
+        auto* transportObject = transport->getDynamicObject();
+
+        if (!transportObject->hasProperty("loop")) {
+            auto loop = juce::var(new juce::DynamicObject());
+            loop.getDynamicObject()->setProperty("enabled", false);
+            loop.getDynamicObject()->setProperty("startTick", static_cast<juce::int64>(0));
+            loop.getDynamicObject()->setProperty("endTick", static_cast<juce::int64>(4 * 4 * 960));
+            transportObject->setProperty("loop", loop);
+        }
+
+        if (!transportObject->hasProperty("timeSignature")) {
+            auto signature = juce::var(new juce::DynamicObject());
+            signature.getDynamicObject()->setProperty("numerator", 4);
+            signature.getDynamicObject()->setProperty("denominator", 4);
+            transportObject->setProperty("timeSignature", signature);
+        }
+
+        if (!transportObject->hasProperty("metronome"))
+            transportObject->setProperty("metronome", false);
+
+        if (!transportObject->hasProperty("countInBars"))
+            transportObject->setProperty("countInBars", 0);
+    }
+
+    return true;
+}
+
 bool migrateV3ToV4(juce::var& root, juce::String& error) {
     auto* set = root.getDynamicObject();
 
@@ -145,7 +195,9 @@ const std::vector<MigrationStep>& migrationSteps() {
     static const std::vector<MigrationStep> steps{
         {1, 2, &migrateV1ToV2, "add set notes and per-slot colour defaults"},
         {2, 3, &migrateV2ToV3, "add per-patch colour, pan and solo defaults"},
-        {3, 4, &migrateV3ToV4, "add the plugin bundle path to source descriptors"}};
+        {3, 4, &migrateV3ToV4, "add the plugin bundle path to source descriptors"},
+        {4, 5, &migrateV4ToV5,
+         "add arrangement metadata and transport loop/time-signature defaults"}};
 
     return steps;
 }
