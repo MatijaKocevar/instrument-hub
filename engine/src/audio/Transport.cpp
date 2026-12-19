@@ -38,6 +38,8 @@ double Transport::wrapPpqIntoLoop(double positionPpq, const LoopState& loopState
 
     if (offset < 0.0) offset += lengthPpq;
 
+    if (lengthPpq - offset <= positionEpsilon) offset = 0.0;
+
     return startPpq + offset;
 }
 

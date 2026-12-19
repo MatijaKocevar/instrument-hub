@@ -105,7 +105,10 @@ void SamplerInstrument::applyQueuedEvent(const PendingEvent& event) noexcept {
     }
 
     if (type == 0xB0 && event.numBytes >= 3) {
-        if (event.bytes[1] == 123 || event.bytes[1] == 120) allNotesOffNow();
+        if (event.bytes[1] == 64)
+            setSustain(channel, event.bytes[2]);
+        else if (event.bytes[1] == 123 || event.bytes[1] == 120)
+            allNotesOffNow();
     }
 }
 

@@ -18,8 +18,10 @@ void registerTransportRoutes(httplib::Server& server, const RouteContext& contex
                         return;
                     }
 
-                    if (!context.state.updateTransport(body, error)) {
-                        setError(response, 400, error);
+                    int status = 400;
+
+                    if (!context.state.updateTransport(body, error, status)) {
+                        setError(response, status, error);
                         return;
                     }
 

@@ -1,7 +1,10 @@
 #include "Session.h"
 
+#include "arrangement/PlaybackBuilder.h"
+
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace ihub {
 
@@ -69,7 +72,10 @@ std::vector<std::string> Session::arrangementTrackIds() const {
 }
 
 bool Session::loadArrangementData(const arrangement::ArrangementData& data, std::string& error) {
-    return arrangementModel.replaceData(data, arrangementTrackIds(), error);
+    if (!arrangementModel.replaceData(data, arrangementTrackIds(), error)) return false;
+
+    refreshArrangementPlayback();
+    return true;
 }
 
 bool Session::arrangementSlotHasSource(int slot) const noexcept {
@@ -88,6 +94,8 @@ void Session::resetArrangementState() noexcept {
         arrangementLimitErrors.clear();
     }
 
+    arrangementPlayback.reset();
+    arrangementScheduler.reset();
     renderBlockCounter = 0;
 }
 
@@ -180,9 +188,32 @@ bool Session::isArrangementActive() const noexcept {
     return arrangementActiveFlag.load(std::memory_order_acquire);
 }
 
-void Session::setArrangementMidiScheduler(
-    AudioEngine::ArrangementMidiScheduler* scheduler) noexcept {
-    arrangementMidiScheduler.store(scheduler, std::memory_order_release);
+void Session::refreshArrangementPlayback() {
+    const std::lock_guard<std::mutex> playbackLock(arrangementPlaybackMutex);
+    const auto snapshot = arrangementModel.snapshot();
+    const auto entries = arrangementTrackEntries();
+    std::vector<arrangement::PlaybackTrackBinding> bindings;
+    bindings.reserve(entries.size());
+
+    for (const auto& entry : entries) bindings.push_back({entry.id, entry.slot});
+
+    const int slotCount = engine != nullptr ? engine->getNumSlots() : getLogicalSlotCount();
+    auto playbackSnapshot = arrangement::buildPlaybackSnapshot(snapshot.data, bindings, slotCount);
+    arrangementPlayback.publish(std::move(playbackSnapshot), isStreamActive());
+}
+
+bool Session::canStartArrangementPlayback(std::string& error) const {
+    error.clear();
+
+    if (!isArrangementActive()) return true;
+
+    const auto status = getArrangementStatus();
+
+    if (status.ready) return true;
+
+    error = status.playbackError.empty() ? "arrangement is not ready"
+                                         : "arrangement is not ready: " + status.playbackError;
+    return false;
 }
 
 void Session::onArrangementSlotChanged(int slot) {
@@ -233,7 +264,12 @@ ArrangementStatus Session::getArrangementStatus() const {
 
     const auto entries = arrangementTrackEntries();
     auto* pool = warmPool.getPool();
+    const auto transport = transportControl.getTransport().snapshot();
+    const auto domain = arrangementModel.snapshot();
+    const bool transportPlaying = transport.playing;
     bool allReady = true;
+    std::string firstError;
+    std::vector<std::string> warmingNames;
 
     status.tracks.reserve(entries.size());
 
@@ -274,10 +310,32 @@ ArrangementStatus Session::getArrangementStatus() const {
 
             track.processing =
                 arrangementMix != nullptr && arrangementMix->isSlotProcessing(entry.slot);
+
+            if (!track.error.empty() && firstError.empty())
+                firstError = (track.name.empty() ? track.id : track.name) + ": " + track.error;
+
+            if (track.error.empty() && !track.ready)
+                warmingNames.push_back(track.name.empty() ? track.id : track.name);
         }
 
         if (engine != nullptr && entry.slot >= 0 && entry.slot < engine->getNumSlots())
             track.gain = engine->getSlot(entry.slot).getGain();
+
+        track.sounding = status.active && transportPlaying &&
+                         arrangementScheduler.isTrackSounding(entry.slot);
+        track.debugNoteOns = arrangementScheduler.getDebugNoteOnCount(entry.slot);
+
+        if (status.active && transportPlaying) {
+            for (const auto& clip : domain.data.clips) {
+                const auto* midiClip = std::get_if<arrangement::MidiClip>(&clip);
+
+                if (midiClip == nullptr || midiClip->muted || midiClip->trackId != entry.id) continue;
+                if (transport.positionTicks < midiClip->startTick) continue;
+                if (transport.positionTicks >= midiClip->startTick + midiClip->lengthTicks) continue;
+
+                track.activeClipIds.push_back(midiClip->id);
+            }
+        }
 
         if (status.active && requested && !track.ready) allReady = false;
 
@@ -285,6 +343,32 @@ ArrangementStatus Session::getArrangementStatus() const {
     }
 
     status.ready = status.active && allReady;
+
+    if (!status.active) {
+        status.playbackState = "inactive";
+    } else if (!firstError.empty()) {
+        status.playbackState = "error";
+        status.playbackError = firstError;
+    } else if (!status.ready) {
+        status.playbackState = "warming";
+        status.playbackError = "waiting for track instruments to warm up";
+
+        if (!warmingNames.empty()) {
+            for (std::size_t index = 0; index < warmingNames.size(); ++index) {
+                if (index == 0)
+                    status.playbackError += ": ";
+                else
+                    status.playbackError += ", ";
+
+                status.playbackError += warmingNames[index];
+            }
+        }
+    } else if (transportPlaying) {
+        status.playbackState = "playing";
+    } else {
+        status.playbackState = "ready";
+    }
+
     return status;
 }
 

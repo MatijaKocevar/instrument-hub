@@ -56,7 +56,6 @@ bool Session::build(const SessionConfig& newConfig, juce::String& error, bool ke
     arrangementMidiBuffers.clear();
     liveMidiBuffers.clear();
     liveMidiEvents.clear();
-    setArrangementMidiScheduler(nullptr);
     switcher.reset();
     engine.reset();
     fxChain.reset();
@@ -266,6 +265,7 @@ bool Session::build(const SessionConfig& newConfig, juce::String& error, bool ke
     warmPool.setActiveSlot(initial);
     warmPool.preloadAll();
     warmPool.resetArmState();
+    refreshArrangementPlayback();
 
     if (reuseDevice) devices.setCallback(this);
 
@@ -418,9 +418,13 @@ void Session::prepare(double newSampleRate, int newMaximumBlockSize, int newNumC
     liveMidiBuffers.resize(static_cast<std::size_t>(engine->getNumSlots()));
     const auto midiCapacity =
         static_cast<std::size_t>(session::MidiBridge::queueCapacity) * 16u + 64u;
+    const auto arrangementCapacity =
+        static_cast<std::size_t>(AudioEngine::ArrangementMidiScheduler::maximumEventsPerBlock) *
+            9u +
+        16384u;
 
     for (auto& arrangementMidi : arrangementMidiBuffers) {
-        arrangementMidi.ensureSize(midiCapacity);
+        arrangementMidi.ensureSize(arrangementCapacity);
         arrangementMidi.clear();
     }
 
@@ -434,6 +438,7 @@ void Session::prepare(double newSampleRate, int newMaximumBlockSize, int newNumC
 
     renderBlockCounter = 0;
 
+    arrangementScheduler.prepare(engine->getNumSlots(), sampleRate);
     transportControl.prepare(sampleRate, maximumBlockSize, numChannels);
 
     meters.prepare(juce::jmax(1, engine->getNumSlots()));
@@ -460,6 +465,8 @@ void Session::resetGraph() noexcept {
     if (switcher != nullptr) switcher->reset();
 
     if (arrangementMix != nullptr) arrangementMix->reset();
+
+    arrangementScheduler.reset();
 
     for (auto& arrangementMidi : arrangementMidiBuffers) arrangementMidi.clear();
 

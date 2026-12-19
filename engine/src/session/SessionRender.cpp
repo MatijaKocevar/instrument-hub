@@ -18,7 +18,6 @@ void Session::renderArrangementBlock(int numSamples, std::uint64_t blockId) noex
 
     if (mask == 0) return;
 
-    auto* scheduler = arrangementMidiScheduler.load(std::memory_order_acquire);
     const int slotCount =
         juce::jmin(engine->getNumSlots(), static_cast<int>(arrangementMidiBuffers.size()));
 
@@ -30,13 +29,13 @@ void Session::renderArrangementBlock(int numSamples, std::uint64_t blockId) noex
         auto& trackMidi = arrangementMidiBuffers[static_cast<std::size_t>(slot)];
         trackMidi.clear();
 
-        if (scheduler != nullptr) scheduler->fillTrackMidi(slot, numSamples, trackMidi);
+        auto& slotObject = engine->getSlot(slot);
+        const bool trackAudible = slotObject.getGain() > 0.0f;
+        arrangementScheduler.fillTrackMidi(slot, numSamples, trackMidi, trackAudible);
 
         if (slot < static_cast<int>(liveMidiBuffers.size()))
             for (const auto metadata : liveMidiBuffers[static_cast<std::size_t>(slot)])
                 trackMidi.addEvent(metadata.data, metadata.numBytes, metadata.samplePosition);
-
-        auto& slotObject = engine->getSlot(slot);
 
         if (slotObject.processUnfadedInBlock(numSamples, trackMidi, blockId))
             arrangementMix->addSlotOutput(slot, slotObject.getOutputBuffer(), numSamples);
@@ -59,6 +58,13 @@ void Session::renderInternal(int numSamples, juce::MidiBuffer& midiBuffer) noexc
     const auto blockId = ++renderBlockCounter;
 
     arrangementMix->beginBlock(samples);
+    transportControl.process(samples);
+
+    const auto* playback = arrangementPlayback.acquireForAudio();
+    const auto readyMask = arrangementMix->getTrackMask() & arrangementMix->getReadyMask();
+    arrangementScheduler.beginBlock(transportControl.getTransport().getBlockTimeline(), playback,
+                                    arrangementActiveFlag.load(std::memory_order_acquire),
+                                    readyMask);
 
     if (arrangementMix->shouldRenderArrangement()) renderArrangementBlock(samples, blockId);
 
@@ -73,7 +79,6 @@ void Session::renderInternal(int numSamples, juce::MidiBuffer& midiBuffer) noexc
 
     bus.finish(renderBuffer, samples);
 
-    transportControl.process(samples);
     transportControl.mixMetronome(renderBuffer, samples);
 
     meters.update(*engine, *switcher, *arrangementMix, renderBuffer, samples);

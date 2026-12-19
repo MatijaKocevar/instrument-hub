@@ -1549,6 +1549,9 @@ paths:
         configured bars. If loop is enabled and the position is at or beyond
         `loop.endTick`, the position wraps to `loop.startTick`. `tapTempo: true`
         registers a tap tempo event and updates `bpm` once an estimate exists.
+        When arrangement mode is active, `playing: true` is rejected with
+        `409` while `/arrangement` reports `playbackState` `warming` or
+        `error`; once `ready`, it starts multitrack MIDI clip playback.
       security:
         - tokenHeader: []
         - bearerAuth: []
@@ -1581,6 +1584,12 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "409":
+          description: Arrangement mode is active but not ready to play yet
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 
   /arrangement:
     get:
@@ -3358,7 +3367,7 @@ components:
       type: object
       required:
         [index, id, name, slot, armed, recordMode, overdub, active, ready,
-         warming, processing, gain, error]
+         warming, processing, sounding, gain, error, activeClipIds]
       additionalProperties: false
       properties:
         index:
@@ -3397,6 +3406,9 @@ components:
         processing:
           type: boolean
           description: True when the track rendered in the most recent audio block.
+        sounding:
+          type: boolean
+          description: True when the MIDI scheduler currently holds or triggered clip notes on this track.
         gain:
           type: number
           minimum: 0
@@ -3404,11 +3416,17 @@ components:
         error:
           type: string
           description: Warming or plugin failure for this track, empty when healthy.
+        activeClipIds:
+          type: array
+          items:
+            type: string
+          description: Non-muted MIDI clip ids that overlap the playhead while transport is playing.
 
     ArrangementState:
       type: object
       required:
-        [active, ready, revision, canUndo, canRedo, clipCount, tracks]
+        [active, ready, playbackState, playbackError, revision, canUndo, canRedo,
+         clipCount, tracks]
       additionalProperties: false
       properties:
         active:
@@ -3417,6 +3435,17 @@ components:
         ready:
           type: boolean
           description: True when active and all requested track sources are warm without error.
+        playbackState:
+          type: string
+          enum: [inactive, warming, ready, playing, error]
+          description: |
+            Arrangement playback lifecycle: inactive when the render mode is
+            off, warming while instruments load, ready when play can start,
+            playing while transport advances arrangement clips, and error when
+            a track source failed or exceeded the warm pool limit.
+        playbackError:
+          type: string
+          description: Explanation for the warming or error playback state, empty when playable.
         revision:
           type: integer
           format: int64
@@ -3990,8 +4019,9 @@ components:
     ArrangementSnapshot:
       type: object
       required:
-        [active, ready, revision, ppqTicksPerQuarterNote, canUndo, canRedo,
-         settings, tracks, clips, transport]
+        [active, ready, playbackState, playbackError, revision,
+         ppqTicksPerQuarterNote, canUndo, canRedo, settings, tracks, clips,
+         transport]
       additionalProperties: false
       properties:
         active:
@@ -4000,6 +4030,13 @@ components:
         ready:
           type: boolean
           description: True when active and all requested track sources are warm without error.
+        playbackState:
+          type: string
+          enum: [inactive, warming, ready, playing, error]
+          description: Arrangement playback lifecycle state.
+        playbackError:
+          type: string
+          description: Explanation for the warming or error playback state, empty when playable.
         revision:
           type: integer
           format: int64

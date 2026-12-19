@@ -74,6 +74,22 @@ public:
         bool finishedCountIn = false;
     };
 
+    struct BlockTimeline {
+        static constexpr int maximumSegments = 128;
+
+        struct Segment {
+            int startSample = 0;
+            int endSample = 0;
+            double startTick = 0.0;
+        };
+
+        Segment segments[maximumSegments]{};
+        int segmentCount = 0;
+        double ticksPerSample = 0.0;
+        std::uint64_t runGeneration = 0;
+        bool playing = false;
+    };
+
     static constexpr double minBpm = 20.0;
     static constexpr double maxBpm = 300.0;
     static constexpr double defaultBpm = 120.0;
@@ -155,6 +171,8 @@ public:
 
     Snapshot snapshot() const noexcept;
 
+    const BlockTimeline& getBlockTimeline() const noexcept { return blockTimeline; }
+
 private:
     struct TimingState {
         std::uint64_t seenGeneration = 0;
@@ -204,6 +222,7 @@ private:
 
     TimingState timing;
     TapTempo tapTempo;
+    BlockTimeline blockTimeline;
 };
 
 }  // namespace AudioEngine

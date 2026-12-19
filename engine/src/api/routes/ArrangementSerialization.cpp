@@ -23,8 +23,17 @@ juce::var arrangementTrackToVar(const ArrangementTrackState& track) {
     trackObject->setProperty("ready", track.ready);
     trackObject->setProperty("warming", track.warming);
     trackObject->setProperty("processing", track.processing);
+    trackObject->setProperty("sounding", track.sounding);
+    trackObject->setProperty("debugNoteOns", static_cast<juce::int64>(track.debugNoteOns));
     trackObject->setProperty("gain", static_cast<double>(track.gain));
     trackObject->setProperty("error", juce::String(track.error));
+
+    juce::Array<juce::var> activeClips;
+
+    for (const auto& clipId : track.activeClipIds)
+        activeClips.add(juce::String(clipId));
+
+    trackObject->setProperty("activeClipIds", juce::var(activeClips));
     return trackVar;
 }
 
@@ -36,6 +45,8 @@ juce::var arrangementToVar(const ArrangementState& arrangement) {
 
     object->setProperty("active", arrangement.active);
     object->setProperty("ready", arrangement.ready);
+    object->setProperty("playbackState", juce::String(arrangement.playbackState));
+    object->setProperty("playbackError", juce::String(arrangement.playbackError));
     object->setProperty("revision", static_cast<juce::int64>(arrangement.revision));
     object->setProperty("canUndo", arrangement.canUndo);
     object->setProperty("canRedo", arrangement.canRedo);
@@ -57,6 +68,8 @@ juce::var arrangementSnapshotToVar(const ArrangementState& summary,
 
     object->setProperty("active", summary.active);
     object->setProperty("ready", summary.ready);
+    object->setProperty("playbackState", juce::String(summary.playbackState));
+    object->setProperty("playbackError", juce::String(summary.playbackError));
     object->setProperty("revision", static_cast<juce::int64>(snapshot.revision));
     object->setProperty("ppqTicksPerQuarterNote", ihub::arrangement::ppqTicksPerQuarterNote);
     object->setProperty("canUndo", snapshot.canUndo);

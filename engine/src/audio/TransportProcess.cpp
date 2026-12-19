@@ -36,6 +36,8 @@ Transport::BlockOutputs Transport::process(int numSamples) noexcept {
 
     const bool intent = playingIntent.load(std::memory_order_acquire);
     const auto generation = runGeneration.load(std::memory_order_acquire);
+    blockTimeline = {};
+    blockTimeline.runGeneration = generation;
 
     if (!intent) {
         if (timing.inCountIn || timing.seenGeneration != generation) {
@@ -68,6 +70,7 @@ Transport::BlockOutputs Transport::process(int numSamples) noexcept {
     const double tempo = bpm.load(std::memory_order_relaxed);
     const bool timingValid = rate > 0.0 && tempo > 0.0;
     const double ppqPerSample = timingValid ? tempo / (60.0 * rate) : 0.0;
+    blockTimeline.ticksPerSample = ppqPerSample * ppqTicksPerQuarterNote;
 
     if (timing.seenGeneration != generation) {
         timing = {};
@@ -112,6 +115,27 @@ Transport::BlockOutputs Transport::process(int numSamples) noexcept {
     double consumed = 0.0;
     double remaining = static_cast<double>(numSamples);
     double playbackSamples = 0.0;
+    int segmentStartSample = -1;
+    double segmentStartTick = 0.0;
+
+    const auto finishSegment = [&](int endSample) {
+        if (segmentStartSample < 0) return;
+
+        if (endSample > segmentStartSample &&
+            blockTimeline.segmentCount < BlockTimeline::maximumSegments) {
+            auto& segment = blockTimeline.segments[blockTimeline.segmentCount++];
+            segment.startSample = segmentStartSample;
+            segment.endSample = endSample;
+            segment.startTick = segmentStartTick;
+        }
+
+        segmentStartSample = -1;
+    };
+
+    const auto startSegment = [&](int startSample, double ppqPosition) {
+        segmentStartSample = startSample;
+        segmentStartTick = ppqPosition * ppqTicksPerQuarterNote;
+    };
 
     const auto updateRemainingPublished = [&]() {
         if (!timing.inCountIn) {
@@ -213,6 +237,10 @@ Transport::BlockOutputs Transport::process(int numSamples) noexcept {
         if (!playing.load(std::memory_order_acquire))
             playing.store(true, std::memory_order_release);
 
+        const int startOffset = wrapOffset(consumed, numSamples);
+
+        if (startOffset < numSamples) startSegment(startOffset, p);
+
         const auto beatIndexAtOrAfter = [beatLengthPpq](double positionPpq) -> long long {
             const double index = std::ceil(positionPpq / beatLengthPpq - 1.0e-9);
             return index < 0.0 ? 0 : static_cast<long long>(index);
@@ -228,6 +256,11 @@ Transport::BlockOutputs Transport::process(int numSamples) noexcept {
         while (remaining > sampleEpsilon && guard++ < maximumIterations) {
             if (loopActive && p >= loopEndPpq - ppqEpsilon) {
                 p = wrapPpqIntoLoop(p, loopState);
+                const int wrapOff = wrapOffset(consumed, numSamples);
+                finishSegment(wrapOff);
+
+                if (wrapOff < numSamples) startSegment(wrapOff, p);
+
                 beatIndex = beatIndexAtOrAfter(p);
                 nextBeatPpq = static_cast<double>(beatIndex) * beatLengthPpq;
                 continue;
@@ -252,8 +285,13 @@ Transport::BlockOutputs Transport::process(int numSamples) noexcept {
                         p = loopStartPpq;
                     }
 
+                    const int wrapOff = wrapOffset(consumed, numSamples);
+                    finishSegment(wrapOff);
+
+                    if (wrapOff < numSamples) startSegment(wrapOff, p);
+
                     if (outputs.loopWrapSampleOffset < 0)
-                        outputs.loopWrapSampleOffset = wrapOffset(consumed, numSamples);
+                        outputs.loopWrapSampleOffset = wrapOff;
 
                     beatIndex = beatIndexAtOrAfter(p);
                     nextBeatPpq = static_cast<double>(beatIndex) * beatLengthPpq;
@@ -290,6 +328,9 @@ Transport::BlockOutputs Transport::process(int numSamples) noexcept {
         updateRemainingPublished();
         return outputs;
     }
+
+    finishSegment(numSamples);
+    blockTimeline.playing = blockTimeline.segmentCount > 0;
 
     const auto positionLimit = static_cast<double>(std::numeric_limits<std::int64_t>::max());
 
