@@ -1,6 +1,7 @@
 #include "api/routes/RouteHelpers.h"
 
 #include <cstdlib>
+#include <optional>
 #include <string>
 
 namespace Api::Routes {
@@ -30,42 +31,101 @@ void respondState(const RouteContext& context, httplib::Response& response) {
     decorate(context, response);
     setJson(response, 200, stateToVar(context.state.snapshot()));
 }
+
+bool readMidiInputRoute(const juce::var& value, ihub::MidiInputRoute& route, std::string& error) {
+    if (!value.isObject()) {
+        error = "midiInput must be an object";
+        return false;
+    }
+
+    auto* object = value.getDynamicObject();
+
+    for (int index = 0; index < object->getProperties().size(); ++index) {
+        const auto name = object->getProperties().getName(index).toString();
+
+        if (name != "source" && name != "channel") {
+            error = "unknown midiInput field: " + name.toStdString();
+            return false;
+        }
+    }
+
+    if (!object->hasProperty("source") || !object->hasProperty("channel")) {
+        error = "midiInput must contain \"source\" and \"channel\"";
+        return false;
+    }
+
+    if (!readString(object->getProperty("source"), "midiInput.source", route.source, error))
+        return false;
+
+    std::int64_t channel = 0;
+
+    if (!detail::readInteger(object->getProperty("channel"), "midiInput.channel", 0,
+                             ihub::maxMidiRouteChannel, channel, error))
+        return false;
+
+    route.channel = static_cast<int>(channel);
+    return true;
+}
 }  // namespace
 
 void registerTrackRoutes(httplib::Server& server, const RouteContext& context) {
-    server.Patch(R"(/tracks/(\d+))",
-                 [context](const httplib::Request& request, httplib::Response& response) {
-                     const int index = readIndex(request, 1);
+    server.Patch(R"(/tracks/(\d+))", [context](const httplib::Request& request,
+                                               httplib::Response& response) {
+        const int index = readIndex(request, 1);
 
-                     juce::var body;
-                     std::string error;
+        juce::var body;
+        std::string error;
 
-                     if (!parseJsonObject(request, body, error)) {
-                         setError(response, 400, error);
-                         return;
-                     }
+        if (!parseJsonObject(request, body, error)) {
+            setError(response, 400, error);
+            return;
+        }
 
-                     auto* object = body.getDynamicObject();
+        auto* object = body.getDynamicObject();
+        const bool hasName = object->hasProperty("name");
+        const bool hasMidiInput = object->hasProperty("midiInput");
 
-                     if (!object->hasProperty("name")) {
-                         setError(response, 400, "body must contain \"name\"");
-                         return;
-                     }
+        if (!hasName && !hasMidiInput) {
+            setError(response, 400, "body must contain \"name\" or \"midiInput\"");
+            return;
+        }
 
-                     std::string name;
+        std::string name;
+        std::optional<ihub::MidiInputRoute> midiInput;
 
-                     if (!readString(object->getProperty("name"), "name", name, error)) {
-                         setError(response, 400, error);
-                         return;
-                     }
+        if (hasName && !readString(object->getProperty("name"), "name", name, error)) {
+            setError(response, 400, error);
+            return;
+        }
 
-                     if (!context.state.renameTrack(index, name, error)) {
-                         setError(response, statusForTrackError(error), error);
-                         return;
-                     }
+        if (hasMidiInput) {
+            ihub::MidiInputRoute parsed;
 
-                     respondState(context, response);
-                 });
+            if (!readMidiInputRoute(object->getProperty("midiInput"), parsed, error)) {
+                setError(response, 400, error);
+                return;
+            }
+
+            if (!context.state.validateTrackMidiInput(parsed, error)) {
+                setError(response, statusForTrackError(error), error);
+                return;
+            }
+
+            midiInput = parsed;
+        }
+
+        if (hasName && !context.state.renameTrack(index, name, error)) {
+            setError(response, statusForTrackError(error), error);
+            return;
+        }
+
+        if (midiInput.has_value() && !context.state.setTrackMidiInput(index, *midiInput, error)) {
+            setError(response, statusForTrackError(error), error);
+            return;
+        }
+
+        respondState(context, response);
+    });
 
     server.Post(R"(/tracks/(\d+)/select)",
                 [context](const httplib::Request& request, httplib::Response& response) {

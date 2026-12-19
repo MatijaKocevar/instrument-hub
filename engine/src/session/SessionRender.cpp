@@ -9,8 +9,11 @@ namespace ihub {
 
 bool Session::pushMidi(const juce::MidiMessage& message) noexcept { return midi.push(message); }
 
-void Session::renderArrangementBlock(int numSamples, std::uint64_t blockId,
-                                     const juce::MidiBuffer& liveMidi) noexcept {
+bool Session::pushMidi(std::string_view sourceId, const juce::MidiMessage& message) noexcept {
+    return midi.push(sourceId, message);
+}
+
+void Session::renderArrangementBlock(int numSamples, std::uint64_t blockId) noexcept {
     const std::uint64_t mask = arrangementMix->getTrackMask() & arrangementMix->getReadyMask();
 
     if (mask == 0) return;
@@ -29,8 +32,9 @@ void Session::renderArrangementBlock(int numSamples, std::uint64_t blockId,
 
         if (scheduler != nullptr) scheduler->fillTrackMidi(slot, numSamples, trackMidi);
 
-        for (const auto metadata : liveMidi)
-            trackMidi.addEvent(metadata.data, metadata.numBytes, metadata.samplePosition);
+        if (slot < static_cast<int>(liveMidiBuffers.size()))
+            for (const auto metadata : liveMidiBuffers[static_cast<std::size_t>(slot)])
+                trackMidi.addEvent(metadata.data, metadata.numBytes, metadata.samplePosition);
 
         auto& slotObject = engine->getSlot(slot);
 
@@ -45,7 +49,8 @@ void Session::renderInternal(int numSamples, juce::MidiBuffer& midiBuffer) noexc
     if (samples <= 0 || engine == nullptr || switcher == nullptr || arrangementMix == nullptr)
         return;
 
-    midi.drain(midiBuffer);
+    midi.drainTagged(liveMidiEvents, &midiBuffer);
+    routeLiveMidi();
 
     auto& bus = engine->getBus();
 
@@ -55,13 +60,12 @@ void Session::renderInternal(int numSamples, juce::MidiBuffer& midiBuffer) noexc
 
     arrangementMix->beginBlock(samples);
 
-    if (arrangementMix->shouldRenderArrangement())
-        renderArrangementBlock(samples, blockId, midiBuffer);
+    if (arrangementMix->shouldRenderArrangement()) renderArrangementBlock(samples, blockId);
 
     const juce::AudioBuffer<float>* stageOutput = nullptr;
 
     if (arrangementMix->shouldRenderStage())
-        if (switcher->process(samples, midiBuffer, blockId))
+        if (switcher->process(samples, liveMidiBuffers, blockId))
             stageOutput = &switcher->getOutputBuffer();
 
     if (const auto* mixed = arrangementMix->mix(stageOutput, samples); mixed != nullptr)

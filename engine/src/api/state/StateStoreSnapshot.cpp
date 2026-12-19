@@ -12,6 +12,7 @@ StateSnapshot StateStore::snapshot() const {
     SlotRuntimeProvider slotReader;
     ProjectStateProvider projectReader;
     PluginPageProvider pageReader;
+    TrackMidiActivityProvider activityReader;
     std::vector<PatchInstrumentState> instruments;
     std::vector<PatchMixState> mixes;
     std::vector<bool> editors;
@@ -54,6 +55,7 @@ StateSnapshot StateStore::snapshot() const {
         slotReader = slotRuntimeProvider;
         projectReader = projectStateProvider;
         pageReader = pluginPageProvider;
+        activityReader = trackMidiActivityProvider;
     }
 
     if (transportReader != nullptr) {
@@ -133,7 +135,15 @@ StateSnapshot StateStore::snapshot() const {
         track.volumeStep = trackVolumeStepForGain(config.gain);
         track.volumeDb = trackDbForGain(config.gain);
         track.gain = config.gain;
+        track.midiInput = config.midiInput;
         track.hotFx.resize(2);
+
+        if (activityReader != nullptr) {
+            try {
+                track.midiActivity = activityReader(config.slot);
+            } catch (...) {
+            }
+        }
 
         for (std::size_t hot = 0; hot < track.hotFx.size(); ++hot)
             track.hotFx[hot].index = static_cast<int>(hot);

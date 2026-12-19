@@ -1,9 +1,14 @@
 #pragma once
 
+#include "MidiRouting.h"
+
 #include <juce_audio_basics/juce_audio_basics.h>
 
 #include <array>
+#include <atomic>
 #include <cstdint>
+#include <string_view>
+#include <vector>
 
 namespace ihub::session {
 
@@ -11,7 +16,13 @@ class MidiBridge {
 public:
     static constexpr int queueCapacity = 1024;
 
-    MidiBridge() = default;
+    struct TaggedEvent {
+        std::array<std::uint8_t, 3> data{};
+        std::uint8_t size = 0;
+        std::array<char, midiSourceIdCapacity> source{};
+    };
+
+    MidiBridge();
 
     void prepare();
 
@@ -19,20 +30,26 @@ public:
 
     bool push(const juce::MidiMessage& message) noexcept;
 
-    void drain(juce::MidiBuffer& destination) noexcept;
+    bool push(std::string_view sourceId, const juce::MidiMessage& message) noexcept;
 
-    int getQueuedCount() const noexcept { return fifo.getNumReady(); }
+    void drainTagged(std::vector<TaggedEvent>& destination,
+                     juce::MidiBuffer* legacyDestination = nullptr) noexcept;
+
+    int getQueuedCount() const noexcept;
 
     juce::MidiBuffer& block() noexcept { return blockMidi; }
 
 private:
-    struct QueuedMidi {
-        std::array<std::uint8_t, 3> data{};
-        std::uint8_t size = 0;
+    struct Cell {
+        std::atomic<std::size_t> sequence{0};
+        TaggedEvent event;
     };
 
-    juce::AbstractFifo fifo{queueCapacity};
-    std::array<QueuedMidi, queueCapacity> queue{};
+    void initializeCells() noexcept;
+
+    std::array<Cell, queueCapacity> cells;
+    std::atomic<std::size_t> enqueuePosition{0};
+    std::atomic<std::size_t> dequeuePosition{0};
     juce::MidiBuffer blockMidi;
 };
 

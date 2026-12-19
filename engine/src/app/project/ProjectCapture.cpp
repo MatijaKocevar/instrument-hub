@@ -73,6 +73,7 @@ bool captureProject(ihub::Session& session, const Api::StateStore& state,
         return false;
 
     const auto sources = session.copySourceConfigs();
+    const auto tracks = state.getTracks();
     const int numSlots = juce::jmin(static_cast<int>(sources.size()), state.getNumSlots());
 
     set.slots.reserve(static_cast<std::size_t>(juce::jmax(0, numSlots)));
@@ -92,6 +93,14 @@ bool captureProject(ihub::Session& session, const Api::StateStore& state,
         slot.colour = colourForIndex(patch.colorIndex);
         slot.active = wasActive(base, index);
         slot.instrument.gain = slot.gain;
+        slot.midiInput = source.midiInput;
+
+        for (const auto& track : tracks) {
+            if (track.slot != index) continue;
+
+            slot.midiInput = track.midiInput;
+            break;
+        }
 
         slot.instrument.kind = toSourceKind(source.kind);
         slot.instrument.id = patch.instrument.id.empty() ? patch.id : patch.instrument.id;

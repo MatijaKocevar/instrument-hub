@@ -1,5 +1,6 @@
 #pragma once
 
+#include "MidiRouting.h"
 #include "Server.h"
 #include "api/midi/MidiGridMap.h"
 #include "api/midi/MidiInputBackend.h"
@@ -15,6 +16,7 @@
 #include <mutex>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace Controller {
@@ -39,13 +41,17 @@ public:
 
     void setSettingsStore(ihub::settings::SettingsStore* store);
 
-    void setMidiSink(std::function<bool(const juce::MidiMessage&)> sink);
+    using MidiSink = std::function<bool(std::string_view sourceId, const juce::MidiMessage&)>;
+    void setMidiSink(MidiSink sink);
 
     void setPadSink(std::function<bool(int pad, bool pressed)> sink);
 
-    bool forwardMidiMessage(const juce::String& deviceName, const juce::MidiMessage& message);
+    bool forwardMidiMessage(std::string_view deviceId, const juce::String& deviceName,
+                            const juce::MidiMessage& message);
 
     bool sendToSession(const juce::MidiMessage& message);
+
+    bool sendToSession(std::string_view sourceId, const juce::MidiMessage& message);
 
     bool processMidiMessage(const std::string& deviceId, const juce::String& deviceName,
                             const juce::MidiMessage& message);
@@ -145,7 +151,8 @@ private:
     bool setNetworkEnabled(const std::string& id, bool enabled);
     void finalizeLatencyMeasurements();
     static void finalizeLatencyMeasurement(LatencyMeasurement& measurement);
-    void releaseNetworkNotes(std::array<bool, NetworkClient::noteCount> notes,
+    void releaseNetworkNotes(std::string_view sourceId,
+                             std::array<bool, NetworkClient::noteCount> notes,
                              std::uint16_t channels);
     bool routeGridMessage(const std::string& id, const juce::MidiMessage& message);
     void restoreGridConfigs();
@@ -163,12 +170,11 @@ private:
     std::atomic<Controller::LaunchpadDriver*> launchpad{nullptr};
 
     mutable std::mutex sinkMutex;
-    std::function<bool(const juce::MidiMessage&)> midiSink;
+    std::atomic<MidiSink*> midiSink{nullptr};
+    std::vector<std::unique_ptr<MidiSink>> midiSinkStorage;
 
     mutable std::mutex padSinkMutex;
     std::function<bool(int pad, bool pressed)> padSink;
-
-    std::mutex forwardMutex;
 
     mutable std::mutex monitorMutex;
     std::map<std::string, Monitor> monitors;

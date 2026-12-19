@@ -115,12 +115,21 @@ paths:
     patch:
       tags: [state]
       operationId: renameTrack
-      summary: Rename a performance track
+      summary: Rename a performance track or update its MIDI input route
       description: |
-        Sets the display name for track `index` (0-7). The name is trimmed
-        and must not be empty. The slot, family and patch display names follow
-        the track so the instrument page shows the same label. Emits a `track`
-        state event and is written to the project mapping on autosave.
+        Updates track `index` (0-7). At least one of `name` or `midiInput` is
+        required. `name` is trimmed and must not be empty; the slot, family and
+        patch display names follow the track so the instrument page shows the
+        same label and it is written to the project mapping on autosave.
+        `midiInput` sets the track's live MIDI input route: `source` is `all`
+        or an input id from `GET /midi` (`inputs[].id`); the reserved virtual
+        id `virtual:local` is the stable id for future app-local performance
+        input (channels 1-16, no local note path is emitted yet). `channel`
+        is `0` for Omni or `1-16`. The route applies live without rebuilding
+        the audio graph, is persisted in the project `.ihub` manifest, and is
+        included in `GET /state` under each track. Sampling a track also
+        increments its `midiActivity` counter and timestamp. Emits a `track`
+        state event.
       parameters:
         - name: index
           in: path
@@ -142,13 +151,13 @@ paths:
         - {}
       responses:
         "200":
-          description: The control state after the rename
+          description: The control state after the update
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/State"
         "400":
-          description: The name is missing, empty or too long
+          description: The patch is missing or invalid
           content:
             application/json:
               schema:
@@ -2900,7 +2909,9 @@ paths:
         keyboard by default and plays the armed slot. An input can be switched
         to the `grid` role to drive the 8x8 pad grid through a note base or a
         64-pad learn. Only the Launchpad Mini MK3 on its **MI** port reports
-        LED output.
+        LED output. `routingSources` lists the stable ids accepted as a track
+        `midiInput.source` (`all`, every `inputs[].id`, and the reserved
+        `virtual:local` contract).
       security:
         - tokenHeader: []
         - bearerAuth: []
@@ -4684,7 +4695,7 @@ components:
       type: object
       required:
         [index, id, name, slot, selected, instrument, volumeStep, volumeDb,
-         gain, hotFx]
+         gain, midiInput, midiActivity, hotFx]
       additionalProperties: false
       properties:
         index:
@@ -4724,6 +4735,10 @@ components:
           minimum: 0
           maximum: 1.4125375446227544
           description: Continuous linear slot gain.
+        midiInput:
+          $ref: "#/components/schemas/TrackMidiInput"
+        midiActivity:
+          $ref: "#/components/schemas/TrackMidiActivity"
         hotFx:
           type: array
           minItems: 2
@@ -4732,16 +4747,66 @@ components:
           items:
             $ref: "#/components/schemas/TrackHotFx"
 
+    TrackMidiInput:
+      type: object
+      required: [source, channel]
+      additionalProperties: false
+      description: |
+        Live MIDI input route for a track. Channel-voice messages (notes,
+        aftertouch, pitch bend, controllers including sustain CC64) are matched
+        against `source` and `channel` before the track instrument in both
+        arrangement and stage modes. Clock, transport and controller-mapping
+        traffic stays outside track note routing. Multiple tracks may share a
+        route and all receive its events.
+      properties:
+        source:
+          type: string
+          minLength: 1
+          maxLength: 79
+          description: |
+            `all`, an input id from `GET /midi` (`inputs[].id`, including
+            `net:<client-id>` phone bridges), or the reserved virtual id
+            `virtual:local` for future app-local performance input. Launchpad
+            controller actions stay controller-level and are not track notes.
+        channel:
+          type: integer
+          minimum: 0
+          maximum: 16
+          description: MIDI channel 1-16, or 0 for Omni.
+
+    TrackMidiActivity:
+      type: object
+      required: [count, lastActivityMs]
+      additionalProperties: false
+      description: |
+        Per-track routed MIDI activity. The counter is incremented by the audio
+        thread when a channel-voice message matches the track's route and is
+        added to the track's live input buffer; the timestamp is epoch
+        milliseconds of the last routed message, 0 when none.
+      properties:
+        count:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Number of live channel-voice messages routed to this track.
+        lastActivityMs:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Epoch milliseconds of the last routed message, or 0.
+
     TrackUpdate:
       type: object
-      required: [name]
       additionalProperties: false
+      description: At least one of `name` or `midiInput` is required.
       properties:
         name:
           type: string
           minLength: 1
           maxLength: 80
           description: Trimmed display name for the track.
+        midiInput:
+          $ref: "#/components/schemas/TrackMidiInput"
 
     TrackHotFx:
       type: object
@@ -5646,7 +5711,7 @@ components:
 
     MidiState:
       type: object
-      required: [inputs, inputCount, error]
+      required: [inputs, inputCount, routingSources, error]
       additionalProperties: false
       properties:
         inputs:
@@ -5657,9 +5722,41 @@ components:
           type: integer
           minimum: 0
           description: Number of MIDI inputs in this snapshot.
+        routingSources:
+          type: array
+          description: |
+            Choices for a track's `midiInput.source`: `all`, every current
+            input id from `inputs`, and the reserved `virtual:local` id for
+            future app-local performance input.
+          items:
+            $ref: "#/components/schemas/MidiRoutingSource"
         error:
           type: string
           description: Enumeration error, empty on success.
+
+    MidiRoutingSource:
+      type: object
+      required: [id, name, kind, available]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          description: Route source id to store as `midiInput.source`.
+        name:
+          type: string
+          description: Human-readable source label.
+        kind:
+          type: string
+          enum: [all, input, virtual]
+          description: |
+            `all` matches every live input, `input` is a current MIDI bridge
+            input, and `virtual` is the reserved app-local performance source.
+        available:
+          type: boolean
+          description: |
+            False when no engine path emits the source yet (`virtual:local`
+            currently reports false while Launchpad actions stay
+            controller-level).
 
     MidiInputUpdate:
       type: object

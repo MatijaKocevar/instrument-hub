@@ -1,29 +1,33 @@
 #include "api/MidiBridge.h"
 
+#include "MidiRouting.h"
 #include "api/midi/MidiBridgeSupport.h"
 
 #include <utility>
 
 namespace Api {
 
-bool MidiBridge::forwardMidiMessage(const juce::String& deviceName,
+bool MidiBridge::forwardMidiMessage(std::string_view deviceId, const juce::String& deviceName,
                                     const juce::MidiMessage& message) {
     if (roleForName(deviceName) == "launchpad") return false;
 
-    return sendToSession(message);
+    return sendToSession(deviceId, message);
 }
 
 bool MidiBridge::sendToSession(const juce::MidiMessage& message) {
+    return sendToSession(ihub::allMidiInputSource, message);
+}
+
+bool MidiBridge::sendToSession(std::string_view sourceId, const juce::MidiMessage& message) {
     const auto size = message.getRawDataSize();
 
     if (message.isSysEx() || size <= 0 || size > 3) return false;
 
-    const std::lock_guard<std::mutex> sinkLock(sinkMutex);
+    auto* sink = midiSink.load(std::memory_order_acquire);
 
-    if (!midiSink) return false;
+    if (sink == nullptr) return false;
 
-    const std::lock_guard<std::mutex> writeLock(forwardMutex);
-    return midiSink(message);
+    return (*sink)(sourceId, message);
 }
 
 bool MidiBridge::routeGridMessage(const std::string& id, const juce::MidiMessage& message) {
@@ -89,9 +93,9 @@ bool MidiBridge::processMidiMessage(const std::string& deviceId, const juce::Str
         return true;
     }
 
-    if (network) return sendToSession(message);
+    if (network) return sendToSession(deviceId, message);
 
-    return forwardMidiMessage(deviceName, message);
+    return forwardMidiMessage(deviceId, deviceName, message);
 }
 
 std::string MidiBridge::describeMessage(const juce::MidiMessage& message) {

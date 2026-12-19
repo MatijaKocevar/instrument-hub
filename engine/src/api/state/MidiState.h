@@ -57,8 +57,16 @@ struct MidiInputState {
     std::optional<MidiLatencyMeasurementState> latencyMeasurement;
 };
 
+struct MidiRoutingSourceState {
+    std::string id;
+    std::string name;
+    std::string kind = "input";
+    bool available = true;
+};
+
 struct MidiStateSnapshot {
     std::vector<MidiInputState> inputs;
+    std::vector<MidiRoutingSourceState> routingSources;
     std::string error;
 };
 

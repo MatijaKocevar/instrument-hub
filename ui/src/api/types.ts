@@ -6,8 +6,7 @@ export type ControlSettings = components["schemas"]["Settings"];
 export type ControlTransport = components["schemas"]["Transport"];
 export type ControlTransportPatch = components["schemas"]["TransportPatch"];
 export type ControlArrangementState = components["schemas"]["ArrangementState"];
-export type ControlArrangementTrack =
-  components["schemas"]["ArrangementTrack"];
+export type ControlArrangementTrack = components["schemas"]["ArrangementTrack"];
 export type ControlArrangementModeRequest =
   components["schemas"]["ArrangementModeRequest"];
 export type ControlAudioState = components["schemas"]["AudioState"];
@@ -36,6 +35,9 @@ export type ControlProjectDialogStatus =
   components["schemas"]["ProjectDialogStatus"];
 export type ControlPatchInstrument = components["schemas"]["PatchInstrument"];
 export type ControlTrack = components["schemas"]["Track"];
+export type ControlTrackMidiInput = components["schemas"]["TrackMidiInput"];
+export type ControlTrackMidiActivity =
+  components["schemas"]["TrackMidiActivity"];
 export type ControlTrackUpdate = components["schemas"]["TrackUpdate"];
 export type ControlTrackHotFx = components["schemas"]["TrackHotFx"];
 export type ControlTrackFxAssignRequest =

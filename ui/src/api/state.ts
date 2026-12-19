@@ -3,6 +3,8 @@ import type { Client } from "openapi-fetch";
 import type { RequestGuard } from "./client";
 import type { paths } from "./schema";
 import type {
+  ControlTrackMidiInput,
+  ControlTrackUpdate,
   ControlPatchEditor,
   ControlPatchSourceRequest,
   ControlPatchStateCapture,
@@ -28,6 +30,18 @@ export interface StateEndpoints {
   renameTrack(
     index: number,
     name: string,
+    options?: { signal?: AbortSignal },
+  ): Promise<ControlState>;
+
+  updateTrack(
+    index: number,
+    patch: ControlTrackUpdate,
+    options?: { signal?: AbortSignal },
+  ): Promise<ControlState>;
+
+  setTrackMidiInput(
+    index: number,
+    midiInput: ControlTrackMidiInput,
     options?: { signal?: AbortSignal },
   ): Promise<ControlState>;
 
@@ -133,6 +147,14 @@ export function isControlState(value: unknown): value is ControlState {
         typeof track.name === "string" &&
         typeof track.slot === "number" &&
         typeof track.selected === "boolean" &&
+        track.midiInput !== null &&
+        typeof track.midiInput === "object" &&
+        typeof track.midiInput.source === "string" &&
+        typeof track.midiInput.channel === "number" &&
+        track.midiActivity !== null &&
+        typeof track.midiActivity === "object" &&
+        typeof track.midiActivity.count === "number" &&
+        typeof track.midiActivity.lastActivityMs === "number" &&
         Array.isArray(track.hotFx),
     ) &&
     Array.isArray(candidate.families) &&
@@ -268,6 +290,28 @@ export function createStateEndpoints(
   client: Client<paths>,
   guard: RequestGuard,
 ): StateEndpoints {
+  const patchTrack = async (
+    index: number,
+    patch: ControlTrackUpdate,
+    requestOptions?: { signal?: AbortSignal },
+  ): Promise<ControlState> => {
+    const { data, error, response } = await client.PATCH("/tracks/{index}", {
+      params: { path: { index } },
+      body: patch,
+      ...(requestOptions?.signal !== undefined
+        ? { signal: requestOptions.signal }
+        : {}),
+    });
+
+    return requireState(
+      guard,
+      data,
+      error,
+      response.status,
+      `PATCH /tracks/${String(index)}`,
+    );
+  };
+
   return {
     async getState(requestOptions) {
       const { data, error, response } = await client.GET("/state", {
@@ -311,21 +355,15 @@ export function createStateEndpoints(
     },
 
     async renameTrack(index, name, requestOptions) {
-      const { data, error, response } = await client.PATCH("/tracks/{index}", {
-        params: { path: { index } },
-        body: { name },
-        ...(requestOptions?.signal !== undefined
-          ? { signal: requestOptions.signal }
-          : {}),
-      });
+      return patchTrack(index, { name }, requestOptions);
+    },
 
-      return requireState(
-        guard,
-        data,
-        error,
-        response.status,
-        `PATCH /tracks/${String(index)}`,
-      );
+    async updateTrack(index, patch, requestOptions) {
+      return patchTrack(index, patch, requestOptions);
+    },
+
+    async setTrackMidiInput(index, midiInput, requestOptions) {
+      return patchTrack(index, { midiInput }, requestOptions);
     },
 
     async toggleTrackFx(index, hot, requestOptions) {

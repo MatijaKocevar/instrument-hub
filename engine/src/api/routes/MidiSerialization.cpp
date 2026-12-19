@@ -72,6 +72,20 @@ juce::var midiStateToVar(const MidiStateSnapshot& midi) {
     object->setProperty("inputs", juce::var(inputs));
     object->setProperty("inputCount", static_cast<int>(midi.inputs.size()));
 
+    juce::Array<juce::var> routingSources;
+
+    for (const auto& source : midi.routingSources) {
+        auto item = Routes::makeObject();
+        auto* itemObject = item.getDynamicObject();
+        itemObject->setProperty("id", juce::String(source.id));
+        itemObject->setProperty("name", juce::String(source.name));
+        itemObject->setProperty("kind", juce::String(source.kind));
+        itemObject->setProperty("available", source.available);
+        routingSources.add(item);
+    }
+
+    object->setProperty("routingSources", juce::var(routingSources));
+
     object->setProperty("error", juce::String(midi.error));
 
     return root;

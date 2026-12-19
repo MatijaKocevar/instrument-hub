@@ -1,5 +1,6 @@
 #pragma once
 
+#include "MidiRouting.h"
 #include "audio/WarmPool.h"
 #include "audio/fx/FxInsertTypes.h"
 
@@ -64,6 +65,8 @@ struct SessionSlotConfig {
     int inputChannel = 0;
 
     std::vector<AudioEngine::FxInsertConfig> fxChain;
+
+    MidiInputRoute midiInput;
 };
 
 struct SessionTrackConfig {
@@ -71,6 +74,7 @@ struct SessionTrackConfig {
     std::string name;
     int slot = -1;
     std::vector<std::string> hotFx;
+    MidiInputRoute midiInput;
 };
 
 struct SessionDeviceConfig {
