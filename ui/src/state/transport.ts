@@ -1,6 +1,21 @@
-import type { ControlState, ControlTransportPatch } from "../api/client";
+import type {
+  ControlState,
+  ControlTransport,
+  ControlTransportPatch,
+} from "../api/client";
 import type { ActionContext } from "./actionContext";
 import { failureToast } from "./errors";
+
+function mergeTransport(
+  previous: ControlTransport,
+  patch: ControlTransportPatch,
+): ControlTransport {
+  const next = { ...previous, ...patch } as ControlTransport;
+  if (patch.loop !== undefined) next.loop = { ...previous.loop, ...patch.loop };
+  if (patch.timeSignature !== undefined)
+    next.timeSignature = { ...previous.timeSignature, ...patch.timeSignature };
+  return next;
+}
 
 export class TransportActions {
   private transportSequence = 0;
@@ -25,7 +40,10 @@ export class TransportActions {
 
     if (previous !== null) {
       this.patch({
-        state: { ...previous, transport: { ...previous.transport, ...patch } },
+        state: {
+          ...previous,
+          transport: mergeTransport(previous.transport, patch),
+        },
       });
     }
 

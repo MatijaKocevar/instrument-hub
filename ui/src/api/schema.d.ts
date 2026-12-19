@@ -655,9 +655,15 @@ export interface paths {
         put?: never;
         /**
          * Start, stop or reposition the transport
-         * @description Accepts a partial JSON object. `bpm` is clamped by the engine to the
-         *     documented range; `positionSamples` is an absolute sample position at
-         *     the engine sample rate.
+         * @description Accepts a partial JSON object. Nested `loop` and `timeSignature`
+         *     objects merge with the current value. `bpm` is clamped by the engine
+         *     to the documented range; `positionSamples` is an absolute sample
+         *     position at the engine sample rate. When `playing` becomes true and
+         *     `countInBars` is greater than zero, the transport enters count-in
+         *     (`countingIn` true, `playing` false) and starts advancing after the
+         *     configured bars. If loop is enabled and the position is at or beyond
+         *     `loop.endTick`, the position wraps to `loop.startTick`. `tapTempo: true`
+         *     registers a tap tempo event and updates `bpm` once an estimate exists.
          */
         post: operations["controlTransport"];
         delete?: never;
@@ -1220,12 +1226,59 @@ export interface components {
             ppq: number;
             /** @description Absolute transport position in engine sample frames. */
             positionSamples: number;
+            /** @description Transport position in timeline ticks at 960 PPQ. */
+            positionTicks: number;
+            loop: components["schemas"]["TransportLoop"];
+            timeSignature: components["schemas"]["TransportTimeSignature"];
+            /** @description Whether the built-in click is audible on beat boundaries during playback. */
+            metronome: boolean;
+            /** @default 0 */
+            countInBars: number;
+            /** @description True while count-in clicks are playing before the transport advances. */
+            countingIn: boolean;
+            countInBarsRemaining: number;
+            countInBeatsRemaining: number;
+            /** @description One-based bar position derived from the time signature. */
+            bar: number;
+            /** @description One-based beat position within the bar. */
+            beat: number;
+            /** @description One-based sixteenth-note position within the beat. */
+            sixteenth: number;
+            /** @description Latest tap-tempo estimate in BPM, or 0 when no estimate exists. */
+            tapTempoBpm: number;
+        };
+        TransportLoop: {
+            enabled: boolean;
+            /** @description Loop start in timeline ticks at 960 PPQ. */
+            startTick: number;
+            /** @description Loop end in timeline ticks at 960 PPQ; must exceed startTick. */
+            endTick: number;
+        };
+        TransportLoopPatch: {
+            enabled?: boolean;
+            startTick?: number;
+            endTick?: number;
+        };
+        TransportTimeSignature: {
+            numerator: number;
+            /** @description Power-of-two note value denominator (1, 2, 4, 8, 16 or 32). */
+            denominator: number;
+        };
+        TransportTimeSignaturePatch: {
+            numerator?: number;
+            denominator?: number;
         };
         TransportPatch: {
             playing?: boolean;
             bpm?: number;
             ppq?: number;
             positionSamples?: number;
+            loop?: components["schemas"]["TransportLoopPatch"];
+            timeSignature?: components["schemas"]["TransportTimeSignaturePatch"];
+            metronome?: boolean;
+            countInBars?: number;
+            /** @description When true, records a tap tempo event using the engine clock. */
+            tapTempo?: boolean;
         };
         ArrangementModeRequest: {
             /** @description True activates the multitrack arrangement render mode; false returns to the stage path. */
