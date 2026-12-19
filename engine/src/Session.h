@@ -16,6 +16,7 @@
 #include "session/FxChainController.h"
 #include "session/MeterBridge.h"
 #include "session/MidiBridge.h"
+#include "session/MidiRouteTable.h"
 #include "session/PluginStateStore.h"
 #include "session/TransportControl.h"
 #include "session/WarmPoolController.h"
@@ -28,6 +29,7 @@
 #include <memory>
 #include <mutex>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace juce {
@@ -249,7 +251,13 @@ public:
 
     bool pushMidi(const juce::MidiMessage& message) noexcept;
 
+    bool pushMidi(std::string_view sourceId, const juce::MidiMessage& message) noexcept;
+
     int getQueuedMidiCount() const noexcept { return midi.getQueuedCount(); }
+
+    bool setSlotMidiInput(int slot, const MidiInputRoute& route) noexcept;
+
+    session::MidiActivity getSlotMidiActivity(int slot) const noexcept;
 
     bool setArrangementActive(bool active, std::string& error);
 
@@ -309,8 +317,10 @@ private:
     void onArrangementSlotChanged(int slot);
     void refreshArrangementRenderState();
     bool arrangementSlotHasSource(int slot) const noexcept;
-    void renderArrangementBlock(int numSamples, std::uint64_t blockId,
-                                const juce::MidiBuffer& liveMidi) noexcept;
+    void renderArrangementBlock(int numSamples, std::uint64_t blockId) noexcept;
+
+    void initializeMidiRoutes() noexcept;
+    void routeLiveMidi() noexcept;
 
     void renderInternal(int numSamples, juce::MidiBuffer& midi) noexcept;
     void copyToOutput(float* const* outputChannelData, int numOutputChannels,
@@ -407,6 +417,9 @@ private:
     std::unique_ptr<AudioEngine::ArrangementMix> arrangementMix;
     arrangement::ArrangementModel arrangementModel;
     std::vector<juce::MidiBuffer> arrangementMidiBuffers;
+    std::vector<juce::MidiBuffer> liveMidiBuffers;
+    std::vector<session::MidiBridge::TaggedEvent> liveMidiEvents;
+    session::MidiRouteTable midiRoutes;
     std::atomic<AudioEngine::ArrangementMidiScheduler*> arrangementMidiScheduler{nullptr};
     std::uint64_t renderBlockCounter = 0;
     mutable std::mutex arrangementMutex;

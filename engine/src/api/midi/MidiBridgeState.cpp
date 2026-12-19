@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <string>
+#include <utility>
 
 namespace Api {
 namespace {
@@ -189,6 +190,28 @@ MidiStateSnapshot MidiBridge::snapshot() {
     for (const auto& device : listDevices()) state.inputs.push_back(makeState(device));
 
     appendNetworkInputs(state);
+
+    MidiRoutingSourceState allSource;
+    allSource.id = "all";
+    allSource.name = "All inputs";
+    allSource.kind = "all";
+    state.routingSources.push_back(std::move(allSource));
+
+    for (const auto& input : state.inputs) {
+        MidiRoutingSourceState source;
+        source.id = input.id;
+        source.name = input.name;
+        source.kind = "input";
+        source.available = true;
+        state.routingSources.push_back(std::move(source));
+    }
+
+    MidiRoutingSourceState virtualSource;
+    virtualSource.id = ihub::virtualLocalMidiInputSource;
+    virtualSource.name = "Local performance";
+    virtualSource.kind = "virtual";
+    virtualSource.available = false;
+    state.routingSources.push_back(std::move(virtualSource));
 
     return state;
 }

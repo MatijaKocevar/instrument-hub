@@ -1,7 +1,9 @@
 #pragma once
 
+#include "MidiRouting.h"
 #include "PatchState.h"
 
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -20,6 +22,11 @@ struct TrackHotFxState {
     bool bypassed = false;
 };
 
+struct TrackMidiActivityState {
+    std::uint64_t count = 0;
+    std::int64_t lastActivityMs = 0;
+};
+
 struct TrackState {
     int index = 0;
     std::string id;
@@ -33,6 +40,9 @@ struct TrackState {
     double volumeDb = 0.0;
     double gain = 1.0;
 
+    ihub::MidiInputRoute midiInput;
+    TrackMidiActivityState midiActivity;
+
     std::vector<TrackHotFxState> hotFx;
 };
 
@@ -42,6 +52,7 @@ struct TrackConfig {
     int slot = -1;
     std::vector<std::string> hotFx;
     double gain = 1.0;
+    ihub::MidiInputRoute midiInput;
 };
 
 double trackGainForStep(int step) noexcept;

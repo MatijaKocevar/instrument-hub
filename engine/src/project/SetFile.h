@@ -1,5 +1,6 @@
 #pragma once
 
+#include "MidiRouting.h"
 #include "Migrations.h"
 #include "arrangement/ArrangementTypes.h"
 
@@ -105,6 +106,8 @@ struct SlotConfig {
 
     InstrumentConfig instrument;
     std::vector<FxConfig> fxChain;
+
+    MidiInputRoute midiInput;
 
     bool operator==(const SlotConfig&) const = default;
 

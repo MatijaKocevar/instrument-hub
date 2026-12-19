@@ -76,6 +76,12 @@ bool loadProjectSession(const juce::File& projectFile, SessionConfig& config, ju
         if (slot.pluginName.empty()) slot.pluginName = chunk->name;
     }
 
+    for (auto& track : config.tracks) {
+        if (track.slot < 0 || track.slot >= static_cast<int>(config.slots.size())) continue;
+
+        track.midiInput = config.slots[static_cast<std::size_t>(track.slot)].midiInput;
+    }
+
     applyProjectMasterFx(set.masterFxChain, config.masterFxChain);
 
     error.clear();

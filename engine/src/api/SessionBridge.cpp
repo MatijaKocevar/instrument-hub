@@ -551,6 +551,8 @@ void attachSession(StateStore& state, Server& server, ihub::Session& session) {
         state.setArrangementActiveHandler({});
         state.setArrangementSnapshotProvider({});
         state.setArrangementMutationHandler({});
+        state.setTrackMidiInputHandler({});
+        state.setTrackMidiActivityProvider({});
     });
 
     state.setTransportProvider(

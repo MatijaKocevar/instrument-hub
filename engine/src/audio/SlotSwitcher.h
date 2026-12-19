@@ -45,6 +45,9 @@ public:
 
     bool process(int numSamples, juce::MidiBuffer& midi, std::uint64_t blockId = 0) noexcept;
 
+    bool process(int numSamples, std::vector<juce::MidiBuffer>& perSlotMidi,
+                 std::uint64_t blockId) noexcept;
+
     const juce::AudioBuffer<float>& getOutputBuffer() const noexcept { return mixBuffer; }
 
 private:
@@ -55,6 +58,8 @@ private:
         float targetGain = 0.0f;
     };
 
+    bool processSlots(int numSamples, juce::MidiBuffer* sharedMidi,
+                      std::vector<juce::MidiBuffer>* perSlotMidi, std::uint64_t blockId) noexcept;
     void beginTransition(int slotIndex) noexcept;
     float gainAt(const RuntimeState& state, float phase) const noexcept;
     void publishStates() noexcept;

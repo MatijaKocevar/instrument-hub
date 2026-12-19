@@ -12,6 +12,16 @@ namespace Api {
 void attachTrackState(StateStore& state, ihub::Session& session) {
     state.setTrackGainHandler(
         [&session](int slot, float gain) { session.setSlotGain(slot, gain); });
+    state.setTrackMidiInputHandler([&session](int slot, const ihub::MidiInputRoute& route) {
+        (void)session.setSlotMidiInput(slot, route);
+    });
+    state.setTrackMidiActivityProvider([&session](int slot) {
+        const auto activity = session.getSlotMidiActivity(slot);
+        TrackMidiActivityState result;
+        result.count = activity.count;
+        result.lastActivityMs = activity.lastActivityMs;
+        return result;
+    });
 
     const auto& config = session.getConfig();
 
@@ -30,6 +40,7 @@ void attachTrackState(StateStore& state, ihub::Session& session) {
             track.slot = source.slot;
             track.hotFx = source.hotFx;
             track.gain = config.slots[static_cast<std::size_t>(source.slot)].gain;
+            track.midiInput = source.midiInput;
             tracks.push_back(std::move(track));
         }
     } else {
@@ -41,6 +52,7 @@ void attachTrackState(StateStore& state, ihub::Session& session) {
             track.name = config.slots[static_cast<std::size_t>(slot)].name;
             track.slot = slot;
             track.gain = config.slots[static_cast<std::size_t>(slot)].gain;
+            track.midiInput = config.slots[static_cast<std::size_t>(slot)].midiInput;
             tracks.push_back(std::move(track));
         }
     }

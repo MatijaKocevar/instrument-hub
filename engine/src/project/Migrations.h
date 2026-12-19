@@ -8,7 +8,7 @@ namespace ihub::project {
 
 inline constexpr int oldestSupportedSetSchemaVersion = 1;
 
-inline constexpr int currentSetSchemaVersion = 5;
+inline constexpr int currentSetSchemaVersion = 6;
 
 inline constexpr const char* defaultSlotColour = "#5a6478";
 
@@ -27,6 +27,8 @@ const std::vector<MigrationStep>& migrationSteps();
 const MigrationStep* findMigrationStep(int fromVersion) noexcept;
 
 int migrationStepCount(int fromVersion, int toVersion) noexcept;
+
+bool migrateV5ToV6(juce::var& root, juce::String& error);
 
 bool migrateManifest(juce::var& root, juce::String& error);
 

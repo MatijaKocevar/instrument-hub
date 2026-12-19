@@ -39,6 +39,7 @@ void applyProjectSlot(const project::SlotConfig& source, SessionSlotConfig& slot
     slot.muted = source.muted;
     slot.solo = source.solo;
     slot.colorIndex = source.colorIndex;
+    slot.midiInput = source.midiInput;
 
     if (!source.name.empty()) slot.name = source.name;
 

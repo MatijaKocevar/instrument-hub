@@ -158,6 +158,11 @@ var slotToVar(const SlotConfig& slot) {
     for (const auto& fx : slot.fxChain) fxChain.add(fxToVar(fx));
 
     object->setProperty("fx", juce::Array<var>(fxChain));
+
+    auto midiInput = makeObject();
+    midiInput.getDynamicObject()->setProperty("source", juce::String(slot.midiInput.source));
+    midiInput.getDynamicObject()->setProperty("channel", slot.midiInput.channel);
+    object->setProperty("midiInput", midiInput);
     return value;
 }
 
@@ -193,6 +198,20 @@ bool parseSlot(const var& value, const juce::String& context, SlotConfig& slot,
     if (instrument.isObject() &&
         !parseInstrument(instrument, context + ".instrument", slot.instrument, error))
         return false;
+
+    var midiInput;
+
+    if (!readObject(value, "midiInput", context, midiInput, error)) return false;
+
+    if (!readString(midiInput, "source", context + ".midiInput", slot.midiInput.source, error) ||
+        !readInteger(midiInput, "channel", context + ".midiInput", slot.midiInput.channel, 0,
+                     ihub::maxMidiRouteChannel, error))
+        return false;
+
+    if (!ihub::isValidMidiInputRoute(slot.midiInput)) {
+        error = context + ".midiInput: invalid MIDI input route";
+        return false;
+    }
 
     const juce::Array<var>* fxChain = nullptr;
 

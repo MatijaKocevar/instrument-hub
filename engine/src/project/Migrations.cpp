@@ -197,7 +197,8 @@ const std::vector<MigrationStep>& migrationSteps() {
         {2, 3, &migrateV2ToV3, "add per-patch colour, pan and solo defaults"},
         {3, 4, &migrateV3ToV4, "add the plugin bundle path to source descriptors"},
         {4, 5, &migrateV4ToV5,
-         "add arrangement metadata and transport loop/time-signature defaults"}};
+         "add arrangement metadata and transport loop/time-signature defaults"},
+        {5, 6, &migrateV5ToV6, "add per-track MIDI input routing defaults"}};
 
     return steps;
 }

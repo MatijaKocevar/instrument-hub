@@ -20,6 +20,9 @@ void StateStore::setTracks(std::vector<TrackConfig> next) {
                     : 1.0;
 
             if (track.hotFx.size() > maximumTrackHotFx) track.hotFx.resize(maximumTrackHotFx);
+
+            if (!ihub::isValidMidiInputRoute(track.midiInput))
+                track.midiInput = ihub::MidiInputRoute{};
         }
 
         tracks = std::move(next);

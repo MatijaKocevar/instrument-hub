@@ -224,6 +224,9 @@ bool SetFile::validate(juce::String& error) const {
         if (!isValidSlotColour(slot.colour))
             return fail(slotName + ": colour must be a #rrggbb hex string");
 
+        if (!isValidMidiInputRoute(slot.midiInput))
+            return fail(slotName + ": midiInput source or channel is invalid");
+
         if (slot.colorIndex < 0 || slot.colorIndex > maximumSlotColourIndex)
             return fail(slotName + ": colorIndex must be within 0.." +
                         juce::String(maximumSlotColourIndex));

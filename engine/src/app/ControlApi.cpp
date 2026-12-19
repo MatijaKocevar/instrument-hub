@@ -14,6 +14,7 @@
 #include "plugins/PluginInventory.h"
 #include "settings/SettingsStore.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <iostream>
 #include <utility>
@@ -81,9 +82,26 @@ bool ControlApi::start(const juce::String& commandLine, ihub::Session* session, 
     midiBridge->setRestoreHandler(std::move(midiRestore));
 
     if (session != nullptr)
-        midiBridge->setMidiSink([session](const juce::MidiMessage& message) {
-            return session != nullptr && session->pushMidi(message);
+        midiBridge->setMidiSink(
+            [session](std::string_view sourceId, const juce::MidiMessage& message) {
+                return session != nullptr && session->pushMidi(sourceId, message);
+            });
+
+    if (apiState != nullptr) {
+        apiState->setMidiSourceValidator([this](const std::string& sourceId) {
+            if (sourceId == ihub::allMidiInputSource ||
+                sourceId == ihub::virtualLocalMidiInputSource)
+                return true;
+
+            if (midiBridge == nullptr) return false;
+
+            const auto snapshot = midiBridge->snapshot();
+
+            return std::any_of(
+                snapshot.inputs.begin(), snapshot.inputs.end(),
+                [&sourceId](const Api::MidiInputState& input) { return input.id == sourceId; });
         });
+    }
 
     apiServer->setMidiHandlers([this] { return midiBridge->snapshot(); },
                                [this](const Api::MidiInputPatch& patch, std::string& error) {

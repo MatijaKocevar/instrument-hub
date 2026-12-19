@@ -31,7 +31,7 @@ void MidiBridge::attachNetworkClient(const std::string& id, const std::string& n
         client.enabled = true;
     }
 
-    releaseNetworkNotes(previousNotes, previousChannels);
+    releaseNetworkNotes(std::string(networkPrefix) + id, previousNotes, previousChannels);
 }
 
 void MidiBridge::detachNetworkClient(const std::string& id, std::uint64_t session) {
@@ -49,7 +49,7 @@ void MidiBridge::detachNetworkClient(const std::string& id, std::uint64_t sessio
         networkClients.erase(client);
     }
 
-    releaseNetworkNotes(notes, channels);
+    releaseNetworkNotes(std::string(networkPrefix) + id, notes, channels);
 }
 
 bool MidiBridge::networkMidi(const std::string& id, std::uint64_t session, const std::uint8_t* data,
@@ -156,7 +156,7 @@ bool MidiBridge::setNetworkEnabled(const std::string& id, bool enabled) {
         }
     }
 
-    releaseNetworkNotes(notes, channels);
+    releaseNetworkNotes(std::string(networkPrefix) + id, notes, channels);
 
     return true;
 }
@@ -173,7 +173,8 @@ std::optional<MidiInputDevice> MidiBridge::findNetworkDevice(const std::string& 
     return MidiInputDevice{id, client->second.name, "WiFi"};
 }
 
-void MidiBridge::releaseNetworkNotes(std::array<bool, NetworkClient::noteCount> notes,
+void MidiBridge::releaseNetworkNotes(std::string_view sourceId,
+                                     std::array<bool, NetworkClient::noteCount> notes,
                                      std::uint16_t channels) {
     if (channels == 0) return;
 
@@ -182,12 +183,12 @@ void MidiBridge::releaseNetworkNotes(std::array<bool, NetworkClient::noteCount> 
 
         for (int note = 0; note < 128; ++note) {
             if (notes[static_cast<std::size_t>(channel * 128 + note)])
-                (void)sendToSession(juce::MidiMessage::noteOff(channel + 1, note));
+                (void)sendToSession(sourceId, juce::MidiMessage::noteOff(channel + 1, note));
         }
 
-        (void)sendToSession(juce::MidiMessage::controllerEvent(channel + 1, 64, 0));
-        (void)sendToSession(juce::MidiMessage::controllerEvent(channel + 1, 123, 0));
-        (void)sendToSession(juce::MidiMessage::controllerEvent(channel + 1, 120, 0));
+        (void)sendToSession(sourceId, juce::MidiMessage::controllerEvent(channel + 1, 64, 0));
+        (void)sendToSession(sourceId, juce::MidiMessage::controllerEvent(channel + 1, 123, 0));
+        (void)sendToSession(sourceId, juce::MidiMessage::controllerEvent(channel + 1, 120, 0));
     }
 }
 

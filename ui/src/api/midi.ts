@@ -29,6 +29,7 @@ export interface MidiEndpoints {
 }
 
 type NetworkLatency = NonNullable<ControlMidiInput["networkLatency"]>;
+type RoutingSource = ControlMidiState["routingSources"][number];
 type LatencyMeasurement = NonNullable<ControlMidiInput["latencyMeasurement"]>;
 
 function isNetworkLatency(value: unknown): value is NetworkLatency {
@@ -95,6 +96,21 @@ function isMidiInput(value: unknown): value is ControlMidiInput {
   );
 }
 
+function isRoutingSource(value: unknown): value is RoutingSource {
+  if (value === null || typeof value !== "object") return false;
+
+  const source = value as Partial<RoutingSource>;
+
+  return (
+    typeof source.id === "string" &&
+    typeof source.name === "string" &&
+    (source.kind === "all" ||
+      source.kind === "input" ||
+      source.kind === "virtual") &&
+    typeof source.available === "boolean"
+  );
+}
+
 function isMidiState(value: unknown): value is ControlMidiState {
   if (value === null || typeof value !== "object") return false;
 
@@ -104,6 +120,8 @@ function isMidiState(value: unknown): value is ControlMidiState {
     Array.isArray(candidate.inputs) &&
     candidate.inputs.every(isMidiInput) &&
     typeof candidate.inputCount === "number" &&
+    Array.isArray(candidate.routingSources) &&
+    candidate.routingSources.every(isRoutingSource) &&
     typeof candidate.error === "string"
   );
 }

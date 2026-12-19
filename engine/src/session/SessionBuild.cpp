@@ -54,6 +54,8 @@ bool Session::build(const SessionConfig& newConfig, juce::String& error, bool ke
     resetArrangementState();
     arrangementMix.reset();
     arrangementMidiBuffers.clear();
+    liveMidiBuffers.clear();
+    liveMidiEvents.clear();
     setArrangementMidiScheduler(nullptr);
     switcher.reset();
     engine.reset();
@@ -102,6 +104,19 @@ bool Session::build(const SessionConfig& newConfig, juce::String& error, bool ke
     }
 
     if (config.slots.empty()) config.slots = makeDefaultSet();
+
+    for (auto& slot : config.slots) {
+        if (!isValidMidiInputRoute(slot.midiInput)) slot.midiInput = MidiInputRoute{};
+    }
+
+    for (auto& track : config.tracks) {
+        if (!isValidMidiInputRoute(track.midiInput)) {
+            if (track.slot >= 0 && track.slot < static_cast<int>(config.slots.size()))
+                track.midiInput = config.slots[static_cast<std::size_t>(track.slot)].midiInput;
+            else
+                track.midiInput = MidiInputRoute{};
+        }
+    }
 
     if (config.warmSlots.empty())
         for (int slot = 0; slot < static_cast<int>(config.slots.size()); ++slot)
@@ -237,6 +252,8 @@ bool Session::build(const SessionConfig& newConfig, juce::String& error, bool ke
         warmPool.setRequest(index, juce::String(index) + ":" + toString(slotConfig.kind) + ":" +
                                        slotConfig.path + ":" + juce::String(slotConfig.frequency));
     }
+
+    initializeMidiRoutes();
 
     prepare(config.device.sampleRate, config.device.bufferSize, config.device.numOutputChannels);
 
@@ -398,13 +415,22 @@ void Session::prepare(double newSampleRate, int newMaximumBlockSize, int newNumC
                                 config.fadeMilliseconds);
 
     arrangementMidiBuffers.resize(static_cast<std::size_t>(engine->getNumSlots()));
+    liveMidiBuffers.resize(static_cast<std::size_t>(engine->getNumSlots()));
     const auto midiCapacity =
-        static_cast<std::size_t>(session::MidiBridge::queueCapacity) * 12u + 64u;
+        static_cast<std::size_t>(session::MidiBridge::queueCapacity) * 16u + 64u;
 
     for (auto& arrangementMidi : arrangementMidiBuffers) {
         arrangementMidi.ensureSize(midiCapacity);
         arrangementMidi.clear();
     }
+
+    for (auto& liveMidi : liveMidiBuffers) {
+        liveMidi.ensureSize(midiCapacity);
+        liveMidi.clear();
+    }
+
+    liveMidiEvents.clear();
+    liveMidiEvents.reserve(static_cast<std::size_t>(session::MidiBridge::queueCapacity));
 
     renderBlockCounter = 0;
 
@@ -437,6 +463,9 @@ void Session::resetGraph() noexcept {
 
     for (auto& arrangementMidi : arrangementMidiBuffers) arrangementMidi.clear();
 
+    for (auto& liveMidi : liveMidiBuffers) liveMidi.clear();
+
+    liveMidiEvents.clear();
     transportControl.rewind();
 
     meters.reset();

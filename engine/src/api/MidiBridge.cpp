@@ -20,9 +20,15 @@ void MidiBridge::setLaunchpad(Controller::LaunchpadDriver* driver) {
     launchpad.store(driver, std::memory_order_release);
 }
 
-void MidiBridge::setMidiSink(std::function<bool(const juce::MidiMessage&)> sink) {
+void MidiBridge::setMidiSink(MidiSink sink) {
+    std::unique_ptr<MidiSink> next;
+
+    if (sink) next = std::make_unique<MidiSink>(std::move(sink));
+
     const std::lock_guard<std::mutex> lock(sinkMutex);
-    midiSink = std::move(sink);
+    midiSink.store(next.get(), std::memory_order_release);
+
+    if (next != nullptr) midiSinkStorage.push_back(std::move(next));
 }
 
 void MidiBridge::setPadSink(std::function<bool(int pad, bool pressed)> sink) {

@@ -118,6 +118,17 @@ public:
     bool toggleTrackFx(int index, int hot, std::string& error);
     bool assignTrackFx(int index, int hot, const std::string& insertId, std::string& error);
 
+    using MidiSourceValidator = std::function<bool(const std::string& sourceId)>;
+    void setMidiSourceValidator(MidiSourceValidator validator);
+    bool validateTrackMidiInput(const ihub::MidiInputRoute& route, std::string& error) const;
+    bool setTrackMidiInput(int index, const ihub::MidiInputRoute& route, std::string& error);
+
+    using TrackMidiInputHandler = std::function<void(int slot, const ihub::MidiInputRoute& route)>;
+    void setTrackMidiInputHandler(TrackMidiInputHandler handler);
+
+    using TrackMidiActivityProvider = std::function<TrackMidiActivityState(int slot)>;
+    void setTrackMidiActivityProvider(TrackMidiActivityProvider provider);
+
     using TrackGainHandler = std::function<void(int slot, float gain)>;
     void setTrackGainHandler(TrackGainHandler handler);
     void setSlotName(int slot, std::string name);
@@ -256,6 +267,9 @@ private:
     MasterGainHandler masterGainHandler;
     MasterBalanceHandler masterBalanceHandler;
     TrackGainHandler trackGainHandler;
+    MidiSourceValidator midiSourceValidator;
+    TrackMidiInputHandler trackMidiInputHandler;
+    TrackMidiActivityProvider trackMidiActivityProvider;
     TransportProvider transportProvider;
     ArrangementStateProvider arrangementProvider;
     ArrangementActiveHandler arrangementActiveHandler;

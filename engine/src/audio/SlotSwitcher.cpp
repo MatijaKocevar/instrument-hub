@@ -137,6 +137,17 @@ float SlotSwitcher::getSlotGain(int slotIndex) const noexcept {
 }
 
 bool SlotSwitcher::process(int numSamples, juce::MidiBuffer& midi, std::uint64_t blockId) noexcept {
+    return processSlots(numSamples, &midi, nullptr, blockId);
+}
+
+bool SlotSwitcher::process(int numSamples, std::vector<juce::MidiBuffer>& perSlotMidi,
+                           std::uint64_t blockId) noexcept {
+    return processSlots(numSamples, nullptr, &perSlotMidi, blockId);
+}
+
+bool SlotSwitcher::processSlots(int numSamples, juce::MidiBuffer* sharedMidi,
+                                std::vector<juce::MidiBuffer>* perSlotMidi,
+                                std::uint64_t blockId) noexcept {
     if (!prepared || numSlots <= 0 || numSamples <= 0) return false;
 
     const int samples = juce::jmin(numSamples, maximumBlockSize);
@@ -155,6 +166,7 @@ bool SlotSwitcher::process(int numSamples, juce::MidiBuffer& midi, std::uint64_t
         mixBuffer.clear(channel, 0, samples);
 
     bool renderedAny = false;
+    juce::MidiBuffer emptyMidi;
 
     for (int index = 0; index < numSlots; ++index) {
         auto& state = runtime[static_cast<size_t>(index)];
@@ -163,7 +175,13 @@ bool SlotSwitcher::process(int numSamples, juce::MidiBuffer& midi, std::uint64_t
 
         Slot* slot = slots[static_cast<size_t>(index)];
 
-        if (slot == nullptr || !slot->processUnfadedInBlock(samples, midi, blockId)) {
+        juce::MidiBuffer& slotMidi = perSlotMidi != nullptr
+                                         ? (index < static_cast<int>(perSlotMidi->size())
+                                                ? (*perSlotMidi)[static_cast<size_t>(index)]
+                                                : emptyMidi)
+                                         : *sharedMidi;
+
+        if (slot == nullptr || !slot->processUnfadedInBlock(samples, slotMidi, blockId)) {
             state = RuntimeState{};
             continue;
         }

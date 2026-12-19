@@ -79,6 +79,18 @@ juce::var stateToVar(const StateSnapshot& state) {
         trackObject->setProperty("volumeDb", track.volumeDb);
         trackObject->setProperty("gain", track.gain);
 
+        auto midiInput = Routes::makeObject();
+        midiInput.getDynamicObject()->setProperty("source", juce::String(track.midiInput.source));
+        midiInput.getDynamicObject()->setProperty("channel", track.midiInput.channel);
+        trackObject->setProperty("midiInput", midiInput);
+
+        auto midiActivity = Routes::makeObject();
+        midiActivity.getDynamicObject()->setProperty(
+            "count", static_cast<juce::int64>(track.midiActivity.count));
+        midiActivity.getDynamicObject()->setProperty(
+            "lastActivityMs", static_cast<juce::int64>(track.midiActivity.lastActivityMs));
+        trackObject->setProperty("midiActivity", midiActivity);
+
         juce::Array<juce::var> hotFx;
 
         for (const auto& hot : track.hotFx) {
