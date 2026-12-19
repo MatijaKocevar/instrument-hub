@@ -1531,9 +1531,15 @@ paths:
       operationId: controlTransport
       summary: Start, stop or reposition the transport
       description: |
-        Accepts a partial JSON object. `bpm` is clamped by the engine to the
-        documented range; `positionSamples` is an absolute sample position at
-        the engine sample rate.
+        Accepts a partial JSON object. Nested `loop` and `timeSignature`
+        objects merge with the current value. `bpm` is clamped by the engine
+        to the documented range; `positionSamples` is an absolute sample
+        position at the engine sample rate. When `playing` becomes true and
+        `countInBars` is greater than zero, the transport enters count-in
+        (`countingIn` true, `playing` false) and starts advancing after the
+        configured bars. If loop is enabled and the position is at or beyond
+        `loop.endTick`, the position wraps to `loop.startTick`. `tapTempo: true`
+        registers a tap tempo event and updates `bpm` once an estimate exists.
       security:
         - tokenHeader: []
         - bearerAuth: []
@@ -1549,6 +1555,12 @@ paths:
                 value: { playing: true, bpm: 128.0 }
               rewind:
                 value: { ppq: 0.0, positionSamples: 0 }
+              loopRegion:
+                value: { loop: { enabled: true, startTick: 0, endTick: 7680 } }
+              countIn:
+                value: { countInBars: 1, metronome: true, playing: true }
+              tap:
+                value: { tapTempo: true }
       responses:
         "200":
           description: Transport after the update
@@ -2406,7 +2418,10 @@ components:
 
     Transport:
       type: object
-      required: [playing, bpm, ppq, positionSamples]
+      required:
+        [playing, bpm, ppq, positionSamples, positionTicks, loop, timeSignature,
+         metronome, countInBars, countingIn, countInBarsRemaining,
+         countInBeatsRemaining, bar, beat, sixteenth, tapTempoBpm]
       additionalProperties: false
       properties:
         playing:
@@ -2424,6 +2439,110 @@ components:
           type: integer
           minimum: 0
           description: Absolute transport position in engine sample frames.
+        positionTicks:
+          type: integer
+          minimum: 0
+          description: Transport position in timeline ticks at 960 PPQ.
+        loop:
+          $ref: "#/components/schemas/TransportLoop"
+        timeSignature:
+          $ref: "#/components/schemas/TransportTimeSignature"
+        metronome:
+          type: boolean
+          description: Whether the built-in click is audible on beat boundaries during playback.
+        countInBars:
+          type: integer
+          minimum: 0
+          maximum: 32
+          default: 0
+        countingIn:
+          type: boolean
+          description: True while count-in clicks are playing before the transport advances.
+        countInBarsRemaining:
+          type: integer
+          minimum: 0
+        countInBeatsRemaining:
+          type: integer
+          minimum: 0
+        bar:
+          type: integer
+          minimum: 1
+          description: One-based bar position derived from the time signature.
+        beat:
+          type: integer
+          minimum: 1
+          description: One-based beat position within the bar.
+        sixteenth:
+          type: integer
+          minimum: 1
+          description: One-based sixteenth-note position within the beat.
+        tapTempoBpm:
+          type: number
+          minimum: 0.0
+          description: Latest tap-tempo estimate in BPM, or 0 when no estimate exists.
+
+    TransportLoop:
+      type: object
+      required: [enabled, startTick, endTick]
+      additionalProperties: false
+      properties:
+        enabled:
+          type: boolean
+        startTick:
+          type: integer
+          minimum: 0
+          maximum: 1000000000000000
+          description: Loop start in timeline ticks at 960 PPQ.
+        endTick:
+          type: integer
+          minimum: 1
+          maximum: 1000000000000000
+          description: Loop end in timeline ticks at 960 PPQ; must exceed startTick.
+
+    TransportLoopPatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        enabled:
+          type: boolean
+        startTick:
+          type: integer
+          minimum: 0
+          maximum: 1000000000000000
+        endTick:
+          type: integer
+          minimum: 1
+          maximum: 1000000000000000
+
+    TransportTimeSignature:
+      type: object
+      required: [numerator, denominator]
+      additionalProperties: false
+      properties:
+        numerator:
+          type: integer
+          minimum: 1
+          maximum: 32
+        denominator:
+          type: integer
+          minimum: 1
+          maximum: 32
+          description: Power-of-two note value denominator (1, 2, 4, 8, 16 or 32).
+
+    TransportTimeSignaturePatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        numerator:
+          type: integer
+          minimum: 1
+          maximum: 32
+        denominator:
+          type: integer
+          minimum: 1
+          maximum: 32
 
     TransportPatch:
       type: object
@@ -2442,6 +2561,19 @@ components:
         positionSamples:
           type: integer
           minimum: 0
+        loop:
+          $ref: "#/components/schemas/TransportLoopPatch"
+        timeSignature:
+          $ref: "#/components/schemas/TransportTimeSignaturePatch"
+        metronome:
+          type: boolean
+        countInBars:
+          type: integer
+          minimum: 0
+          maximum: 32
+        tapTempo:
+          type: boolean
+          description: When true, records a tap tempo event using the engine clock.
 
     ArrangementModeRequest:
       type: object

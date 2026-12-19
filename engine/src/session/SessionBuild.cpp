@@ -406,7 +406,7 @@ void Session::prepare(double newSampleRate, int newMaximumBlockSize, int newNumC
 
     renderBlockCounter = 0;
 
-    transportControl.prepare(sampleRate, maximumBlockSize);
+    transportControl.prepare(sampleRate, maximumBlockSize, numChannels);
 
     meters.prepare(juce::jmax(1, engine->getNumSlots()));
 

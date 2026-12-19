@@ -17,6 +17,21 @@ TransportState toTransportState(const AudioEngine::Transport::Snapshot& snapshot
     result.bpm = snapshot.bpm;
     result.ppq = snapshot.ppq;
     result.positionSamples = snapshot.positionSamples;
+    result.positionTicks = snapshot.positionTicks;
+    result.loop.enabled = snapshot.loop.enabled;
+    result.loop.startTick = snapshot.loop.startTick;
+    result.loop.endTick = snapshot.loop.endTick;
+    result.timeSignature.numerator = snapshot.timeSignature.numerator;
+    result.timeSignature.denominator = snapshot.timeSignature.denominator;
+    result.metronome = snapshot.metronome;
+    result.countInBars = snapshot.countInBars;
+    result.countingIn = snapshot.countingIn;
+    result.countInBarsRemaining = snapshot.countInBarsRemaining;
+    result.countInBeatsRemaining = snapshot.countInBeatsRemaining;
+    result.bar = snapshot.bar;
+    result.beat = snapshot.beat;
+    result.sixteenth = snapshot.sixteenth;
+    result.tapTempoBpm = snapshot.tapTempoBpm;
     return result;
 }
 
@@ -444,6 +459,8 @@ void attachSession(StateStore& state, Server& server, ihub::Session& session) {
 
     state.setArmHandler([&session](int slot) { session.armSlot(slot); });
 
+    session.getTransport().setMetronome(state.getSettings().metronome);
+
     state.setTransportHandler([&session](const TransportState& next, const juce::var& patch) {
         auto& transport = session.getTransport();
 
@@ -453,14 +470,36 @@ void attachSession(StateStore& state, Server& server, ihub::Session& session) {
 
         if (object == nullptr) return;
 
-        if (object->hasProperty("playing")) transport.setPlaying(next.playing);
-
         if (object->hasProperty("bpm")) transport.setBpm(next.bpm);
+
+        if (object->hasProperty("loop")) {
+            AudioEngine::Transport::LoopState loop;
+            loop.enabled = next.loop.enabled;
+            loop.startTick = next.loop.startTick;
+            loop.endTick = next.loop.endTick;
+            transport.setLoop(loop);
+        }
+
+        if (object->hasProperty("timeSignature"))
+            transport.setTimeSignature(next.timeSignature.numerator,
+                                       next.timeSignature.denominator);
+
+        if (object->hasProperty("metronome")) transport.setMetronome(next.metronome);
+
+        if (object->hasProperty("countInBars")) transport.setCountInBars(next.countInBars);
 
         if (object->hasProperty("ppq")) transport.setPpq(next.ppq);
 
         if (object->hasProperty("positionSamples"))
             transport.setPositionSamples(next.positionSamples);
+
+        if (object->hasProperty("playing")) transport.setPlaying(next.playing);
+
+        if (object->hasProperty("tapTempo")) {
+            const auto tapValue = object->getProperty("tapTempo");
+
+            if (static_cast<bool>(tapValue)) (void)transport.tap();
+        }
 
         session.updateFxTransport();
     });

@@ -179,7 +179,24 @@ function isTransport(value: unknown): value is ControlTransport {
     typeof candidate.playing === "boolean" &&
     typeof candidate.bpm === "number" &&
     typeof candidate.ppq === "number" &&
-    typeof candidate.positionSamples === "number"
+    typeof candidate.positionSamples === "number" &&
+    typeof candidate.positionTicks === "number" &&
+    candidate.loop !== undefined &&
+    typeof candidate.loop.enabled === "boolean" &&
+    typeof candidate.loop.startTick === "number" &&
+    typeof candidate.loop.endTick === "number" &&
+    candidate.timeSignature !== undefined &&
+    typeof candidate.timeSignature.numerator === "number" &&
+    typeof candidate.timeSignature.denominator === "number" &&
+    typeof candidate.metronome === "boolean" &&
+    typeof candidate.countInBars === "number" &&
+    typeof candidate.countingIn === "boolean" &&
+    typeof candidate.countInBarsRemaining === "number" &&
+    typeof candidate.countInBeatsRemaining === "number" &&
+    typeof candidate.bar === "number" &&
+    typeof candidate.beat === "number" &&
+    typeof candidate.sixteenth === "number" &&
+    typeof candidate.tapTempoBpm === "number"
   );
 }
 

@@ -1,19 +1,18 @@
 #pragma once
 
 #include "audio/FxRack.h"
+#include "audio/Metronome.h"
 #include "audio/Transport.h"
 
 namespace ihub::session {
 
 class TransportControl {
 public:
-    void prepare(double sampleRate, int maximumBlockSize) noexcept {
-        transport.prepare(sampleRate, maximumBlockSize);
-    }
-
-    void reset() noexcept { transport.reset(); }
-    void rewind() noexcept { transport.rewind(); }
-    void process(int numSamples) noexcept { transport.process(numSamples); }
+    void prepare(double sampleRate, int maximumBlockSize, int numChannels = 2) noexcept;
+    void reset() noexcept;
+    void rewind() noexcept;
+    void process(int numSamples) noexcept;
+    void mixMetronome(juce::AudioBuffer<float>& destination, int numSamples) noexcept;
 
     AudioEngine::Transport& getTransport() noexcept { return transport; }
     const AudioEngine::Transport& getTransport() const noexcept { return transport; }
@@ -22,6 +21,7 @@ public:
 
 private:
     AudioEngine::Transport transport;
+    AudioEngine::Metronome metronome;
 };
 
 }  // namespace ihub::session

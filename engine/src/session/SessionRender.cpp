@@ -70,6 +70,7 @@ void Session::renderInternal(int numSamples, juce::MidiBuffer& midiBuffer) noexc
     bus.finish(renderBuffer, samples);
 
     transportControl.process(samples);
+    transportControl.mixMetronome(renderBuffer, samples);
 
     meters.update(*engine, *switcher, *arrangementMix, renderBuffer, samples);
 

@@ -212,6 +212,31 @@ juce::var transportToVar(const TransportState& transport) {
     object->setProperty("bpm", transport.bpm);
     object->setProperty("ppq", transport.ppq);
     object->setProperty("positionSamples", static_cast<juce::int64>(transport.positionSamples));
+    object->setProperty("positionTicks", static_cast<juce::int64>(transport.positionTicks));
+
+    auto loop = Routes::makeObject();
+    loop.getDynamicObject()->setProperty("enabled", transport.loop.enabled);
+    loop.getDynamicObject()->setProperty("startTick",
+                                         static_cast<juce::int64>(transport.loop.startTick));
+    loop.getDynamicObject()->setProperty("endTick",
+                                         static_cast<juce::int64>(transport.loop.endTick));
+    object->setProperty("loop", loop);
+
+    auto timeSignature = Routes::makeObject();
+    timeSignature.getDynamicObject()->setProperty("numerator", transport.timeSignature.numerator);
+    timeSignature.getDynamicObject()->setProperty("denominator",
+                                                  transport.timeSignature.denominator);
+    object->setProperty("timeSignature", timeSignature);
+
+    object->setProperty("metronome", transport.metronome);
+    object->setProperty("countInBars", transport.countInBars);
+    object->setProperty("countingIn", transport.countingIn);
+    object->setProperty("countInBarsRemaining", transport.countInBarsRemaining);
+    object->setProperty("countInBeatsRemaining", transport.countInBeatsRemaining);
+    object->setProperty("bar", transport.bar);
+    object->setProperty("beat", transport.beat);
+    object->setProperty("sixteenth", transport.sixteenth);
+    object->setProperty("tapTempoBpm", transport.tapTempoBpm);
 
     return root;
 }
