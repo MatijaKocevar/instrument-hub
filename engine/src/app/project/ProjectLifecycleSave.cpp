@@ -3,6 +3,7 @@
 #include "ProjectAutosave.h"
 #include "ProjectCapture.h"
 
+#include "Session.h"
 #include "project/Serializer.h"
 
 #include <utility>
@@ -17,12 +18,24 @@ bool ProjectLifecycle::saveAs(const juce::File& file, std::string& error) {
         return false;
     }
 
+    if (session.isRecordingActive()) {
+        error = "cannot save the project while recording is in progress; stop recording first";
+        return false;
+    }
+
     auto replacement = std::make_shared<ProjectAutosave>(file);
     auto captureBase = base;
 
     replacement->setCaptureHandler([this, captureBase](project::SetFile& set,
                                                        const std::vector<int>& touchedSlots,
                                                        juce::String& captureError) {
+        if (session.isRecordingActive()) {
+            captureError =
+                "cannot save the project while recording is in progress; stop "
+                "recording first";
+            return false;
+        }
+
         return captureProject(session, state, *captureBase, touchedSlots, set, captureError);
     });
 
@@ -49,6 +62,7 @@ bool ProjectLifecycle::saveAs(const juce::File& file, std::string& error) {
         project::Serializer::load(file, *loaded, saveError))
         base = std::move(loaded);
 
+    session.setProjectPath(file.getFullPathName().toStdString());
     recordProject(file, true);
     notifyChanged();
     error.clear();
@@ -60,6 +74,11 @@ bool ProjectLifecycle::saveCurrent(std::string& error) {
 
     if (current == nullptr) {
         error = "no project is open";
+        return false;
+    }
+
+    if (session.isRecordingActive()) {
+        error = "cannot save the project while recording is in progress; stop recording first";
         return false;
     }
 
@@ -83,6 +102,11 @@ bool ProjectLifecycle::closeProject(std::string& error) {
         return false;
     }
 
+    if (session.isRecordingActive()) {
+        error = "cannot close the project while recording is in progress; stop recording first";
+        return false;
+    }
+
     juce::String saveError;
 
     if (current->hasPendingEdits() && !current->saveNow(&saveError)) {
@@ -100,6 +124,7 @@ bool ProjectLifecycle::closeProject(std::string& error) {
     }
 
     current->shutdown();
+    session.setProjectPath({});
     notifyChanged();
     error.clear();
     return true;

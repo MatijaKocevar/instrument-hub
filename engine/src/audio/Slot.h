@@ -51,6 +51,15 @@ public:
     ClipAudioSource* getClipAudioSource() const noexcept;
 
     const juce::AudioBuffer<float>& getPreFxTapBuffer() const noexcept { return preFxTap; }
+    const juce::AudioBuffer<float>& getCaptureTapBuffer() const noexcept { return captureTap; }
+
+    void setClipPlaybackMuted(bool muted) noexcept {
+        clipPlaybackMuted.store(muted, std::memory_order_release);
+    }
+
+    bool isClipPlaybackMuted() const noexcept {
+        return clipPlaybackMuted.load(std::memory_order_acquire);
+    }
 
     FxChain& getFxChain() noexcept { return fxChain; }
     const FxChain& getFxChain() const noexcept { return fxChain; }
@@ -96,6 +105,7 @@ private:
     bool renderSource(int numSamples, juce::MidiBuffer& midi) noexcept;
     void renderInstrumentSource(juce::MidiBuffer& midi) noexcept;
     void injectClipAudio(int numSamples) noexcept;
+    void captureSourceTap(int numSamples) noexcept;
     void capturePreFxTap(int numSamples) noexcept;
     void applyFxChain(juce::MidiBuffer& midi) noexcept;
     void applyGains(int numSamples, bool applyFade) noexcept;
@@ -105,9 +115,11 @@ private:
 
     juce::AudioBuffer<float> storage;
     juce::AudioBuffer<float> view;
+    juce::AudioBuffer<float> captureTap;
     juce::AudioBuffer<float> preFxTap;
     SlotSource* source = nullptr;
     std::atomic<ClipAudioSource*> clipAudioSource{nullptr};
+    std::atomic<bool> clipPlaybackMuted{false};
     FxChain fxChain;
 
     double sampleRate = 0.0;

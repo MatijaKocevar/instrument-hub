@@ -695,16 +695,18 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Read the MIDI recording state and live preview
+         * Read the MIDI and audio recording state and live preview
          * @description Reports the arrangement recording lifecycle state: `idle`, `armed`
          *     (at least one track armed), `count-in` (recording started and S02
-         *     count-in is running; no notes are captured during count-in),
+         *     count-in is running; no notes or audio are captured during count-in),
          *     `recording`, `finalizing` (clips are being committed atomically to the
          *     arrangement), or `error` (with an explanatory `error`). Includes the
-         *     live recording length, per-track clip previews (notes and CC64 sustain
-         *     events in clip-relative ticks), capture overflow flags, the effective
-         *     latency compensation rule, and the clips/revision produced by the last
-         *     finalize. `GET /state` exposes the same object under `recording`, and
+         *     live recording length, per-track previews (MIDI notes and CC64 sustain
+         *     events in clip-relative ticks; live audio frames, level and glitch
+         *     counters for audio tracks), capture overflow flags, the effective
+         *     latency compensation rule, the clip/asset metadata produced by the last
+         *     finalize, and the spool directory/journal path with recoverable take
+         *     count. `GET /state` exposes the same object under `recording`, and
          *     `/events` broadcasts it while recording at a throttled rate.
          */
         get: operations["getRecording"];
@@ -726,28 +728,36 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Start MIDI recording on armed tracks
+         * Start MIDI and audio recording on armed tracks
          * @description Requires arrangement mode to be active and ready (`/arrangement`
-         *     `active` and `ready` true) and at least one MIDI track armed through
+         *     `active` and `ready` true) and at least one track armed through
          *     `PATCH /arrangement/tracks/{trackId}`; otherwise returns `409` with a
          *     clear error (also stored in `recording.error` with state `error`).
-         *     Arming an audio-mode track is rejected by this endpoint until audio
-         *     recording exists. If the transport is stopped it starts, entering S02
-         *     count-in when `countInBars` is greater than zero; count-in is not
-         *     recorded. If the transport is already playing, recording starts at the
-         *     current playhead. Capture claims the routed live MIDI events delivered
-         *     to each armed track after the source/channel filter and before its
-         *     instrument; note-on velocity/channel and CC64 sustain events are
-         *     queued lock-free with transport ticks at the block arrival offset
-         *     minus latency compensation (`deviceOutput + slotChain +
-         *     recordingLatencyCompensationMs`; the effective rule and samples are
-         *     reported in `recording.latency`). The preallocated per-track capture
-         *     queue is 2048 events; overflow sets `overflow`/`droppedEvents` without
-         *     crashing. With a loop region, every loop pass either replaces the take
-         *     (`overdub: false`) or overdubs notes into the same clip (`overdub:
-         *     true`, default). Existing MIDI clips keep playing. Notes still held at
-         *     loop boundaries or stop are closed at the boundary; sustains are
-         *     released; notes whose note-on was before recording are ignored.
+         *     MIDI-armed and audio-armed tracks can coexist; each track has one
+         *     record mode at a time. An audio-armed track whose slot has no source
+         *     (empty instrument) is rejected with `409`. If the transport is stopped
+         *     it starts, entering S02 count-in when `countInBars` is greater than
+         *     zero; count-in is not recorded. If the transport is already playing,
+         *     recording starts at the current playhead. MIDI capture claims the
+         *     routed live events delivered to each armed track after the
+         *     source/channel filter and before its instrument; note-on
+         *     velocity/channel and CC64 sustain events are queued lock-free with
+         *     transport ticks at the block arrival offset minus latency
+         *     compensation (`deviceOutput + slotChain +
+         *     recordingLatencyCompensationMs`). Audio capture taps each armed
+         *     track's pre-FX live source output (before clip playback injection and
+         *     before FX) into a preallocated lock-free SPSC float stereo/mono ring
+         *     (131072 frames) and streams it from dedicated writer threads to a
+         *     32-bit float WAV in the project spool directory
+         *     (`<project-stem>.spool/`) while a crash-safe journal records take
+         *     metadata. Ring overflow drops frames, increments the glitch/dropped
+         *     counter and never blocks the audio callback. Existing clips on
+         *     audio-recorded tracks are muted/not captured while recording to avoid
+         *     feedback; monitoring stays through the live source + FX. With a loop
+         *     region MIDI takes either replace (`overdub: false`) or overdub
+         *     (`overdub: true`, default); audio takes keep the latest loop pass,
+         *     revealing on the next pass start. Saving the project while recording
+         *     is blocked with a clear error.
          */
         post: operations["startRecording"];
         delete?: never;
@@ -766,20 +776,124 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Stop MIDI recording and finalize clips
-         * @description Stops recording, stops the transport, closes incomplete held notes at
-         *     the stop tick (or loop boundary), releases sustain, and atomically
-         *     adds one MIDI clip per armed track that captured content at the same
-         *     start tick (loop start when looping, otherwise the recording start
-         *     playhead) with unique ids, one updated arrangement revision and one
-         *     undo entry. Without a loop the clip length spans from the record start
-         *     tick to the stop tick (or the last captured content end if later).
-         *     Returns the finalize result including `recording.finalizedClips`,
+         * Stop MIDI and audio recording and finalize clips
+         * @description Enters `finalizing`, stops capture, stops the transport, closes
+         *     incomplete held MIDI notes at the stop tick (or loop boundary),
+         *     releases sustain, drains audio capture rings, finalizes each WAV
+         *     (padding the 32-bit float header), computes min/max waveform peak
+         *     buckets and writes `<take>.peaks.json` in the spool, then atomically
+         *     adds one clip per armed track that captured content at the same start
+         *     tick (loop start when looping for the final audio pass, otherwise the
+         *     recording start playhead) with unique ids, one updated arrangement
+         *     revision and one undo entry. Audio clips carry `recordedSampleRate`,
+         *     `recordedBpm`, `sourceOffsetSamples` 0 and `lengthSamples` after the
+         *     leading latency compensation trim (`deviceOutput + slotChain +
+         *     recordingLatencyCompensationMs`, consistent with MIDI); clip start is
+         *     anchored in ticks at the recording start (or loop start after a loop
+         *     wrap) using the recorded BPM. Finalized media assets are registered
+         *     (`GET /recording/assets`) and the spool journal is updated. Returns
+         *     `recording.finalizedClips` (MIDI and audio), `recording.finalizedAssets`,
          *     `recording.finalizedRevision`, the transport and an arrangement
          *     revision summary. Calling stop while no recording is active returns
-         *     `409`.
+         *     `409`; an audio take shorter than the latency trim or a WAV/peaks write
+         *     failure returns `400` with `recording.error` and state `error`.
          */
         post: operations["stopRecording"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recording/assets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List finalized and recovered audio media assets
+         * @description Lists the audio media assets registered by finalized audio recordings
+         *     in this engine session. Each asset references the spool WAV file
+         *     (32-bit float WAV at the project sample rate) and its waveform peaks
+         *     file. `GET /recording/assets/{assetId}` returns the peaks buckets.
+         */
+        get: operations["listRecordingAssets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recording/assets/{assetId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read one audio media asset with waveform peaks
+         * @description Returns metadata and min/max waveform peak buckets for an audio asset
+         *     produced by audio recording. Each bucket covers `peakBucketFrames`
+         *     source frames (256 by default).
+         */
+        get: operations["getRecordingAsset"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recording/spool": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the recording spool journal state
+         * @description Returns the crash-safe spool journal for the current project:
+         *     spool directory, journal path, whether the journal exists on disk, and
+         *     all recorded takes with status `recording`, `finalized`, `interrupted`
+         *     or `failed`. In-progress takes that are no longer active in this
+         *     process are reported as `interrupted`; `recoverableTakes` counts
+         *     interrupted takes with an existing WAV file. Files only created by
+         *     this project are ever written or removed from the spool.
+         */
+        get: operations["getRecordingSpool"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recording/spool/reload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reload and reconcile the recording spool journal from disk
+         * @description Re-reads `journal.json` from the project spool directory, marks any
+         *     lingering in-progress takes that are not active as `interrupted`,
+         *     inspects their WAV files to recover frame counts, persists the
+         *     reconciled journal and returns the refreshed state. Useful after a
+         *     forced interruption or external spool change.
+         */
+        post: operations["reloadRecordingSpool"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2088,6 +2202,32 @@ export interface components {
             /** Format: int64 */
             droppedEvents: number;
             preview: components["schemas"]["ArrangementMidiClip"];
+            /**
+             * Format: int64
+             * @description Audio frames written by the audio callback into this track's capture ring during the current pass.
+             */
+            audioFramesCaptured: number;
+            /**
+             * Format: int64
+             * @description Audio frames trimmed and streamed to the spool WAV so far.
+             */
+            audioFramesWritten: number;
+            /**
+             * Format: int64
+             * @description Finalized or live audio sample length after latency compensation trim.
+             */
+            audioLengthSamples: number;
+            /** @description Recent peak level of the captured pre-FX live audio signal. */
+            audioLevel: number;
+            /**
+             * Format: int64
+             * @description Frames dropped because the preallocated capture ring overflowed.
+             */
+            audioDroppedFrames: number;
+            /** @description True when audioDroppedFrames is greater than zero. */
+            audioGlitch: boolean;
+            /** @description Media asset id associated with this track's current or last finalized audio take, empty otherwise. */
+            assetId: string;
         };
         RecordingState: {
             /** @enum {string} */
@@ -2095,9 +2235,18 @@ export interface components {
             error: string;
             /** @description True while count-in, recording or finalizing is in progress. */
             active: boolean;
-            /** @description True while routed MIDI events are being captured. */
+            /** @description True while routed MIDI events and/or pre-FX audio are being captured. */
             recording: boolean;
             countingIn: boolean;
+            /** @description True while capture rings are draining and clips/assets are being committed. */
+            finalizing: boolean;
+            /** @description True when any audio capture ring overflowed during the current or last take. */
+            glitch: boolean;
+            /**
+             * Format: int64
+             * @description Total audio frames dropped by capture ring overflow for armed tracks.
+             */
+            droppedAudioFrames: number;
             /** Format: int64 */
             startTick: number;
             /** Format: int64 */
@@ -2118,13 +2267,106 @@ export interface components {
             latency: components["schemas"]["RecordingLatencyCompensation"];
             armedTrackIds: string[];
             tracks: components["schemas"]["RecordingTrackPreview"][];
-            /** @description MIDI clips produced by the last finalize, in track order. */
-            finalizedClips: components["schemas"]["ArrangementMidiClip"][];
+            /** @description MIDI and audio clips produced by the last finalize, in track order. */
+            finalizedClips: components["schemas"]["ArrangementClip"][];
+            /** @description Audio media assets produced by the last finalize (summaries without peaks). */
+            finalizedAssets: components["schemas"]["AudioAssetSummary"][];
             /**
              * Format: int64
              * @description Arrangement revision after the last finalize, or 0 when none has run.
              */
             finalizedRevision: number;
+            /** @description Project spool directory used for temporary/finalized recording WAV and peaks files. */
+            spoolDirectory: string;
+            /** @description Path to the crash-safe recording spool journal.json. */
+            spoolJournalPath: string;
+            /** @description Interrupted spool takes with an existing WAV file that can be recovered later. */
+            recoverableTakes: number;
+        };
+        WaveformPeak: {
+            min: number;
+            max: number;
+        };
+        AudioAssetSummary: {
+            id: string;
+            trackId: string;
+            clipId: string;
+            projectPath: string;
+            /** @description 32-bit float WAV file in the project spool directory. */
+            wavPath: string;
+            /** @description JSON waveform peaks file next to the WAV. */
+            peaksPath: string;
+            /** @enum {string} */
+            format: "wav-float32";
+            recordedSampleRate: number;
+            recordedBpm: number;
+            channels: number;
+            /** Format: int64 */
+            lengthSamples: number;
+            peakBucketFrames: number;
+            peakCount: number;
+            /** @enum {string} */
+            status: "finalized" | "interrupted" | "failed";
+            error: string;
+            /** Format: int64 */
+            createdAtMs: number;
+        };
+        AudioAsset: components["schemas"]["AudioAssetSummary"] & {
+            peaks: components["schemas"]["WaveformPeak"][];
+        };
+        AudioAssetList: {
+            assets: components["schemas"]["AudioAssetSummary"][];
+        };
+        SpoolTake: {
+            takeId: string;
+            /** @enum {string} */
+            status: "recording" | "finalized" | "interrupted" | "failed";
+            projectPath: string;
+            trackId: string;
+            slot: number;
+            clipId: string;
+            assetId: string;
+            wavPath: string;
+            peaksPath: string;
+            /** Format: int64 */
+            startTick: number;
+            /** Format: int64 */
+            lengthTicks: number;
+            /** Format: int64 */
+            lengthSamples: number;
+            /** Format: int64 */
+            framesCaptured: number;
+            recordedSampleRate: number;
+            recordedBpm: number;
+            channels: number;
+            peakBucketFrames: number;
+            /** Format: int64 */
+            droppedFrames: number;
+            glitch: boolean;
+            /** Format: int64 */
+            trimSamples: number;
+            name: string;
+            colour: string;
+            gainDb: number;
+            /** Format: int64 */
+            fadeInTicks: number;
+            /** Format: int64 */
+            fadeOutTicks: number;
+            muted: boolean;
+            error: string;
+            /** Format: int64 */
+            startedAtMs: number;
+            /** Format: int64 */
+            updatedAtMs: number;
+            clip?: components["schemas"]["ArrangementAudioClip"];
+        };
+        SpoolState: {
+            projectPath: string;
+            directory: string;
+            journalPath: string;
+            journalExists: boolean;
+            takes: components["schemas"]["SpoolTake"][];
+            recoverableTakes: number;
         };
         RecordingArrangementSummary: {
             /** Format: int64 */
@@ -4566,6 +4808,115 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description The server has no audio session attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listRecordingAssets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Audio asset summaries */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AudioAssetList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    getRecordingAsset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Audio asset with peaks */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AudioAsset"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description Unknown audio asset */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getRecordingSpool: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Spool journal state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpoolState"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    reloadRecordingSpool: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RecordingActionRequest"];
+            };
+        };
+        responses: {
+            /** @description Reloaded spool journal state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpoolState"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
             /** @description The server has no audio session attached */
             503: {
                 headers: {

@@ -1,6 +1,8 @@
 #pragma once
 
 #include "arrangement/ArrangementModel.h"
+#include "recording/AudioAssetTypes.h"
+#include "recording/SpoolTypes.h"
 #include "state/ArrangementState.h"
 #include "state/AudioState.h"
 #include "state/FxState.h"
@@ -97,6 +99,19 @@ public:
 
     void setRecordingStopHandler(RecordingActionHandler handler);
     bool stopRecording(std::string& error, int& status);
+
+    void setRecordingAssetSummaryProvider(RecordingAssetSummaryProvider provider);
+    std::vector<ihub::recording::AudioAssetSummary> getRecordingAssetSummaries() const;
+
+    void setRecordingAssetProvider(RecordingAssetProvider provider);
+    bool getRecordingAsset(const std::string& assetId, ihub::recording::AudioAsset& out,
+                           std::string& error) const;
+
+    void setRecordingSpoolProvider(RecordingSpoolProvider provider);
+    ihub::recording::SpoolState getRecordingSpool() const;
+
+    void setRecordingSpoolReloadHandler(RecordingSpoolReloadHandler handler);
+    bool reloadRecordingSpool(ihub::recording::SpoolState& out, std::string& error);
 
     void setSlotRuntimeProvider(SlotRuntimeProvider provider);
 
@@ -288,6 +303,10 @@ private:
     RecordingProvider recordingProvider;
     RecordingActionHandler recordingStartHandler;
     RecordingActionHandler recordingStopHandler;
+    RecordingAssetSummaryProvider recordingAssetSummaryProvider;
+    RecordingAssetProvider recordingAssetProvider;
+    RecordingSpoolProvider recordingSpoolProvider;
+    RecordingSpoolReloadHandler recordingSpoolReloadHandler;
     SlotRuntimeProvider slotRuntimeProvider;
     ProjectStateProvider projectStateProvider;
 

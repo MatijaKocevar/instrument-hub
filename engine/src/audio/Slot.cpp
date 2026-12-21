@@ -41,6 +41,9 @@ void Slot::prepare(double newSampleRate, int newMaximumBlockSize, int newNumChan
     storage.setSize(numChannels, maximumBlockSize, false, true, true);
     storage.clear();
 
+    captureTap.setSize(numChannels, maximumBlockSize, false, true, true);
+    captureTap.clear();
+
     preFxTap.setSize(numChannels, maximumBlockSize, false, true, true);
     preFxTap.clear();
 
@@ -78,7 +81,9 @@ void Slot::reset() noexcept {
     hasRenderedBlock = false;
     lastRenderedBlock = 0;
     storage.clear();
+    captureTap.clear();
     preFxTap.clear();
+    clipPlaybackMuted.store(false, std::memory_order_relaxed);
     fxChain.reset();
 }
 
@@ -185,6 +190,7 @@ bool Slot::renderSource(int numSamples, juce::MidiBuffer& midi) noexcept {
     view.setDataToReferTo(storage.getArrayOfWritePointers(), numChannels, numSamples);
     view.clear();
     renderInstrumentSource(midi);
+    captureSourceTap(numSamples);
     injectClipAudio(numSamples);
     capturePreFxTap(numSamples);
     applyFxChain(midi);
@@ -195,8 +201,19 @@ bool Slot::renderSource(int numSamples, juce::MidiBuffer& midi) noexcept {
 void Slot::renderInstrumentSource(juce::MidiBuffer& midi) noexcept { source->process(view, midi); }
 
 void Slot::injectClipAudio(int numSamples) noexcept {
+    if (clipPlaybackMuted.load(std::memory_order_acquire)) return;
+
     if (auto* clipSource = clipAudioSource.load(std::memory_order_acquire); clipSource != nullptr)
         clipSource->mixInto(view, numSamples);
+}
+
+void Slot::captureSourceTap(int numSamples) noexcept {
+    const int channels =
+        juce::jmin(numChannels, captureTap.getNumChannels(), view.getNumChannels());
+    const int samples = juce::jmin(numSamples, captureTap.getNumSamples(), view.getNumSamples());
+
+    for (int channel = 0; channel < channels; ++channel)
+        captureTap.copyFrom(channel, 0, view, channel, 0, samples);
 }
 
 void Slot::capturePreFxTap(int numSamples) noexcept {

@@ -20,6 +20,9 @@ void Session::renderArrangementBlock(int numSamples, std::uint64_t blockId) noex
 
     const int slotCount =
         juce::jmin(engine->getNumSlots(), static_cast<int>(arrangementMidiBuffers.size()));
+    const auto audioCaptureMask = recordingAudioCaptureActive.load(std::memory_order_acquire)
+                                      ? recordingAudioCaptureMask.load(std::memory_order_acquire)
+                                      : std::uint64_t{0};
 
     for (int slot = 0; slot < slotCount; ++slot) {
         const auto bit = std::uint64_t{1} << static_cast<unsigned>(slot);
@@ -31,14 +34,19 @@ void Session::renderArrangementBlock(int numSamples, std::uint64_t blockId) noex
 
         auto& slotObject = engine->getSlot(slot);
         const bool trackAudible = slotObject.getGain() > 0.0f;
-        arrangementScheduler.fillTrackMidi(slot, numSamples, trackMidi, trackAudible);
+        const bool clipAudible = trackAudible && (audioCaptureMask & bit) == 0;
+        arrangementScheduler.fillTrackMidi(slot, numSamples, trackMidi, clipAudible);
 
         if (slot < static_cast<int>(liveMidiBuffers.size()))
             for (const auto metadata : liveMidiBuffers[static_cast<std::size_t>(slot)])
                 trackMidi.addEvent(metadata.data, metadata.numBytes, metadata.samplePosition);
 
-        if (slotObject.processUnfadedInBlock(numSamples, trackMidi, blockId))
+        if (slotObject.processUnfadedInBlock(numSamples, trackMidi, blockId)) {
+            if ((audioCaptureMask & bit) != 0)
+                captureAudioForRecording(slot, slotObject, numSamples);
+
             arrangementMix->addSlotOutput(slot, slotObject.getOutputBuffer(), numSamples);
+        }
     }
 }
 
@@ -85,6 +93,7 @@ void Session::renderInternal(int numSamples, juce::MidiBuffer& midiBuffer) noexc
     meters.update(*engine, *switcher, *arrangementMix, renderBuffer, samples);
 
     fxChain.noteBlockRendered();
+    renderBlockEpoch.fetch_add(1, std::memory_order_relaxed);
 }
 
 void Session::render(juce::AudioBuffer<float>& output, juce::MidiBuffer& midiBuffer,

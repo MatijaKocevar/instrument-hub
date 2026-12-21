@@ -58,6 +58,9 @@ juce::var midiStateToVar(const MidiStateSnapshot& midi);
 juce::var recordingToVar(const RecordingState& recording);
 juce::var recordingActionToVar(const RecordingState& recording, const TransportState& transport,
                                const ihub::arrangement::ArrangementSnapshot& arrangement);
+juce::var audioAssetSummaryToVar(const ihub::recording::AudioAssetSummary& asset);
+juce::var audioAssetToVar(const ihub::recording::AudioAsset& asset);
+juce::var spoolStateToVar(const ihub::recording::SpoolState& spool);
 
 struct RouteContext {
     StateStore& state;

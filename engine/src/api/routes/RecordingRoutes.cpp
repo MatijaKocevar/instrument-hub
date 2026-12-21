@@ -71,6 +71,58 @@ void registerRecordingRoutes(httplib::Server& server, const RouteContext& contex
 
                     respondRecordingAction(context, response);
                 });
+
+    server.Get("/recording/assets",
+               [context](const httplib::Request&, httplib::Response& response) {
+                   auto root = makeObject();
+                   juce::Array<juce::var> assets;
+
+                   for (const auto& asset : context.state.getRecordingAssetSummaries())
+                       assets.add(audioAssetSummaryToVar(asset));
+
+                   root.getDynamicObject()->setProperty("assets", juce::var(assets));
+                   decorate(context, response);
+                   setJson(response, 200, root);
+               });
+
+    server.Get(R"(/recording/assets/([^/]+))",
+               [context](const httplib::Request& request, httplib::Response& response) {
+                   ihub::recording::AudioAsset asset;
+                   std::string error;
+
+                   if (!context.state.getRecordingAsset(request.matches[1].str(), asset, error)) {
+                       setError(response, 404, error);
+                       return;
+                   }
+
+                   decorate(context, response);
+                   setJson(response, 200, audioAssetToVar(asset));
+               });
+
+    server.Get("/recording/spool", [context](const httplib::Request&, httplib::Response& response) {
+        decorate(context, response);
+        setJson(response, 200, spoolStateToVar(context.state.getRecordingSpool()));
+    });
+
+    server.Post("/recording/spool/reload",
+                [context](const httplib::Request& request, httplib::Response& response) {
+                    std::string error;
+
+                    if (!readEmptyActionBody(request, error)) {
+                        setError(response, 400, error);
+                        return;
+                    }
+
+                    ihub::recording::SpoolState spool;
+
+                    if (!context.state.reloadRecordingSpool(spool, error)) {
+                        setError(response, 400, error);
+                        return;
+                    }
+
+                    decorate(context, response);
+                    setJson(response, 200, spoolStateToVar(spool));
+                });
 }
 
 }  // namespace Api::Routes
