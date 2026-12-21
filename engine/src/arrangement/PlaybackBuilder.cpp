@@ -57,8 +57,7 @@ void hashMidiClip(std::uint64_t& hash, const MidiClip& clip) noexcept {
 }  // namespace detail
 
 std::unique_ptr<PlaybackSnapshot> buildPlaybackSnapshot(
-    const ArrangementData& data, const std::vector<PlaybackTrackBinding>& bindings,
-    int slotCount) {
+    const ArrangementData& data, const std::vector<PlaybackTrackBinding>& bindings, int slotCount) {
     auto snapshot = std::make_unique<PlaybackSnapshot>();
     snapshot->tracks.resize(static_cast<std::size_t>(std::max(0, slotCount)));
 
@@ -74,9 +73,8 @@ std::unique_ptr<PlaybackSnapshot> buildPlaybackSnapshot(
         if (binding.slot < 0 || binding.slot >= slotCount) continue;
 
         const bool duplicate =
-            std::any_of(hashes.begin(), hashes.end(), [&binding](const SlotHash& entry) {
-                return entry.slot == binding.slot;
-            });
+            std::any_of(hashes.begin(), hashes.end(),
+                        [&binding](const SlotHash& entry) { return entry.slot == binding.slot; });
 
         if (!duplicate) hashes.push_back({binding.slot, detail::fnvOffset});
     }
@@ -87,17 +85,15 @@ std::unique_ptr<PlaybackSnapshot> buildPlaybackSnapshot(
         const auto* midi = std::get_if<MidiClip>(&clip);
         if (midi == nullptr) continue;
 
-        const auto binding =
-            std::find_if(bindings.begin(), bindings.end(), [midi](const PlaybackTrackBinding& item) {
-                return item.id == midi->trackId;
-            });
+        const auto binding = std::find_if(
+            bindings.begin(), bindings.end(),
+            [midi](const PlaybackTrackBinding& item) { return item.id == midi->trackId; });
 
         if (binding == bindings.end() || binding->slot < 0 || binding->slot >= slotCount) continue;
 
         auto hashEntry =
-            std::find_if(hashes.begin(), hashes.end(), [&binding](const SlotHash& entry) {
-                return entry.slot == binding->slot;
-            });
+            std::find_if(hashes.begin(), hashes.end(),
+                         [&binding](const SlotHash& entry) { return entry.slot == binding->slot; });
 
         if (hashEntry == hashes.end()) continue;
 

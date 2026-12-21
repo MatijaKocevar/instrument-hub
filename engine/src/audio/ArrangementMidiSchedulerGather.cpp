@@ -5,7 +5,8 @@
 
 namespace AudioEngine {
 
-int ArrangementMidiScheduler::tickToOffset(double tick, const BlockSegment& segment) const noexcept {
+int ArrangementMidiScheduler::tickToOffset(double tick,
+                                           const BlockSegment& segment) const noexcept {
     const double delta = tick - segment.startTick;
 
     if (!(delta > 0.0) || !(ticksPerSample > 0.0)) return segment.startSample;
@@ -66,11 +67,10 @@ void ArrangementMidiScheduler::gatherChase(const ihub::arrangement::PlaybackTrac
         bool found = false;
         int value = 0;
 
-        auto it = std::lower_bound(
-            clip.events.begin(), clip.events.end(), limit,
-            [](const ihub::arrangement::PlaybackEvent& event, double tick) {
-                return static_cast<double>(event.tick) < tick;
-            });
+        auto it = std::lower_bound(clip.events.begin(), clip.events.end(), limit,
+                                   [](const ihub::arrangement::PlaybackEvent& event, double tick) {
+                                       return static_cast<double>(event.tick) < tick;
+                                   });
 
         while (it != clip.events.begin()) {
             --it;
@@ -137,11 +137,9 @@ void ArrangementMidiScheduler::gatherSegmentEvents(const ihub::arrangement::Play
         if (lastCycle - firstCycle > 1023) lastCycle = firstCycle + 1023;
 
         for (long long cycle = firstCycle; cycle <= lastCycle; ++cycle) {
-            const std::int64_t cycleStart =
-                clip.startTick + cycle * clip.patternLengthTicks;
-            const std::int64_t cycleLength = std::min(
-                clip.patternLengthTicks,
-                clip.startTick + clip.lengthTicks - cycleStart);
+            const std::int64_t cycleStart = clip.startTick + cycle * clip.patternLengthTicks;
+            const std::int64_t cycleLength =
+                std::min(clip.patternLengthTicks, clip.startTick + clip.lengthTicks - cycleStart);
 
             if (cycleLength <= 0) continue;
 

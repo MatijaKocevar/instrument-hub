@@ -1625,6 +1625,11 @@ export interface components {
             processing: boolean;
             /** @description True when the MIDI scheduler currently holds or triggered clip notes on this track. */
             sounding: boolean;
+            /**
+             * Format: int64
+             * @description Cumulative number of clip-playback note-on events scheduled for this track since the audio graph was prepared.
+             */
+            debugNoteOns: number;
             /** @description Current linear slot gain. */
             gain: number;
             /** @description Warming or plugin failure for this track, empty when healthy. */

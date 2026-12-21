@@ -3367,7 +3367,7 @@ components:
       type: object
       required:
         [index, id, name, slot, armed, recordMode, overdub, active, ready,
-         warming, processing, sounding, gain, error, activeClipIds]
+         warming, processing, sounding, debugNoteOns, gain, error, activeClipIds]
       additionalProperties: false
       properties:
         index:
@@ -3409,6 +3409,11 @@ components:
         sounding:
           type: boolean
           description: True when the MIDI scheduler currently holds or triggered clip notes on this track.
+        debugNoteOns:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Cumulative number of clip-playback note-on events scheduled for this track since the audio graph was prepared.
         gain:
           type: number
           minimum: 0

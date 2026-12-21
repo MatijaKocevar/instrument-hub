@@ -30,8 +30,7 @@ juce::var arrangementTrackToVar(const ArrangementTrackState& track) {
 
     juce::Array<juce::var> activeClips;
 
-    for (const auto& clipId : track.activeClipIds)
-        activeClips.add(juce::String(clipId));
+    for (const auto& clipId : track.activeClipIds) activeClips.add(juce::String(clipId));
 
     trackObject->setProperty("activeClipIds", juce::var(activeClips));
     return trackVar;

@@ -321,17 +321,19 @@ ArrangementStatus Session::getArrangementStatus() const {
         if (engine != nullptr && entry.slot >= 0 && entry.slot < engine->getNumSlots())
             track.gain = engine->getSlot(entry.slot).getGain();
 
-        track.sounding = status.active && transportPlaying &&
-                         arrangementScheduler.isTrackSounding(entry.slot);
+        track.sounding =
+            status.active && transportPlaying && arrangementScheduler.isTrackSounding(entry.slot);
         track.debugNoteOns = arrangementScheduler.getDebugNoteOnCount(entry.slot);
 
         if (status.active && transportPlaying) {
             for (const auto& clip : domain.data.clips) {
                 const auto* midiClip = std::get_if<arrangement::MidiClip>(&clip);
 
-                if (midiClip == nullptr || midiClip->muted || midiClip->trackId != entry.id) continue;
+                if (midiClip == nullptr || midiClip->muted || midiClip->trackId != entry.id)
+                    continue;
                 if (transport.positionTicks < midiClip->startTick) continue;
-                if (transport.positionTicks >= midiClip->startTick + midiClip->lengthTicks) continue;
+                if (transport.positionTicks >= midiClip->startTick + midiClip->lengthTicks)
+                    continue;
 
                 track.activeClipIds.push_back(midiClip->id);
             }

@@ -27,12 +27,11 @@ void ArrangementMidiScheduler::prepare(int numSlots, double newSampleRate) {
     if (nextSlots != slotCount || tracks == nullptr) {
         slotCount = nextSlots;
         tracks = std::make_unique<TrackState[]>(static_cast<std::size_t>(std::max(1, slotCount)));
-        sounding = std::make_unique<std::atomic<bool>[]>(
-            static_cast<std::size_t>(std::max(1, slotCount)));
+        sounding =
+            std::make_unique<std::atomic<bool>[]>(static_cast<std::size_t>(std::max(1, slotCount)));
     }
 
-    if (scratch == nullptr)
-        scratch = std::make_unique<ScratchEvent[]>(maximumScratchEvents);
+    if (scratch == nullptr) scratch = std::make_unique<ScratchEvent[]>(maximumScratchEvents);
 
     for (auto& count : debugNoteOns) count.store(0, std::memory_order_relaxed);
     reset();
@@ -87,8 +86,8 @@ void ArrangementMidiScheduler::beginBlock(const Transport::BlockTimeline& timeli
             segment.endSample = source.endSample;
             segment.startTick = source.startTick;
             segment.endTick =
-                source.startTick +
-                static_cast<double>(source.endSample - source.startSample) * timeline.ticksPerSample;
+                source.startTick + static_cast<double>(source.endSample - source.startSample) *
+                                       timeline.ticksPerSample;
             segment.chase = arrangementActive && (index > 0 || !continuity);
         }
 
@@ -105,8 +104,8 @@ void ArrangementMidiScheduler::beginBlock(const Transport::BlockTimeline& timeli
 
     if (tracks != nullptr) {
         for (int slot = 0; slot < slotCount; ++slot) {
-            const bool ready =
-                slot < maximumSlots && (readyMask & (std::uint64_t{1} << static_cast<unsigned>(slot))) != 0;
+            const bool ready = slot < maximumSlots &&
+                               (readyMask & (std::uint64_t{1} << static_cast<unsigned>(slot))) != 0;
 
             if (!ready) {
                 auto& state = tracks[static_cast<std::size_t>(slot)];
@@ -120,7 +119,8 @@ void ArrangementMidiScheduler::beginBlock(const Transport::BlockTimeline& timeli
     }
 }
 
-void ArrangementMidiScheduler::fillTrackMidi(int slot, int numSamples, juce::MidiBuffer& destination,
+void ArrangementMidiScheduler::fillTrackMidi(int slot, int numSamples,
+                                             juce::MidiBuffer& destination,
                                              bool trackAudible) noexcept {
     if (tracks == nullptr || scratch == nullptr || slot < 0 || slot >= slotCount) return;
 
@@ -200,8 +200,7 @@ void ArrangementMidiScheduler::fillTrackMidi(int slot, int numSamples, juce::Mid
                   [](const ScratchEvent& left, const ScratchEvent& right) {
                       if (left.sampleOffset != right.sampleOffset)
                           return left.sampleOffset < right.sampleOffset;
-                      if (left.priority != right.priority)
-                          return left.priority < right.priority;
+                      if (left.priority != right.priority) return left.priority < right.priority;
                       return left.sequence < right.sequence;
                   });
 
@@ -210,7 +209,7 @@ void ArrangementMidiScheduler::fillTrackMidi(int slot, int numSamples, juce::Mid
 
     if (sounding != nullptr)
         sounding[static_cast<std::size_t>(slot)].store(emittedNoteOns > 0 || state.heldCount > 0,
-                             std::memory_order_relaxed);
+                                                       std::memory_order_relaxed);
 
     if (slot < maximumSlots && emittedNoteOns > 0)
         debugNoteOns[static_cast<std::size_t>(slot)].fetch_add(
@@ -235,8 +234,9 @@ void ArrangementMidiScheduler::releaseAllNotes(TrackState& state, juce::MidiBuff
 
         if ((state.sustainMask & bit) == 0) continue;
 
-        const std::uint8_t bytes[3]{channelByte(controllerStatus, static_cast<std::uint8_t>(channel + 1)),
-                                     static_cast<std::uint8_t>(sustainController), 0};
+        const std::uint8_t bytes[3]{
+            channelByte(controllerStatus, static_cast<std::uint8_t>(channel + 1)),
+            static_cast<std::uint8_t>(sustainController), 0};
         emitMidi(destination, bytes, 3, offset, numSamples);
     }
 
@@ -261,8 +261,9 @@ void ArrangementMidiScheduler::releaseClipNotes(TrackState& state,
 
         if ((clip.sustainChannels & bit) == 0 || (state.sustainMask & bit) == 0) continue;
 
-        const std::uint8_t bytes[3]{channelByte(controllerStatus, static_cast<std::uint8_t>(channel + 1)),
-                                     static_cast<std::uint8_t>(sustainController), 0};
+        const std::uint8_t bytes[3]{
+            channelByte(controllerStatus, static_cast<std::uint8_t>(channel + 1)),
+            static_cast<std::uint8_t>(sustainController), 0};
         emitMidi(destination, bytes, 3, offset, numSamples);
         state.sustainMask &= static_cast<std::uint16_t>(~bit);
     }
@@ -274,15 +275,6 @@ void ArrangementMidiScheduler::releaseClipNotes(TrackState& state,
         const std::uint8_t bytes[3]{channelByte(noteOffStatus, held.channel), held.pitch, 0};
         emitMidi(destination, bytes, 3, offset, numSamples);
         state.held[index] = state.held[--state.heldCount];
-    }
-}
-
-void ArrangementMidiScheduler::removeHeldByTag(TrackState& state, std::uint32_t tag) noexcept {
-    for (int index = 0; index < state.heldCount; ++index) {
-        if (state.held[index].tag != tag) continue;
-
-        state.held[index] = state.held[--state.heldCount];
-        return;
     }
 }
 
@@ -341,16 +333,53 @@ void ArrangementMidiScheduler::applySegment(const ihub::arrangement::PlaybackTra
             }
 
             case noteOffEvent: {
-                const std::uint8_t bytes[3]{channelByte(noteOffStatus, event.channel),
-                                             event.pitch, 0};
+                int heldIndex = -1;
+
+                for (int held = 0; held < state.heldCount; ++held) {
+                    if (state.held[held].tag == event.tag) {
+                        heldIndex = held;
+                        break;
+                    }
+                }
+
+                if (heldIndex < 0) break;
+
+                const auto held = state.held[heldIndex];
+                state.held[heldIndex] = state.held[--state.heldCount];
+
+                bool samePitchHeld = false;
+
+                for (int index = 0; index < state.heldCount; ++index) {
+                    if (state.held[index].channel == held.channel &&
+                        state.held[index].pitch == held.pitch) {
+                        samePitchHeld = true;
+                        break;
+                    }
+                }
+
+                if (samePitchHeld) break;
+
+                const std::uint8_t bytes[3]{channelByte(noteOffStatus, held.channel), held.pitch,
+                                            0};
                 emitMidi(destination, bytes, 3, event.sampleOffset, numSamples);
-                removeHeldByTag(state, event.tag);
                 break;
             }
 
             case noteOnEvent: {
+                for (int held = 0; held < state.heldCount; ++held) {
+                    if (state.held[held].channel != event.channel ||
+                        state.held[held].pitch != event.pitch)
+                        continue;
+
+                    const std::uint8_t off[3]{channelByte(noteOffStatus, event.channel),
+                                              event.pitch, 0};
+                    emitMidi(destination, off, 3, event.sampleOffset, numSamples);
+                    state.held[held] = state.held[--state.heldCount];
+                    break;
+                }
+
                 const std::uint8_t bytes[3]{channelByte(noteOnStatus, event.channel), event.pitch,
-                                             event.value};
+                                            event.value};
                 emitMidi(destination, bytes, 3, event.sampleOffset, numSamples);
 
                 if (state.heldCount < maximumHeldNotes) {

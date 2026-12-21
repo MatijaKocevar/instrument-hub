@@ -99,7 +99,6 @@ private:
     void releaseClipNotes(TrackState& state, const ihub::arrangement::PlaybackClip& clip,
                           std::uint16_t clipIndex, juce::MidiBuffer& destination, int offset,
                           int numSamples) noexcept;
-    void removeHeldByTag(TrackState& state, std::uint32_t tag) noexcept;
     int tickToOffset(double tick, const BlockSegment& segment) const noexcept;
     void pushScratch(const ScratchEvent& event) noexcept;
     void emitMidi(juce::MidiBuffer& destination, const std::uint8_t* bytes, int numBytes,

@@ -47,7 +47,8 @@ Transport::BlockOutputs Transport::process(int numSamples) noexcept {
 
         playing.store(false, std::memory_order_relaxed);
 
-        if (countingIn.load(std::memory_order_relaxed)) countingIn.store(false, std::memory_order_relaxed);
+        if (countingIn.load(std::memory_order_relaxed))
+            countingIn.store(false, std::memory_order_relaxed);
 
         if (countInBeatsRemaining.load(std::memory_order_relaxed) != 0 ||
             countInBarsRemaining.load(std::memory_order_relaxed) != 0)
@@ -266,12 +267,11 @@ Transport::BlockOutputs Transport::process(int numSamples) noexcept {
                 continue;
             }
 
-            const double samplesToWrap =
-                loopActive ? std::max(0.0, (loopEndPpq - p) / ppqPerSample)
-                           : std::numeric_limits<double>::infinity();
-            const double samplesToBeat =
-                metronomeOn ? std::max(0.0, (nextBeatPpq - p) / ppqPerSample)
-                            : std::numeric_limits<double>::infinity();
+            const double samplesToWrap = loopActive ? std::max(0.0, (loopEndPpq - p) / ppqPerSample)
+                                                    : std::numeric_limits<double>::infinity();
+            const double samplesToBeat = metronomeOn
+                                             ? std::max(0.0, (nextBeatPpq - p) / ppqPerSample)
+                                             : std::numeric_limits<double>::infinity();
             const bool wrapNext = loopActive && samplesToWrap <= samplesToBeat + sampleEpsilon;
             const double eventSamples = wrapNext ? samplesToWrap : samplesToBeat;
 
@@ -290,8 +290,7 @@ Transport::BlockOutputs Transport::process(int numSamples) noexcept {
 
                     if (wrapOff < numSamples) startSegment(wrapOff, p);
 
-                    if (outputs.loopWrapSampleOffset < 0)
-                        outputs.loopWrapSampleOffset = wrapOff;
+                    if (outputs.loopWrapSampleOffset < 0) outputs.loopWrapSampleOffset = wrapOff;
 
                     beatIndex = beatIndexAtOrAfter(p);
                     nextBeatPpq = static_cast<double>(beatIndex) * beatLengthPpq;
@@ -299,8 +298,8 @@ Transport::BlockOutputs Transport::process(int numSamples) noexcept {
                     p = nextBeatPpq;
 
                     if (outputs.clickCount < BlockOutputs::maximumClicks) {
-                        outputs.clicks[outputs.clickCount++] = {
-                            clickOffset(consumed, numSamples), (beatIndex % accentPeriod) == 0};
+                        outputs.clicks[outputs.clickCount++] = {clickOffset(consumed, numSamples),
+                                                                (beatIndex % accentPeriod) == 0};
                     }
 
                     ++beatIndex;

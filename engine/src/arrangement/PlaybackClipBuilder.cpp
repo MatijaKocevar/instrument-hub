@@ -39,8 +39,8 @@ void appendPlaybackClip(PlaybackTrack& track, const MidiClip& clip, std::uint32_
         const auto velocity = midiByte(note.velocity, 1, 127);
         const auto tag = nextTag++;
 
-        prepared.notes.push_back(PlaybackNoteSpan{
-            note.startTick, endTick, tag, channel, pitch, velocity});
+        prepared.notes.push_back(
+            PlaybackNoteSpan{note.startTick, endTick, tag, channel, pitch, velocity});
 
         PlaybackEvent on;
         on.tick = note.startTick;
