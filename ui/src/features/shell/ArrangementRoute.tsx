@@ -54,6 +54,9 @@ export function ArrangementRoute({
         void store.loadArrangementPeaks(assetId);
       }}
       onUpdateTransport={(patch) => store.updateTransport(patch)}
+      onPatchTrack={(trackId, patch) =>
+        store.patchArrangementTrack(trackId, patch)
+      }
       onSetSnapTicks={(snapTicks) => store.setArrangementSnapTicks(snapTicks)}
       onUndo={() => store.undoArrangement()}
       onRedo={() => store.redoArrangement()}

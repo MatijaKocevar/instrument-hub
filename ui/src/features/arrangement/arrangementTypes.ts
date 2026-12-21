@@ -1,3 +1,4 @@
+import type { ArrangementTrackPatch } from "../../api/arrangement";
 import type {
   ControlArrangementClip,
   ControlArrangementSnapshot,
@@ -8,6 +9,8 @@ import type {
   ControlWaveformPeak,
 } from "../../api/client";
 
+export type TrackRecordMode = "midi" | "audio";
+
 export interface ArrangementLaneTrack {
   readonly index: number;
   readonly id: string;
@@ -16,6 +19,9 @@ export interface ArrangementLaneTrack {
   readonly colour: string;
   readonly instrumentName: string;
   readonly empty: boolean;
+  readonly armed: boolean;
+  readonly recordMode: TrackRecordMode;
+  readonly overdub: boolean;
   readonly midiInput: NonNullable<ControlTrack["midiInput"]>;
   readonly midiActivity: NonNullable<ControlTrack["midiActivity"]>;
   readonly engineReady: boolean;
@@ -43,6 +49,10 @@ export interface ArrangementPageProps {
   readonly onLoadPeaks: (assetId: string) => void;
   readonly onUpdateTransport: (
     patch: ControlTransportPatch,
+  ) => Promise<boolean>;
+  readonly onPatchTrack: (
+    trackId: string,
+    patch: ArrangementTrackPatch,
   ) => Promise<boolean>;
   readonly onSetSnapTicks: (snapTicks: number) => Promise<boolean>;
   readonly onUndo: () => Promise<boolean>;

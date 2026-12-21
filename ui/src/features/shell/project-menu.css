@@ -79,6 +79,17 @@
   display: none;
 }
 
+.project-menu__recording-hint {
+  margin: 0 0 4px;
+  padding: 5px 6px;
+  border: 1px solid rgb(217 97 97 / 45%);
+  border-radius: var(--ih-radius-sm);
+  background: var(--ih-danger-soft);
+  color: #efb0b0;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
 .project-menu__item {
   display: flex;
   align-items: center;

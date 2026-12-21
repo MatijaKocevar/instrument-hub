@@ -11,6 +11,7 @@ import type {
   ControlTrackMidiInput,
   ControlTransportPatch,
 } from "../api/client";
+import type { ArrangementTrackPatch } from "../api/arrangement";
 import type { ActionContext } from "./actionContext";
 import { ArrangementActions } from "./arrangement";
 import { AudioActions } from "./audio";
@@ -231,13 +232,24 @@ export class AppStore {
   setArrangementSnapTicks = (snapTicks: number): Promise<boolean> =>
     this.arrangement.setSnapTicks(snapTicks);
 
+  patchArrangementTrack = (
+    trackId: string,
+    patch: ArrangementTrackPatch,
+  ): Promise<boolean> => this.arrangement.patchTrack(trackId, patch);
+
   undoArrangement = (): Promise<boolean> => this.arrangement.undo();
 
   redoArrangement = (): Promise<boolean> => this.arrangement.redo();
 
   startRecording = (): Promise<boolean> => this.recording.start();
 
-  stopRecording = (): Promise<boolean> => this.recording.stop();
+  stopRecording = async (): Promise<boolean> => {
+    const stopped = await this.recording.stop();
+
+    if (stopped) await this.arrangement.loadArrangement();
+
+    return stopped;
+  };
 
   assignTrackHotFx = (
     index: number,

@@ -17,6 +17,11 @@ export function ProjectMenu({
   const name = project?.name ?? "";
   const dirty = project?.dirty === true;
   const busy = app.projectBusy;
+  const recordingActive =
+    state?.recording?.active === true ||
+    state?.recording?.finalizing === true ||
+    state?.transport.recording === true;
+  const recordingHint = "Stop recording before saving or closing the project";
   const [open, setOpen] = useState(false);
   const [panel, setPanel] = useState<ProjectPanel>("none");
   const root = useRef<HTMLDivElement>(null);
@@ -94,12 +99,22 @@ export function ProjectMenu({
         role="menu"
         hidden={!open}
       >
+        {recordingActive ? (
+          <p
+            className="project-menu__recording-hint"
+            data-testid="project-recording-hint"
+            role="status"
+          >
+            {recordingHint}.
+          </p>
+        ) : null}
         <button
           type="button"
           className="project-menu__item"
           data-testid="project-new"
           role="menuitem"
-          disabled={busy}
+          disabled={busy || recordingActive}
+          title={recordingActive ? recordingHint : undefined}
           onClick={() => {
             void store.newProject();
             closeMenu();
@@ -112,7 +127,8 @@ export function ProjectMenu({
           className="project-menu__item"
           data-testid="project-open"
           role="menuitem"
-          disabled={busy}
+          disabled={busy || recordingActive}
+          title={recordingActive ? recordingHint : undefined}
           onClick={() => {
             void store.openProjectDialog();
             closeMenu();
@@ -125,7 +141,14 @@ export function ProjectMenu({
           className="project-menu__item"
           data-testid="project-save"
           role="menuitem"
-          disabled={busy || path.length === 0}
+          disabled={busy || recordingActive || path.length === 0}
+          title={
+            recordingActive
+              ? recordingHint
+              : path.length === 0
+                ? "Save the project first"
+                : "Save project"
+          }
           onClick={() => {
             void store.saveProject();
             closeMenu();
@@ -156,7 +179,14 @@ export function ProjectMenu({
           className="project-menu__item"
           data-testid="project-save-as"
           role="menuitem"
-          disabled={busy || path.length === 0}
+          disabled={busy || recordingActive || path.length === 0}
+          title={
+            recordingActive
+              ? recordingHint
+              : path.length === 0
+                ? "Save the project first"
+                : "Save project as…"
+          }
           onClick={() => {
             void store.saveProjectAsDialog();
             closeMenu();
@@ -169,7 +199,14 @@ export function ProjectMenu({
           className="project-menu__item"
           data-testid="project-close"
           role="menuitem"
-          disabled={busy || path.length === 0}
+          disabled={busy || recordingActive || path.length === 0}
+          title={
+            recordingActive
+              ? recordingHint
+              : path.length === 0
+                ? "Open a project first"
+                : "Close project"
+          }
           onClick={() => {
             void store.closeProject();
             closeMenu();
@@ -195,7 +232,8 @@ export function ProjectMenu({
                     className="project-menu__recent"
                     data-testid="project-recent"
                     data-path={entry.path}
-                    disabled={busy}
+                    disabled={busy || recordingActive}
+                    title={recordingActive ? recordingHint : undefined}
                     onClick={() => {
                       void store.openProject(entry.path);
                       closeMenu();

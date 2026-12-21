@@ -15,6 +15,7 @@ interface LoopRegionProps {
   readonly pixelsPerQuarter: number;
   readonly snapEnabled: boolean;
   readonly snapTicks: number;
+  readonly locked?: boolean;
   readonly onCommit: (range: LoopRange) => void;
 }
 
@@ -32,6 +33,7 @@ export function LoopRegion({
   pixelsPerQuarter,
   snapEnabled,
   snapTicks,
+  locked = false,
   onCommit,
 }: LoopRegionProps): ReactElement {
   const [preview, setPreview] = useState<LoopRange | null>(null);
@@ -45,7 +47,7 @@ export function LoopRegion({
   );
 
   const begin = (mode: DragMode, event: PointerEvent<HTMLElement>): void => {
-    if (event.button !== 0) return;
+    if (locked || event.button !== 0) return;
 
     event.preventDefault();
     event.stopPropagation();
@@ -120,7 +122,7 @@ export function LoopRegion({
 
   return (
     <div
-      className={`arrangement-loop${loop.enabled ? "" : " arrangement-loop--disabled"}${preview !== null ? " arrangement-loop--dragging" : ""}`}
+      className={`arrangement-loop${loop.enabled ? "" : " arrangement-loop--disabled"}${preview !== null ? " arrangement-loop--dragging" : ""}${locked ? " arrangement-loop--locked" : ""}`}
       data-testid="arrangement-loop-region"
       data-enabled={loop.enabled ? "true" : "false"}
       data-start-tick={range.startTick}
@@ -132,7 +134,11 @@ export function LoopRegion({
       <div
         className="arrangement-loop__bracket"
         data-testid="arrangement-loop-bracket"
-        title="Drag to move the loop region"
+        title={
+          locked
+            ? "Stop recording to edit the loop region"
+            : "Drag to move the loop region"
+        }
         onPointerDown={(event) => {
           begin("move", event);
         }}
@@ -143,7 +149,7 @@ export function LoopRegion({
         className="arrangement-loop__handle arrangement-loop__handle--start"
         data-testid="arrangement-loop-start-handle"
         aria-label="Drag loop start"
-        title="Drag loop start"
+        title={locked ? "Stop recording to edit the loop" : "Drag loop start"}
         onPointerDown={(event) => {
           begin("start", event);
         }}
@@ -156,7 +162,7 @@ export function LoopRegion({
         className="arrangement-loop__handle arrangement-loop__handle--end"
         data-testid="arrangement-loop-end-handle"
         aria-label="Drag loop end"
-        title="Drag loop end"
+        title={locked ? "Stop recording to edit the loop" : "Drag loop end"}
         onPointerDown={(event) => {
           begin("end", event);
         }}

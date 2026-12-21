@@ -25,6 +25,7 @@ export type {
   ControlArrangementSnapshot,
   ControlArrangementState,
   ControlArrangementTrack,
+  ControlArrangementTrackPatch,
   ControlAudioAsset,
   ControlAudioChannel,
   ControlAudioDevice,

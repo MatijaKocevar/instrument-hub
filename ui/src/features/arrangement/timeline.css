@@ -201,6 +201,17 @@
   background-color: #191919;
 }
 
+.arrangement-lane--armed {
+  box-shadow: inset 0 2px 0 rgb(217 97 97 / 24%);
+}
+
+.arrangement-lane--recording {
+  background-color: #221a1a;
+  box-shadow:
+    inset 0 2px 0 rgb(217 97 97 / 55%),
+    inset 0 -2px 0 rgb(217 97 97 / 35%);
+}
+
 .arrangement-lane__empty {
   position: absolute;
   top: 50%;
@@ -257,6 +268,30 @@
 .arrangement-clip--muted {
   border-style: dashed;
   opacity: 0.55;
+}
+
+.arrangement-clip--live {
+  z-index: 4;
+  border-style: solid;
+  border-color: #e05d5d;
+  box-shadow:
+    0 0 0 1px rgb(224 93 93 / 25%),
+    0 0 12px rgb(224 93 93 / 26%);
+  pointer-events: none;
+}
+
+.arrangement-clip__rec-dot {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 999px;
+  background: #ff7b7b;
+  box-shadow: 0 0 6px rgb(224 93 93 / 85%);
+  animation: arrangement-pulse 1s ease-in-out infinite;
+}
+
+.arrangement-clip--live .arrangement-clip__muted {
+  color: #ffd6d6;
 }
 
 .arrangement-clip__head {
@@ -375,6 +410,104 @@
   clip-path: polygon(0 0, 100% 0, 50% 100%);
 }
 
+.arrangement-loop--locked .arrangement-loop__bracket,
+.arrangement-loop--locked .arrangement-loop__handle {
+  pointer-events: none;
+  cursor: default;
+}
+
+.arrangement-loop--locked {
+  opacity: 0.78;
+}
+
+.arrangement-recording-overlay {
+  position: absolute;
+  top: calc(var(--arrangement-ruler-height) + 10px);
+  left: 50%;
+  z-index: 14;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: calc(100% - 24px);
+  padding: 6px 12px;
+  border: 1px solid rgb(224 93 93 / 70%);
+  border-radius: 999px;
+  background: rgb(26 18 18 / 92%);
+  color: #ffd6d6;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 45%);
+  transform: translateX(-50%);
+  font-family: var(--ih-mono);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.arrangement-recording-overlay--count-in {
+  border-color: rgb(214 166 60 / 70%);
+  background: rgb(30 26 16 / 94%);
+  color: #f0d79f;
+}
+
+.arrangement-recording-overlay--finalizing {
+  border-color: rgb(214 166 60 / 55%);
+  background: rgb(30 26 16 / 94%);
+  color: #f0d79f;
+}
+
+.arrangement-recording-overlay__dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: #ff6b6b;
+  box-shadow: 0 0 9px rgb(255 107 107 / 85%);
+  animation: arrangement-pulse 1s ease-in-out infinite;
+}
+
+.arrangement-recording-overlay__label {
+  font-family: var(--ih-font);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.arrangement-recording-overlay__big {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.arrangement-recording-overlay__timer {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.arrangement-recording-overlay__sub {
+  color: rgb(240 215 159 / 75%);
+  font-family: var(--ih-font);
+  font-size: 10px;
+}
+
+.arrangement-recording-overlay__tag {
+  padding: 1px 4px;
+  border: 1px solid rgb(240 205 142 / 45%);
+  border-radius: 3px;
+  color: #f0cd8e;
+  font-family: var(--ih-font);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.arrangement-recording-overlay__spinner {
+  width: 11px;
+  height: 11px;
+  border: 2px solid rgb(232 207 151 / 35%);
+  border-top-color: #e8cf97;
+  border-radius: 999px;
+  animation: arrangement-spin 0.8s linear infinite;
+}
+
 @media (max-width: 900px) {
   .arrangement-clip {
     top: 5px;
@@ -389,5 +522,11 @@
 @media (prefers-reduced-motion: reduce) {
   .arrangement-clip {
     transition: none;
+  }
+
+  .arrangement-clip__rec-dot,
+  .arrangement-recording-overlay__dot,
+  .arrangement-recording-overlay__spinner {
+    animation: none;
   }
 }

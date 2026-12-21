@@ -6,6 +6,7 @@ import type {
   ControlTransportPatch,
 } from "../../api/client";
 import type { ArrangementEngineSummary } from "./arrangementTypes";
+import { recordingPhaseOf } from "./recordingModel";
 import type { LoopRange } from "./transport/transportModel";
 import type { ArrangementPrefs } from "./useArrangementPrefs";
 import { useArrangementShortcuts } from "./useArrangementShortcuts";
@@ -46,38 +47,10 @@ export function useArrangementTransport({
 }: ArrangementTransportOptions) {
   const [recordBusy, setRecordBusy] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const phase = recordingPhaseOf(recording, transport);
   const recordingActive =
-    recording?.active === true || transport?.recording === true;
-  const finalizing = recording?.state === "finalizing";
-
-  const togglePlay = useCallback((): void => {
-    if (transport === null) return;
-
-    if (transport.playing || transport.countingIn) {
-      void onUpdateTransport({ playing: false });
-      return;
-    }
-
-    const engineReady =
-      engine.active &&
-      engine.ready &&
-      engine.state !== "error" &&
-      engine.state !== "warming";
-
-    if (engineReady) void onUpdateTransport({ playing: true });
-  }, [engine, onUpdateTransport, transport]);
-
-  const rewind = useCallback((): void => {
-    if (transport === null) return;
-
-    void onUpdateTransport({ playing: false, ppq: 0 });
-  }, [onUpdateTransport, transport]);
-
-  const toggleLoop = useCallback((): void => {
-    if (transport === null) return;
-
-    void onUpdateTransport({ loop: { enabled: !transport.loop.enabled } });
-  }, [onUpdateTransport, transport]);
+    phase === "count-in" || phase === "recording" || phase === "finalizing";
+  const finalizing = phase === "finalizing";
 
   const toggleRecord = useCallback((): void => {
     if (transport === null || recordBusy || finalizing) return;
@@ -98,20 +71,86 @@ export function useArrangementTransport({
     transport,
   ]);
 
+  const togglePlay = useCallback((): void => {
+    if (transport === null || recordBusy || finalizing) return;
+
+    if (recordingActive) {
+      toggleRecord();
+      return;
+    }
+
+    if (transport.playing || transport.countingIn) {
+      void onUpdateTransport({ playing: false });
+      return;
+    }
+
+    const engineReady =
+      engine.active &&
+      engine.ready &&
+      engine.state !== "error" &&
+      engine.state !== "warming";
+
+    if (engineReady) void onUpdateTransport({ playing: true });
+  }, [
+    engine,
+    finalizing,
+    onUpdateTransport,
+    recordBusy,
+    recordingActive,
+    toggleRecord,
+    transport,
+  ]);
+
+  const stop = useCallback((): void => {
+    if (transport === null || recordBusy || finalizing) return;
+
+    if (recordingActive) {
+      toggleRecord();
+      return;
+    }
+
+    void onUpdateTransport({ playing: false });
+  }, [
+    finalizing,
+    onUpdateTransport,
+    recordBusy,
+    recordingActive,
+    toggleRecord,
+    transport,
+  ]);
+
+  const rewind = useCallback((): void => {
+    if (transport === null || recordBusy || finalizing || recordingActive)
+      return;
+
+    void onUpdateTransport({ playing: false, ppq: 0 });
+  }, [finalizing, onUpdateTransport, recordBusy, recordingActive, transport]);
+
+  const toggleLoop = useCallback((): void => {
+    if (transport === null || recordBusy || finalizing || recordingActive)
+      return;
+
+    void onUpdateTransport({ loop: { enabled: !transport.loop.enabled } });
+  }, [finalizing, onUpdateTransport, recordBusy, recordingActive, transport]);
+
   const seek = useCallback(
     (tick: number): void => {
+      if (recordingActive || finalizing) return;
+
       void onUpdateTransport({ ppq: Math.max(0, tick) / Math.max(1, ppq) });
     },
-    [onUpdateTransport, ppq],
+    [finalizing, onUpdateTransport, ppq, recordingActive],
   );
 
   const commitLoop = useCallback(
     (range: LoopRange): void => {
+      if (recordingActive || finalizing) return;
+
       void onUpdateTransport({
         loop: { startTick: range.startTick, endTick: range.endTick },
       });
     },
-    [onUpdateTransport],
+    [finalizing, onUpdateTransport, recordingActive],
   );
 
   const toggleShortcuts = useCallback((): void => {
@@ -142,9 +181,11 @@ export function useArrangementTransport({
   return {
     recordBusy,
     recordingActive,
+    phase,
     shortcutsOpen,
     toggleShortcuts,
     togglePlay,
+    stop,
     rewind,
     toggleLoop,
     toggleRecord,

@@ -7,6 +7,8 @@ export type ControlTransport = components["schemas"]["Transport"];
 export type ControlTransportPatch = components["schemas"]["TransportPatch"];
 export type ControlArrangementState = components["schemas"]["ArrangementState"];
 export type ControlArrangementTrack = components["schemas"]["ArrangementTrack"];
+export type ControlArrangementTrackPatch =
+  components["schemas"]["ArrangementTrackPatch"];
 export type ControlArrangementModeRequest =
   components["schemas"]["ArrangementModeRequest"];
 export type ControlArrangementSnapshot =

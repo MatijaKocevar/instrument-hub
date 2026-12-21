@@ -1,7 +1,11 @@
 import type { ReactElement } from "react";
 
 import type { ControlMidiState, ControlTrack } from "../../api/client";
-import type { ArrangementLaneTrack } from "./arrangementTypes";
+import type {
+  ArrangementEngineSummary,
+  ArrangementLaneTrack,
+} from "./arrangementTypes";
+import type { RecordingPhase, RecordingTrackPreview } from "./recordingModel";
 import { TrackHeaderRow } from "./TrackHeaderRow";
 
 type RoutingSource = ControlMidiState["routingSources"][number];
@@ -10,6 +14,12 @@ interface TrackHeaderColumnProps {
   readonly tracks: readonly ArrangementLaneTrack[];
   readonly sharedRoutes: ReadonlyMap<string, readonly string[]>;
   readonly sources: readonly RoutingSource[];
+  readonly engine: ArrangementEngineSummary;
+  readonly phase: RecordingPhase;
+  readonly ppq: number;
+  readonly bpm: number;
+  readonly previews: ReadonlyMap<string, RecordingTrackPreview>;
+  readonly busyTrackIds: ReadonlySet<string>;
   readonly midiError: string | null;
   readonly midiBusy: boolean;
   readonly onReloadMidi: () => void;
@@ -17,16 +27,31 @@ interface TrackHeaderColumnProps {
     index: number,
     midiInput: NonNullable<ControlTrack["midiInput"]>,
   ) => Promise<boolean>;
+  readonly onPatchTrack: (
+    trackId: string,
+    patch: {
+      armed?: boolean;
+      recordMode?: "midi" | "audio";
+      overdub?: boolean;
+    },
+  ) => void;
 }
 
 export function TrackHeaderColumn({
   tracks,
   sharedRoutes,
   sources,
+  engine,
+  phase,
+  ppq,
+  bpm,
+  previews,
+  busyTrackIds,
   midiError,
   midiBusy,
   onReloadMidi,
   onSetMidiInput,
+  onPatchTrack,
 }: TrackHeaderColumnProps): ReactElement {
   return (
     <div
@@ -52,7 +77,7 @@ export function TrackHeaderColumn({
             </button>
           </span>
         ) : (
-          <span className="arrangement-corner__hint">MIDI In / channel</span>
+          <span className="arrangement-corner__hint">MIDI In · Arm · Mode</span>
         )}
       </div>
 
@@ -62,7 +87,14 @@ export function TrackHeaderColumn({
           track={track}
           sources={sources}
           sharedWith={sharedRoutes.get(track.id) ?? []}
+          engine={engine}
+          phase={phase}
+          ppq={ppq}
+          bpm={bpm}
+          preview={previews.get(track.id)}
+          busy={busyTrackIds.has(track.id)}
           onSetMidiInput={onSetMidiInput}
+          onPatchTrack={onPatchTrack}
         />
       ))}
     </div>

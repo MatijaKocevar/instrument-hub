@@ -7,6 +7,12 @@ import type {
 } from "../../api/client";
 import type { ArrangementLaneTrack } from "./arrangementTypes";
 import { ClipBlock } from "./ClipBlock";
+import {
+  liveRecordingClipFor,
+  type RecordingPhase,
+  type RecordingTrackPreview,
+} from "./recordingModel";
+import { RecordingLiveClip } from "./RecordingLiveClip";
 
 interface TrackLaneProps {
   readonly track: ArrangementLaneTrack;
@@ -16,6 +22,8 @@ interface TrackLaneProps {
   readonly selectedClipId: string | null;
   readonly audioAssets: readonly ControlArrangementAudioAsset[];
   readonly peaks: Readonly<Record<string, readonly ControlWaveformPeak[]>>;
+  readonly recordingPhase: RecordingPhase;
+  readonly recordingPreview: RecordingTrackPreview | undefined;
   readonly onSelectClip: (clipId: string | null) => void;
   readonly onLoadPeaks: (assetId: string) => void;
 }
@@ -28,17 +36,27 @@ export function TrackLane({
   selectedClipId,
   audioAssets,
   peaks,
+  recordingPhase,
+  recordingPreview,
   onSelectClip,
   onLoadPeaks,
 }: TrackLaneProps): ReactElement {
+  const liveClip = liveRecordingClipFor(
+    track,
+    recordingPreview,
+    recordingPhase,
+  );
+
   return (
     <div
-      className={`arrangement-lane${track.empty ? " arrangement-lane--empty" : ""}`}
+      className={`arrangement-lane${track.empty ? " arrangement-lane--empty" : ""}${track.armed ? " arrangement-lane--armed" : ""}${liveClip !== null ? " arrangement-lane--recording" : ""}`}
       data-testid="arrangement-lane"
       data-track-index={track.index}
       data-track-id={track.id}
       data-colour={track.colour}
       data-clip-count={clips.length}
+      data-armed={track.armed ? "true" : "false"}
+      data-recording={liveClip !== null ? "true" : "false"}
       style={{ "--track-colour": track.colour } as CSSProperties}
       onClick={() => {
         onSelectClip(null);
@@ -63,6 +81,13 @@ export function TrackLane({
           onLoadPeaks={onLoadPeaks}
         />
       ))}
+      {liveClip !== null ? (
+        <RecordingLiveClip
+          clip={liveClip}
+          ppq={ppq}
+          pixelsPerQuarter={pixelsPerQuarter}
+        />
+      ) : null}
     </div>
   );
 }
