@@ -9,8 +9,9 @@ namespace ihub::arrangement {
 
 juce::var arrangementSettingsToVar(const ArrangementSettings& settings) {
     auto value = makeJsonObject();
-    value.getDynamicObject()->setProperty("snapTicks",
-                                          static_cast<juce::int64>(settings.snapTicks));
+    auto* object = value.getDynamicObject();
+    object->setProperty("snapTicks", static_cast<juce::int64>(settings.snapTicks));
+    object->setProperty("recordingLatencyCompensationMs", settings.recordingLatencyCompensationMs);
     return value;
 }
 
@@ -61,11 +62,27 @@ bool parseArrangementData(const juce::var& value, const std::string& context,
             return false;
         }
 
-        if (const auto* snap =
-                settingsProperty->getDynamicObject()->getProperties().getVarPointer("snapTicks")) {
+        auto* settingsObject = settingsProperty->getDynamicObject();
+
+        if (const auto* snap = settingsObject->getProperties().getVarPointer("snapTicks")) {
             if (!parseJsonInt64(*snap, context + ".settings.snapTicks", 1, maxSnapTicks,
                                 data.settings.snapTicks, error))
                 return false;
+        }
+
+        if (const auto* latency =
+                settingsObject->getProperties().getVarPointer("recordingLatencyCompensationMs")) {
+            if (!parseJsonFiniteNumber(*latency,
+                                       context + ".settings.recordingLatencyCompensationMs",
+                                       data.settings.recordingLatencyCompensationMs, error))
+                return false;
+
+            if (data.settings.recordingLatencyCompensationMs < 0.0 ||
+                data.settings.recordingLatencyCompensationMs > 1000.0) {
+                error =
+                    context + ".settings.recordingLatencyCompensationMs must be between 0 and 1000";
+                return false;
+            }
         }
     }
 

@@ -457,6 +457,10 @@ void Server::setMeterProvider(MeterProvider provider) {
     impl->meters.setProvider(std::move(provider));
 }
 
+void Server::setProgressHandler(std::function<void()> handler) {
+    impl->meters.setTickHandler(std::move(handler));
+}
+
 void Server::setAudioHandlers(AudioStateProvider provider, AudioApplyHandler apply,
                               AudioMeasureHandler measure, AudioMeasureHandler measureDevice) {
     const std::lock_guard<std::mutex> lock(impl->configMutex);

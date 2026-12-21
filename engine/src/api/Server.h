@@ -49,6 +49,8 @@ public:
 
     void setMeterProvider(MeterProvider provider);
 
+    void setProgressHandler(std::function<void()> handler);
+
     void setAudioHandlers(AudioStateProvider provider, AudioApplyHandler apply,
                           AudioMeasureHandler measure, AudioMeasureHandler measureDevice = {});
 

@@ -13,6 +13,9 @@
 #include "audio/FxRack.h"
 #include "audio/SlotSwitcher.h"
 #include "instruments/Instrument.h"
+#include "recording/RecordingCapture.h"
+#include "recording/RecordingRecorder.h"
+#include "recording/RecordingTypes.h"
 #include "session/ArrangementStatus.h"
 #include "session/DeviceController.h"
 #include "session/FxChainController.h"
@@ -277,6 +280,18 @@ public:
 
     bool canStartArrangementPlayback(std::string& error) const;
 
+    bool startRecording(std::string& error, int& status);
+
+    bool stopRecording(bool stopTransport, std::string& error, int& status);
+
+    bool isRecordingActive() const noexcept;
+
+    bool pollRecording();
+
+    recording::Status getRecordingStatus();
+
+    void clearRecordingError();
+
     void render(juce::AudioBuffer<float>& output, juce::MidiBuffer& midi, int numSamples) noexcept;
 
     SessionSwitchReport measureSwitch(int fromSlot, int toSlot, int settleBlocks = 8,
@@ -318,6 +333,11 @@ private:
     void refreshArrangementRenderState();
     bool arrangementSlotHasSource(int slot) const noexcept;
     void renderArrangementBlock(int numSamples, std::uint64_t blockId) noexcept;
+
+    void resetRecordingState() noexcept;
+    void captureRoutedMidiForRecording(int numSamples) noexcept;
+    void drainRecordingCaptureLocked();
+    recording::LatencyCompensation makeLatencyCompensation(double configuredMs) const;
 
     void initializeMidiRoutes() noexcept;
     void routeLiveMidi() noexcept;
@@ -416,6 +436,25 @@ private:
     std::unique_ptr<AudioEngine::SlotSwitcher> switcher;
     std::unique_ptr<AudioEngine::ArrangementMix> arrangementMix;
     arrangement::ArrangementModel arrangementModel;
+    recording::CaptureBank recordingCapture;
+    recording::Recorder recordingRecorder;
+    mutable std::mutex recordingMutex;
+    std::mutex recordingOperationMutex;
+    std::atomic<bool> recordingActiveFlag{false};
+    std::atomic<bool> recordingCaptureActive{false};
+    std::atomic<std::uint64_t> recordingCaptureMask{0};
+    std::atomic<int> recordingCaptureLatencySamples{0};
+    std::atomic<bool> recordingFinalizing{false};
+    std::atomic<bool> recordingHasLastCaptureTick{false};
+    std::atomic<std::int64_t> recordingLastCaptureEndTick{0};
+    std::string recordingError;
+    recording::LatencyCompensation recordingLatency;
+    recording::RecorderSetup recordingSetup;
+    std::vector<recording::RecorderTrack> recordingTracks;
+    std::vector<std::string> recordingArmedTrackIds;
+    std::vector<arrangement::MidiClip> recordingFinalizedClips;
+    std::uint64_t recordingFinalizedRevision = 0;
+    std::string recordingLastDigest;
     std::vector<juce::MidiBuffer> arrangementMidiBuffers;
     std::vector<juce::MidiBuffer> liveMidiBuffers;
     std::vector<session::MidiBridge::TaggedEvent> liveMidiEvents;

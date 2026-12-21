@@ -676,8 +676,110 @@ export interface paths {
          *     When arrangement mode is active, `playing: true` is rejected with
          *     `409` while `/arrangement` reports `playbackState` `warming` or
          *     `error`; once `ready`, it starts multitrack MIDI clip playback.
+         *     When a recording is active, `playing: false` stops and finalizes the
+         *     recording atomically (equivalent to `POST /recording/stop`), adding one
+         *     MIDI clip per armed track that captured content to the arrangement.
          */
         post: operations["controlTransport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recording": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the MIDI recording state and live preview
+         * @description Reports the arrangement recording lifecycle state: `idle`, `armed`
+         *     (at least one track armed), `count-in` (recording started and S02
+         *     count-in is running; no notes are captured during count-in),
+         *     `recording`, `finalizing` (clips are being committed atomically to the
+         *     arrangement), or `error` (with an explanatory `error`). Includes the
+         *     live recording length, per-track clip previews (notes and CC64 sustain
+         *     events in clip-relative ticks), capture overflow flags, the effective
+         *     latency compensation rule, and the clips/revision produced by the last
+         *     finalize. `GET /state` exposes the same object under `recording`, and
+         *     `/events` broadcasts it while recording at a throttled rate.
+         */
+        get: operations["getRecording"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recording/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start MIDI recording on armed tracks
+         * @description Requires arrangement mode to be active and ready (`/arrangement`
+         *     `active` and `ready` true) and at least one MIDI track armed through
+         *     `PATCH /arrangement/tracks/{trackId}`; otherwise returns `409` with a
+         *     clear error (also stored in `recording.error` with state `error`).
+         *     Arming an audio-mode track is rejected by this endpoint until audio
+         *     recording exists. If the transport is stopped it starts, entering S02
+         *     count-in when `countInBars` is greater than zero; count-in is not
+         *     recorded. If the transport is already playing, recording starts at the
+         *     current playhead. Capture claims the routed live MIDI events delivered
+         *     to each armed track after the source/channel filter and before its
+         *     instrument; note-on velocity/channel and CC64 sustain events are
+         *     queued lock-free with transport ticks at the block arrival offset
+         *     minus latency compensation (`deviceOutput + slotChain +
+         *     recordingLatencyCompensationMs`; the effective rule and samples are
+         *     reported in `recording.latency`). The preallocated per-track capture
+         *     queue is 2048 events; overflow sets `overflow`/`droppedEvents` without
+         *     crashing. With a loop region, every loop pass either replaces the take
+         *     (`overdub: false`) or overdubs notes into the same clip (`overdub:
+         *     true`, default). Existing MIDI clips keep playing. Notes still held at
+         *     loop boundaries or stop are closed at the boundary; sustains are
+         *     released; notes whose note-on was before recording are ignored.
+         */
+        post: operations["startRecording"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recording/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop MIDI recording and finalize clips
+         * @description Stops recording, stops the transport, closes incomplete held notes at
+         *     the stop tick (or loop boundary), releases sustain, and atomically
+         *     adds one MIDI clip per armed track that captured content at the same
+         *     start tick (loop start when looping, otherwise the recording start
+         *     playhead) with unique ids, one updated arrangement revision and one
+         *     undo entry. Without a loop the clip length spans from the record start
+         *     tick to the stop tick (or the last captured content end if later).
+         *     Returns the finalize result including `recording.finalizedClips`,
+         *     `recording.finalizedRevision`, the transport and an arrangement
+         *     revision summary. Calling stop while no recording is active returns
+         *     `409`.
+         */
+        post: operations["stopRecording"];
         delete?: never;
         options?: never;
         head?: never;
@@ -719,9 +821,13 @@ export interface paths {
          * Update arrangement settings
          * @description Updates arrangement-owned settings. The body must contain the current
          *     arrangement `revision`; a stale revision returns `409`. Arrangement
-         *     settings currently hold `snapTicks` (the default grid snap in timeline
-         *     ticks at 960 PPQ). Loop, time signature, count-in and metronome are
-         *     transport-owned and are changed through `POST /transport`.
+         *     settings hold `snapTicks` (the default grid snap in timeline ticks at
+         *     960 PPQ) and `recordingLatencyCompensationMs` (extra manual MIDI
+         *     recording latency offset in milliseconds, 0-1000, added to the
+         *     automatic device-output + slot-chain latency). Loop, time signature,
+         *     count-in and metronome are transport-owned and are changed through
+         *     `POST /transport`. Changing settings while recording is active returns
+         *     `409`.
          */
         patch: operations["patchArrangement"];
         trace?: never;
@@ -790,7 +896,10 @@ export interface paths {
          *     flag for the track with the stable `SessionTrackConfig::id`. Defaults
          *     for a track are `armed: false`, `recordMode: "midi"`, `overdub: true`.
          *     Requires the current arrangement `revision`; a stale revision returns
-         *     `409`.
+         *     `409`. Setting `armed: true` requires arrangement mode to be active and
+         *     ready (`/arrangement` `active` and `ready` true) and is rejected with
+         *     `409` otherwise; changing track recording fields while recording is
+         *     active also returns `409`.
          */
         patch: operations["patchArrangementTrack"];
         trace?: never;
@@ -1559,6 +1668,10 @@ export interface components {
             sixteenth: number;
             /** @description Latest tap-tempo estimate in BPM, or 0 when no estimate exists. */
             tapTempoBpm: number;
+            /** @description True while a recording session is active (count-in, recording or finalizing). */
+            recording: boolean;
+            /** @description Stable track ids currently in the recording session or armed when idle. */
+            recordingTracks: string[];
         };
         TransportLoop: {
             enabled: boolean;
@@ -1875,12 +1988,18 @@ export interface components {
              * @default 240
              */
             snapTicks: number;
+            /**
+             * @description Manual MIDI recording latency compensation offset in milliseconds added to the automatic device/chain latency.
+             * @default 0
+             */
+            recordingLatencyCompensationMs: number;
         };
         ArrangementSettingsPatch: {
             /** Format: int64 */
             revision: number;
             /** Format: int64 */
             snapTicks?: number;
+            recordingLatencyCompensationMs?: number;
         };
         ArrangementTrackPatch: {
             /** Format: int64 */
@@ -1928,6 +2047,96 @@ export interface components {
             tracks: components["schemas"]["ArrangementTrack"][];
             clips: components["schemas"]["ArrangementClip"][];
             transport: components["schemas"]["ArrangementTransportReferences"];
+        };
+        /** @description Empty object; the request body may also be omitted. */
+        RecordingActionRequest: Record<string, never>;
+        RecordingLatencyCompensation: {
+            /**
+             * @description Effective rule: `device-output+slot-chain+configured`. Automatic
+             *     samples are the current audio device output latency plus the
+             *     engine slot/chain latency; configured samples convert
+             *     `recordingLatencyCompensationMs` at the engine sample rate.
+             */
+            rule: string;
+            automaticSamples: number;
+            configuredMs: number;
+            configuredSamples: number;
+            totalSamples: number;
+            totalMs: number;
+        };
+        RecordingTrackPreview: {
+            trackId: string;
+            slot: number;
+            /** @enum {string} */
+            state: "idle" | "armed" | "count-in" | "recording" | "finalizing" | "error";
+            armed: boolean;
+            /** @enum {string} */
+            recordMode: "midi" | "audio";
+            overdub: boolean;
+            /** Format: int64 */
+            recordStartTick: number;
+            /** Format: int64 */
+            clipStartTick: number;
+            /** Format: int64 */
+            clipLengthTicks: number;
+            /** Format: int64 */
+            liveLengthTicks: number;
+            noteCount: number;
+            sustainCount: number;
+            /** @description True when the preallocated capture queue dropped events for this track. */
+            overflow: boolean;
+            /** Format: int64 */
+            droppedEvents: number;
+            preview: components["schemas"]["ArrangementMidiClip"];
+        };
+        RecordingState: {
+            /** @enum {string} */
+            state: "idle" | "armed" | "count-in" | "recording" | "finalizing" | "error";
+            error: string;
+            /** @description True while count-in, recording or finalizing is in progress. */
+            active: boolean;
+            /** @description True while routed MIDI events are being captured. */
+            recording: boolean;
+            countingIn: boolean;
+            /** Format: int64 */
+            startTick: number;
+            /** Format: int64 */
+            currentTick: number;
+            /**
+             * Format: int64
+             * @description Live recording length; loop length when a loop is active, otherwise elapsed ticks since start.
+             */
+            lengthTicks: number;
+            loopEnabled: boolean;
+            /** Format: int64 */
+            loopStartTick: number;
+            /** Format: int64 */
+            loopEndTick: number;
+            countInBarsRemaining: number;
+            countInBeatsRemaining: number;
+            overflow: boolean;
+            latency: components["schemas"]["RecordingLatencyCompensation"];
+            armedTrackIds: string[];
+            tracks: components["schemas"]["RecordingTrackPreview"][];
+            /** @description MIDI clips produced by the last finalize, in track order. */
+            finalizedClips: components["schemas"]["ArrangementMidiClip"][];
+            /**
+             * Format: int64
+             * @description Arrangement revision after the last finalize, or 0 when none has run.
+             */
+            finalizedRevision: number;
+        };
+        RecordingArrangementSummary: {
+            /** Format: int64 */
+            revision: number;
+            canUndo: boolean;
+            canRedo: boolean;
+            clipCount: number;
+        };
+        RecordingActionResponse: {
+            recording: components["schemas"]["RecordingState"];
+            transport: components["schemas"]["Transport"];
+            arrangement: components["schemas"]["RecordingArrangementSummary"];
         };
         ArrangementRevisionRequest: {
             /** Format: int64 */
@@ -2253,6 +2462,7 @@ export interface components {
             settings: components["schemas"]["Settings"];
             transport: components["schemas"]["Transport"];
             arrangement: components["schemas"]["ArrangementState"];
+            recording: components["schemas"]["RecordingState"];
             project?: components["schemas"]["ProjectState"];
         };
         Track: {
@@ -4249,6 +4459,115 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             /** @description Arrangement mode is active but not ready to play yet */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getRecording: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current recording state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordingState"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    startRecording: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RecordingActionRequest"];
+            };
+        };
+        responses: {
+            /** @description Recording started */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordingActionResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description Arrangement is not active/ready, no tracks are armed, or recording is already active */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The server has no audio session attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    stopRecording: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RecordingActionRequest"];
+            };
+        };
+        responses: {
+            /** @description Recording finalized */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordingActionResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description No recording is active */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The server has no audio session attached */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -1,6 +1,8 @@
 #pragma once
 
 #include <cstdint>
+#include <string>
+#include <vector>
 
 namespace Api {
 
@@ -42,6 +44,9 @@ struct TransportState {
     int beat = 1;
     int sixteenth = 1;
     double tapTempoBpm = 0.0;
+
+    bool recording = false;
+    std::vector<std::string> recordingTracks;
 };
 
 }  // namespace Api

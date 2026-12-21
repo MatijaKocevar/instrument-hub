@@ -9,6 +9,7 @@ StateSnapshot StateStore::snapshot() const {
     StateSnapshot result;
     TransportProvider transportReader;
     ArrangementStateProvider arrangementReader;
+    RecordingProvider recordingReader;
     SlotRuntimeProvider slotReader;
     ProjectStateProvider projectReader;
     PluginPageProvider pageReader;
@@ -52,6 +53,7 @@ StateSnapshot StateStore::snapshot() const {
 
         transportReader = transportProvider;
         arrangementReader = arrangementProvider;
+        recordingReader = recordingProvider;
         slotReader = slotRuntimeProvider;
         projectReader = projectStateProvider;
         pageReader = pluginPageProvider;
@@ -68,6 +70,13 @@ StateSnapshot StateStore::snapshot() const {
     if (arrangementReader != nullptr) {
         try {
             result.arrangement = arrangementReader();
+        } catch (...) {
+        }
+    }
+
+    if (recordingReader != nullptr) {
+        try {
+            result.recording = recordingReader();
         } catch (...) {
         }
     }

@@ -72,6 +72,8 @@ std::vector<std::string> Session::arrangementTrackIds() const {
 }
 
 bool Session::loadArrangementData(const arrangement::ArrangementData& data, std::string& error) {
+    resetRecordingState();
+
     if (!arrangementModel.replaceData(data, arrangementTrackIds(), error)) return false;
 
     refreshArrangementPlayback();
@@ -96,6 +98,7 @@ void Session::resetArrangementState() noexcept {
 
     arrangementPlayback.reset();
     arrangementScheduler.reset();
+    resetRecordingState();
     renderBlockCounter = 0;
 }
 

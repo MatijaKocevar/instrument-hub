@@ -9,6 +9,7 @@
 #include "state/PatchState.h"
 #include "state/PluginPageState.h"
 #include "state/PluginState.h"
+#include "state/RecordingState.h"
 #include "state/TrackState.h"
 #include "state/TransportState.h"
 
@@ -87,6 +88,15 @@ public:
                                   std::string& error, int& status);
 
     void noteArrangementEdit();
+
+    void setRecordingProvider(RecordingProvider provider);
+    RecordingState getRecording() const;
+
+    void setRecordingStartHandler(RecordingActionHandler handler);
+    bool startRecording(std::string& error, int& status);
+
+    void setRecordingStopHandler(RecordingActionHandler handler);
+    bool stopRecording(std::string& error, int& status);
 
     void setSlotRuntimeProvider(SlotRuntimeProvider provider);
 
@@ -275,6 +285,9 @@ private:
     ArrangementActiveHandler arrangementActiveHandler;
     ArrangementSnapshotProvider arrangementSnapshotProvider;
     ArrangementMutationHandler arrangementMutationHandler;
+    RecordingProvider recordingProvider;
+    RecordingActionHandler recordingStartHandler;
+    RecordingActionHandler recordingStopHandler;
     SlotRuntimeProvider slotRuntimeProvider;
     ProjectStateProvider projectStateProvider;
 
