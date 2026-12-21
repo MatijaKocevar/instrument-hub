@@ -77,6 +77,8 @@ juce::var arrangementSnapshotToVar(const ArrangementState& summary,
     auto settings = Routes::makeObject();
     settings.getDynamicObject()->setProperty(
         "snapTicks", static_cast<juce::int64>(snapshot.data.settings.snapTicks));
+    settings.getDynamicObject()->setProperty("recordingLatencyCompensationMs",
+                                             snapshot.data.settings.recordingLatencyCompensationMs);
     object->setProperty("settings", settings);
 
     juce::Array<juce::var> tracks;

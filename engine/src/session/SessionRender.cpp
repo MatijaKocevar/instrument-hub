@@ -59,6 +59,7 @@ void Session::renderInternal(int numSamples, juce::MidiBuffer& midiBuffer) noexc
 
     arrangementMix->beginBlock(samples);
     transportControl.process(samples);
+    captureRoutedMidiForRecording(samples);
 
     const auto* playback = arrangementPlayback.acquireForAudio();
     const auto readyMask = arrangementMix->getTrackMask() & arrangementMix->getReadyMask();

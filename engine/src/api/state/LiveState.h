@@ -4,6 +4,7 @@
 #include "PatchState.h"
 #include "PluginPageState.h"
 #include "ProjectState.h"
+#include "RecordingState.h"
 #include "TrackState.h"
 #include "TransportState.h"
 
@@ -60,6 +61,7 @@ struct StateSnapshot {
     TransportState transport;
     ProjectSaveState project;
     ArrangementState arrangement;
+    RecordingState recording;
 
     double uptimeMs = 0.0;
 };

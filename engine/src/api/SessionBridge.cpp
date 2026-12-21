@@ -462,8 +462,8 @@ void attachSession(StateStore& state, Server& server, ihub::Session& session) {
 
     session.getTransport().setMetronome(state.getSettings().metronome);
 
-    state.setTransportHandler([&session](const TransportState& next, const juce::var& patch,
-                                         std::string& error, int& status) {
+    state.setTransportHandler([&session, &state](const TransportState& next, const juce::var& patch,
+                                                 std::string& error, int& status) {
         auto& transport = session.getTransport();
 
         if (!patch.isObject()) return true;
@@ -471,6 +471,24 @@ void attachSession(StateStore& state, Server& server, ihub::Session& session) {
         const auto* object = patch.getDynamicObject();
 
         if (object == nullptr) return true;
+
+        if (object->hasProperty("playing") && !next.playing && session.isRecordingActive()) {
+            std::string stopError;
+            int stopStatus = 400;
+
+            if (!session.stopRecording(false, stopError, stopStatus)) {
+                error = stopError;
+                status = stopStatus;
+                return false;
+            }
+
+            if (!session.getRecordingStatus().finalizedClips.empty()) {
+                state.noteArrangementEdit();
+                state.notifyChanged("arrangement", -1);
+            }
+
+            state.notifyChanged("recording", -1);
+        }
 
         if (object->hasProperty("playing") && next.playing) {
             if (!session.canStartArrangementPlayback(error)) {
@@ -551,7 +569,8 @@ void attachSession(StateStore& state, Server& server, ihub::Session& session) {
         return session.restartPluginPage(page, error);
     });
 
-    state.setDetachHandler([&session, &state] {
+    state.setDetachHandler([&session, &state, &server] {
+        server.setProgressHandler({});
         session.setSlotStateObserver({});
         session.setPageStatusObserver({});
         state.setFxTunerProvider({});
@@ -562,12 +581,20 @@ void attachSession(StateStore& state, Server& server, ihub::Session& session) {
         state.setArrangementActiveHandler({});
         state.setArrangementSnapshotProvider({});
         state.setArrangementMutationHandler({});
+        state.setRecordingProvider({});
+        state.setRecordingStartHandler({});
+        state.setRecordingStopHandler({});
         state.setTrackMidiInputHandler({});
         state.setTrackMidiActivityProvider({});
     });
 
-    state.setTransportProvider(
-        [&session] { return toTransportState(session.getTransport().snapshot()); });
+    state.setTransportProvider([&session] {
+        auto transport = toTransportState(session.getTransport().snapshot());
+        const auto recording = session.getRecordingStatus();
+        transport.recording = recording.active;
+        transport.recordingTracks = recording.armedTrackIds;
+        return transport;
+    });
 
     state.setArrangementProvider([&session] {
         const auto status = session.getArrangementStatus();
@@ -617,27 +644,117 @@ void attachSession(StateStore& state, Server& server, ihub::Session& session) {
         return arrangement;
     });
 
-    state.setArrangementActiveHandler([&session](bool active, std::string& error) {
+    state.setArrangementActiveHandler([&session, &state](bool active, std::string& error) {
+        if (!active && session.isRecordingActive()) {
+            std::string stopError;
+            int stopStatus = 400;
+
+            if (!session.stopRecording(true, stopError, stopStatus)) {
+                error = stopError;
+                return false;
+            }
+
+            if (!session.getRecordingStatus().finalizedClips.empty()) {
+                state.noteArrangementEdit();
+                state.notifyChanged("arrangement", -1);
+            }
+
+            state.notifyChanged("recording", -1);
+            state.notifyChanged("transport", -1);
+        }
+
         return session.setArrangementActive(active, error);
     });
 
     state.setArrangementSnapshotProvider(
         [&session] { return session.getArrangementModel().snapshot(); });
 
-    state.setArrangementMutationHandler(
-        [&session, &state](const std::string& operation, const std::string& targetId,
-                           const juce::var& body, ihub::arrangement::ArrangementSnapshot& snapshot,
-                           std::string& error, int& status) {
-            if (!ihub::arrangement::applyArrangementCommand(session.getArrangementModel(),
-                                                            operation, targetId, body, snapshot,
-                                                            error, status))
-                return false;
+    state.setArrangementMutationHandler([&session, &state](
+                                            const std::string& operation,
+                                            const std::string& targetId, const juce::var& body,
+                                            ihub::arrangement::ArrangementSnapshot& snapshot,
+                                            std::string& error, int& status) {
+        const auto* object = body.isObject() ? body.getDynamicObject() : nullptr;
 
-            session.refreshArrangementPlayback();
+        if ((operation == "patch-track" || operation == "patch-settings") &&
+            session.isRecordingActive()) {
+            status = 409;
+            error = "cannot change arrangement settings while recording is in progress";
+            return false;
+        }
+
+        if (operation == "patch-track" && object != nullptr) {
+            const auto* armed = object->getProperties().getVarPointer("armed");
+
+            if (armed != nullptr && armed->isBool() && static_cast<bool>(*armed)) {
+                const auto arrangementStatus = session.getArrangementStatus();
+
+                if (!arrangementStatus.active) {
+                    status = 409;
+                    error = "arrangement is not active; activate arrangement before arming tracks";
+                    return false;
+                }
+
+                if (!arrangementStatus.ready) {
+                    status = 409;
+                    error = arrangementStatus.playbackError.empty()
+                                ? "arrangement is not ready"
+                                : "arrangement is not ready: " + arrangementStatus.playbackError;
+                    return false;
+                }
+            }
+        }
+
+        if (!ihub::arrangement::applyArrangementCommand(session.getArrangementModel(), operation,
+                                                        targetId, body, snapshot, error, status))
+            return false;
+
+        if (operation == "patch-track" || operation == "patch-settings")
+            session.clearRecordingError();
+
+        session.refreshArrangementPlayback();
+        state.noteArrangementEdit();
+        state.notifyChanged("arrangement", -1);
+        return true;
+    });
+
+    state.setRecordingProvider([&session] { return session.getRecordingStatus(); });
+
+    state.setRecordingStartHandler([&session, &state](std::string& error, int& status) {
+        const bool started = session.startRecording(error, status);
+
+        if (!started) state.notifyChanged("recording", -1);
+
+        return started;
+    });
+
+    state.setRecordingStopHandler([&session, &state](std::string& error, int& status) {
+        const bool stopped = session.stopRecording(true, error, status);
+
+        if (!stopped) {
+            state.notifyChanged("recording", -1);
+            return false;
+        }
+
+        if (!session.getRecordingStatus().finalizedClips.empty()) {
             state.noteArrangementEdit();
             state.notifyChanged("arrangement", -1);
-            return true;
-        });
+        }
+
+        return true;
+    });
+
+    const auto lastRecordingNotify = std::make_shared<juce::int64>(0);
+    server.setProgressHandler([&session, &state, lastRecordingNotify] {
+        if (!session.pollRecording()) return;
+
+        const auto now = static_cast<juce::int64>(juce::Time::getMillisecondCounter());
+
+        if (now - *lastRecordingNotify < 100) return;
+
+        *lastRecordingNotify = now;
+        state.notifyChanged("recording", -1);
+    });
 
     server.setMeterProvider([&session, &state] {
         MeterFrame frame;

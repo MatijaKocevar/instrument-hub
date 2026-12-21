@@ -29,7 +29,8 @@ enum class StateEventKind {
     project,
     track,
     master,
-    arrangement
+    arrangement,
+    recording
 };
 
 struct PadMirror {

@@ -74,6 +74,11 @@ bool validateArrangementData(const ArrangementData& data,
         return false;
     }
 
+    if (!isFiniteInRange(data.settings.recordingLatencyCompensationMs, 0.0, 1000.0)) {
+        error = "arrangement.settings.recordingLatencyCompensationMs must be between 0 and 1000";
+        return false;
+    }
+
     if (static_cast<int>(data.tracks.size()) > maxTrackCount) {
         error = "arrangement has more than " + std::to_string(maxTrackCount) + " tracks";
         return false;

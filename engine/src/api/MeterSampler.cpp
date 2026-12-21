@@ -24,6 +24,11 @@ void MeterSampler::setProvider(MeterProvider newProvider) {
     provider = std::move(newProvider);
 }
 
+void MeterSampler::setTickHandler(std::function<void()> handler) {
+    const std::lock_guard<std::mutex> lock(tickMutex);
+    tickHandler = std::move(handler);
+}
+
 void MeterSampler::start() {
     if (running.exchange(true, std::memory_order_acq_rel)) return;
 
@@ -94,6 +99,20 @@ void MeterSampler::run() {
             const std::lock_guard<std::mutex> lock(frameMutex);
             latest.json = std::move(json);
             latest.version = sequence;
+        }
+
+        std::function<void()> tick;
+
+        {
+            const std::lock_guard<std::mutex> lock(tickMutex);
+            tick = tickHandler;
+        }
+
+        if (tick) {
+            try {
+                tick();
+            } catch (...) {
+            }
         }
 
         next += interval;

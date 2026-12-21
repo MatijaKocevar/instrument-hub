@@ -4,6 +4,7 @@
 
 #include <atomic>
 #include <cstdint>
+#include <functional>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -25,6 +26,8 @@ public:
 
     void setProvider(MeterProvider provider);
 
+    void setTickHandler(std::function<void()> handler);
+
     void start();
 
     void stop();
@@ -43,6 +46,9 @@ private:
 
     mutable std::mutex providerMutex;
     MeterProvider provider;
+
+    mutable std::mutex tickMutex;
+    std::function<void()> tickHandler;
 
     mutable std::mutex frameMutex;
     LatestFrame latest;

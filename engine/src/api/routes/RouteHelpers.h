@@ -37,6 +37,7 @@ void registerMidiRoutes(httplib::Server& server, const RouteContext& context);
 void registerPluginRoutes(httplib::Server& server, const RouteContext& context);
 void registerTransportRoutes(httplib::Server& server, const RouteContext& context);
 void registerArrangementRoutes(httplib::Server& server, const RouteContext& context);
+void registerRecordingRoutes(httplib::Server& server, const RouteContext& context);
 void registerPairingRoutes(httplib::Server& server, const RouteContext& context);
 
 }  // namespace Api::Routes

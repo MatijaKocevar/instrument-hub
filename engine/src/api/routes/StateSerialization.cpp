@@ -190,6 +190,7 @@ juce::var stateToVar(const StateSnapshot& state) {
     object->setProperty("settings", settingsToVar(state.settings));
     object->setProperty("transport", transportToVar(state.transport));
     object->setProperty("arrangement", arrangementToVar(state.arrangement));
+    object->setProperty("recording", recordingToVar(state.recording));
 
     auto project = Routes::makeObject();
     auto* projectObject = project.getDynamicObject();
@@ -249,6 +250,14 @@ juce::var transportToVar(const TransportState& transport) {
     object->setProperty("beat", transport.beat);
     object->setProperty("sixteenth", transport.sixteenth);
     object->setProperty("tapTempoBpm", transport.tapTempoBpm);
+    object->setProperty("recording", transport.recording);
+
+    juce::Array<juce::var> recordingTracks;
+
+    for (const auto& trackId : transport.recordingTracks)
+        recordingTracks.add(juce::String(trackId));
+
+    object->setProperty("recordingTracks", juce::var(recordingTracks));
 
     return root;
 }

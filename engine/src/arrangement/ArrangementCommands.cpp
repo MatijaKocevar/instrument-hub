@@ -26,21 +26,41 @@ bool patchSettings(ArrangementData& data, const juce::var& body, std::string& er
 
         if (name == "revision") continue;
 
-        if (name != "snapTicks") {
-            status = 400;
-            error = "unknown arrangement setting: " + name;
-            return false;
+        if (name == "snapTicks") {
+            std::int64_t snapTicks = 0;
+
+            if (!parseJsonInt64(value, "snapTicks", 1, maxSnapTicks, snapTicks, error)) {
+                status = 400;
+                return false;
+            }
+
+            data.settings.snapTicks = snapTicks;
+            changed = true;
+            continue;
         }
 
-        std::int64_t snapTicks = 0;
+        if (name == "recordingLatencyCompensationMs") {
+            double latencyMs = 0.0;
 
-        if (!parseJsonInt64(value, "snapTicks", 1, maxSnapTicks, snapTicks, error)) {
-            status = 400;
-            return false;
+            if (!parseJsonFiniteNumber(value, "recordingLatencyCompensationMs", latencyMs, error)) {
+                status = 400;
+                return false;
+            }
+
+            if (latencyMs < 0.0 || latencyMs > 1000.0) {
+                status = 400;
+                error = "recordingLatencyCompensationMs must be between 0 and 1000";
+                return false;
+            }
+
+            data.settings.recordingLatencyCompensationMs = latencyMs;
+            changed = true;
+            continue;
         }
 
-        data.settings.snapTicks = snapTicks;
-        changed = true;
+        status = 400;
+        error = "unknown arrangement setting: " + name;
+        return false;
     }
 
     if (!changed) {

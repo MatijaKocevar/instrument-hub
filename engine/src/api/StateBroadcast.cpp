@@ -43,6 +43,8 @@ const char* eventKindName(StateEventKind kind) noexcept {
             return "master";
         case StateEventKind::arrangement:
             return "arrangement";
+        case StateEventKind::recording:
+            return "recording";
     }
 
     return "state";
@@ -76,6 +78,8 @@ StateEventKind kindForChange(const char* kind) noexcept {
     if (name == "master") return StateEventKind::master;
 
     if (name == "arrangement") return StateEventKind::arrangement;
+
+    if (name == "recording") return StateEventKind::recording;
 
     return StateEventKind::slot;
 }

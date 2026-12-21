@@ -121,6 +121,7 @@ struct TrackArrangement {
 
 struct ArrangementSettings {
     std::int64_t snapTicks = defaultSnapTicks;
+    double recordingLatencyCompensationMs = 0.0;
 
     bool operator==(const ArrangementSettings&) const = default;
 };
