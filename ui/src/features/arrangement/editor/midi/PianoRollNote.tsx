@@ -1,0 +1,142 @@
+import type {
+  CSSProperties,
+  KeyboardEvent,
+  MouseEvent as ReactMouseEvent,
+  PointerEvent as ReactPointerEvent,
+  ReactElement,
+} from "react";
+
+import type { ControlArrangementMidiNote } from "../../../../api/client";
+import { withAlpha } from "../../arrangementModel";
+import {
+  MIDI_ROLL_ROW_HEIGHT,
+  noteName,
+  pitchToY,
+  tickToX,
+} from "./midiRollGeometry";
+
+interface PianoRollNoteProps {
+  readonly note: ControlArrangementMidiNote;
+  readonly colour: string;
+  readonly ppq: number;
+  readonly pixelsPerQuarter: number;
+  readonly selected: boolean;
+  readonly editingLocked: boolean;
+  readonly draft?: boolean;
+  readonly onPointerDown?: (
+    event: ReactPointerEvent<HTMLElement>,
+    note: ControlArrangementMidiNote,
+  ) => void;
+  readonly onResizePointerDown?: (
+    event: ReactPointerEvent<HTMLElement>,
+    note: ControlArrangementMidiNote,
+  ) => void;
+  readonly onContextMenu?: (
+    event: ReactMouseEvent<HTMLElement>,
+    note: ControlArrangementMidiNote,
+  ) => void;
+  readonly onKeySelect?: (noteId: string, additive: boolean) => void;
+}
+
+export function PianoRollNote({
+  note,
+  colour,
+  ppq,
+  pixelsPerQuarter,
+  selected,
+  editingLocked,
+  draft = false,
+  onPointerDown,
+  onResizePointerDown,
+  onContextMenu,
+  onKeySelect,
+}: PianoRollNoteProps): ReactElement {
+  const left = tickToX(note.startTick, ppq, pixelsPerQuarter);
+  const width = Math.max(4, tickToX(note.durationTicks, ppq, pixelsPerQuarter));
+  const alpha = 0.34 + (Math.min(127, Math.max(1, note.velocity)) / 127) * 0.5;
+  const classes = [
+    "midi-piano-roll__note",
+    selected ? "midi-piano-roll__note--selected" : "",
+    editingLocked ? "midi-piano-roll__note--locked" : "",
+    draft ? "midi-piano-roll__note--draft" : "",
+  ]
+    .filter((entry) => entry.length > 0)
+    .join(" ");
+  const style = {
+    left,
+    width,
+    top: pitchToY(note.pitch) + 1,
+    height: MIDI_ROLL_ROW_HEIGHT - 1,
+    "--note-bg": withAlpha(colour, alpha),
+    "--note-border": withAlpha(colour, 0.95),
+    "--note-accent": colour,
+  } as CSSProperties;
+
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    if (draft) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    onKeySelect?.(note.id, event.shiftKey || event.ctrlKey || event.metaKey);
+  };
+
+  return (
+    <div
+      className={classes}
+      style={style}
+      data-testid={draft ? "piano-roll-add-draft" : "piano-roll-note"}
+      data-note-id={note.id}
+      data-pitch={note.pitch}
+      data-note-name={noteName(note.pitch)}
+      data-start-tick={note.startTick}
+      data-duration-ticks={note.durationTicks}
+      data-velocity={note.velocity}
+      data-channel={note.channel}
+      data-selected={selected ? "true" : "false"}
+      data-draft={draft ? "true" : "false"}
+      role={draft ? undefined : "button"}
+      tabIndex={draft ? undefined : 0}
+      aria-label={
+        draft
+          ? undefined
+          : `${noteName(note.pitch)} note at tick ${String(note.startTick)}, duration ${String(note.durationTicks)}, velocity ${String(note.velocity)}`
+      }
+      title={`${noteName(note.pitch)} · tick ${String(note.startTick)} · ${String(note.durationTicks)} ticks · vel ${String(note.velocity)}`}
+      onPointerDown={
+        draft
+          ? undefined
+          : (event) => {
+              onPointerDown?.(event, note);
+            }
+      }
+      onContextMenu={
+        draft
+          ? undefined
+          : (event) => {
+              onContextMenu?.(event, note);
+            }
+      }
+      onKeyDown={onKeyDown}
+    >
+      <span className="midi-piano-roll__note-label">
+        {noteName(note.pitch)}
+      </span>
+      {!draft ? (
+        <span
+          className="midi-piano-roll__note-resize"
+          data-testid="piano-roll-note-resize"
+          data-note-id={note.id}
+          title={
+            editingLocked
+              ? "Stop recording to resize notes"
+              : "Drag to resize note"
+          }
+          onPointerDown={(event) => {
+            onResizePointerDown?.(event, note);
+          }}
+        />
+      ) : null}
+    </div>
+  );
+}

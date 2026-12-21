@@ -1,0 +1,307 @@
+.midi-piano-roll {
+  --pr-gutter-width: 58px;
+  --pr-ruler-height: 24px;
+  --pr-velocity-height: 62px;
+  --pr-sustain-height: 26px;
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  height: clamp(330px, 46vh, 480px);
+  min-width: 0;
+  min-height: 290px;
+  overflow: hidden;
+  border: 1px solid var(--ih-border);
+  border-radius: var(--ih-radius);
+  background: #202020;
+  box-shadow: var(--ih-shadow);
+}
+
+.midi-piano-roll:focus-visible {
+  outline: 1px solid var(--ih-accent);
+  outline-offset: -1px;
+}
+
+.midi-piano-roll__header {
+  flex: 0 0 auto;
+  padding: 6px 10px 4px;
+  background: linear-gradient(180deg, #2c2c2c 0%, #272727 100%);
+}
+
+.midi-piano-roll__title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 8px;
+  min-width: 0;
+}
+
+.midi-piano-roll__badge {
+  flex: none;
+  padding: 1px 6px;
+  border: 1px solid rgb(224 160 60 / 55%);
+  border-radius: 999px;
+  background: var(--ih-accent-soft);
+  color: var(--ih-accent-bright);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.midi-piano-roll__clip-name {
+  overflow: hidden;
+  max-width: 260px;
+  color: var(--ih-text-bright);
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.midi-piano-roll__meta {
+  color: var(--ih-muted);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.midi-piano-roll__sync {
+  color: var(--ih-dim);
+  font-family: var(--ih-mono);
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.midi-piano-roll__close {
+  min-height: 24px;
+  margin-left: auto;
+  padding: 2px 9px;
+  border: 1px solid var(--ih-border-strong);
+  border-radius: 4px;
+  background: var(--ih-panel-raised);
+  color: var(--ih-text);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.midi-piano-roll__close:hover {
+  border-color: var(--ih-accent);
+  color: var(--ih-text-bright);
+}
+
+.midi-piano-roll__close:focus-visible {
+  outline: 2px solid var(--ih-accent);
+  outline-offset: 1px;
+}
+
+.midi-piano-roll__toolbar {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 4px 10px 6px;
+  border-top: 1px solid rgb(0 0 0 / 20%);
+  background: #242424;
+}
+
+.midi-piano-roll__tool-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 2px 6px;
+  border: 1px solid var(--ih-border);
+  border-radius: var(--ih-radius-sm);
+  background: var(--ih-inset);
+}
+
+.midi-piano-roll__tool-group--zoom {
+  margin-left: auto;
+}
+
+.midi-piano-roll__tool-label {
+  color: var(--ih-muted);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.midi-piano-roll__select,
+.midi-piano-roll__number {
+  min-width: 0;
+  height: 23px;
+  padding: 1px 4px;
+  border: 1px solid var(--ih-border);
+  border-radius: 4px;
+  background: var(--ih-panel);
+  color: var(--ih-text-bright);
+  font: inherit;
+  font-size: 10px;
+}
+
+.midi-piano-roll__select {
+  cursor: pointer;
+}
+
+.midi-piano-roll__number {
+  width: 66px;
+  font-family: var(--ih-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.midi-piano-roll__select:focus-visible,
+.midi-piano-roll__number:focus-visible {
+  outline: 2px solid var(--ih-accent);
+  outline-offset: -1px;
+}
+
+.midi-piano-roll__select:disabled,
+.midi-piano-roll__number:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.midi-piano-roll__check {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--ih-text);
+  font-size: 10px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.midi-piano-roll__check input {
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  accent-color: var(--ih-accent);
+}
+
+.midi-piano-roll__check input:disabled {
+  cursor: not-allowed;
+}
+
+.midi-piano-roll__button {
+  min-height: 23px;
+  padding: 1px 7px;
+  border: 1px solid var(--ih-border-strong);
+  border-radius: 4px;
+  background: var(--ih-panel-raised);
+  color: var(--ih-text);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.midi-piano-roll__button--icon {
+  min-width: 22px;
+  padding: 1px 5px;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.midi-piano-roll__button:hover:not(:disabled) {
+  border-color: var(--ih-accent);
+  color: var(--ih-text-bright);
+}
+
+.midi-piano-roll__button:focus-visible {
+  outline: 2px solid var(--ih-accent);
+  outline-offset: 1px;
+}
+
+.midi-piano-roll__button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.midi-piano-roll__zoom-label {
+  min-width: 56px;
+  color: var(--ih-text);
+  font-family: var(--ih-mono);
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.midi-piano-roll__tool-hint {
+  color: var(--ih-dim);
+  font-family: var(--ih-mono);
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.midi-piano-roll__locked {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 4px 10px;
+  border-top: 1px solid rgb(214 166 60 / 45%);
+  border-bottom: 1px solid rgb(214 166 60 / 45%);
+  background: var(--ih-warning-soft);
+  color: #e8cf97;
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+.midi-piano-roll__error {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 10px;
+  border-top: 1px solid rgb(217 97 97 / 55%);
+  border-bottom: 1px solid rgb(217 97 97 / 55%);
+  background: var(--ih-danger-soft);
+  color: #efb0b0;
+  font-size: 10px;
+}
+
+.midi-piano-roll__error-dismiss {
+  flex: none;
+  padding: 0 5px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.midi-piano-roll__error-dismiss:hover {
+  background: rgb(255 255 255 / 10%);
+}
+
+@media (max-width: 900px) {
+  .midi-piano-roll {
+    --pr-gutter-width: 48px;
+    --pr-velocity-height: 54px;
+    height: clamp(300px, 52vh, 430px);
+    min-height: 280px;
+  }
+
+  .midi-piano-roll__sync {
+    display: none;
+  }
+
+  .midi-piano-roll__tool-group--zoom {
+    margin-left: 0;
+  }
+
+  .midi-piano-roll__tool-hint {
+    display: none;
+  }
+
+  .midi-piano-roll__clip-name {
+    max-width: 160px;
+  }
+}

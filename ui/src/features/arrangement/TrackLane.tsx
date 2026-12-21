@@ -65,6 +65,10 @@ interface TrackLaneProps {
     track: ArrangementLaneTrack,
   ) => void;
   readonly onSelectClipKeyboard: (clipId: string) => void;
+  readonly onClipDoubleClick: (
+    event: ReactMouseEvent<HTMLElement>,
+    clip: ControlArrangementClip,
+  ) => void;
   readonly onLoadPeaks: (assetId: string) => void;
 }
 
@@ -89,6 +93,7 @@ export function TrackLane({
   onLanePointerDown,
   onLaneContextMenu,
   onSelectClipKeyboard,
+  onClipDoubleClick,
   onLoadPeaks,
 }: TrackLaneProps): ReactElement {
   const liveClip = liveRecordingClipFor(
@@ -153,6 +158,7 @@ export function TrackLane({
           onTrimPointerDown={onTrimPointerDown}
           onContextMenu={onClipContextMenu}
           onKeyboardSelect={onSelectClipKeyboard}
+          onDoubleClick={onClipDoubleClick}
           onLoadPeaks={onLoadPeaks}
         />
       ))}

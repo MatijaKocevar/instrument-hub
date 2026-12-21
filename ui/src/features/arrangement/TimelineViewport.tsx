@@ -76,6 +76,10 @@ interface TimelineViewportProps {
     track: ArrangementLaneTrack,
   ) => void;
   readonly onSelectClipKeyboard: (clipId: string) => void;
+  readonly onClipDoubleClick: (
+    event: ReactMouseEvent<HTMLElement>,
+    clip: ControlArrangementClip,
+  ) => void;
   readonly onSeek: (tick: number) => void;
   readonly onLoopCommit: (range: LoopRange) => void;
   readonly onLoadPeaks: (assetId: string) => void;
@@ -105,6 +109,7 @@ export function TimelineViewport({
   onLanePointerDown,
   onLaneContextMenu,
   onSelectClipKeyboard,
+  onClipDoubleClick,
   onSeek,
   onLoopCommit,
   onLoadPeaks,
@@ -217,6 +222,7 @@ export function TimelineViewport({
                 onLanePointerDown={onLanePointerDown}
                 onLaneContextMenu={onLaneContextMenu}
                 onSelectClipKeyboard={onSelectClipKeyboard}
+                onClipDoubleClick={onClipDoubleClick}
                 onLoadPeaks={onLoadPeaks}
               />
             ))}

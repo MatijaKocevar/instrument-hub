@@ -7,6 +7,7 @@ import type {
   ControlMidiInputUpdate,
   ControlPatchSourceRequest,
   ControlPatchUpdate,
+  ControlArrangementMidiNote,
   ControlState,
   ControlTrackMidiInput,
   ControlTransportPatch,
@@ -276,6 +277,18 @@ export class AppStore {
   createArrangementClip = (
     clip: ArrangementClipCreateInput,
   ): Promise<boolean> => this.arrangementEdit.createClip(clip);
+
+  replaceArrangementClipNotes = (
+    clipId: string,
+    notes: readonly ControlArrangementMidiNote[],
+  ): Promise<boolean> => this.arrangementEdit.replaceNotes(clipId, notes);
+
+  quantizeArrangementClipNotes = (
+    clipId: string,
+    gridTicks: number,
+    quantizeDurations: boolean,
+  ): Promise<boolean> =>
+    this.arrangementEdit.quantizeNotes(clipId, gridTicks, quantizeDurations);
 
   startRecording = (): Promise<boolean> => this.recording.start();
 

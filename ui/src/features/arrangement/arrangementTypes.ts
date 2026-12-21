@@ -6,6 +6,7 @@ import type {
 } from "../../api/arrangement";
 import type {
   ControlArrangementClip,
+  ControlArrangementMidiNote,
   ControlArrangementSnapshot,
   ControlMidiState,
   ControlState,
@@ -79,6 +80,15 @@ export interface ArrangementPageProps {
     duplicate: ArrangementClipDuplicateInput,
   ) => Promise<boolean>;
   readonly onCreateClip: (clip: ArrangementClipCreateInput) => Promise<boolean>;
+  readonly onReplaceNotes: (
+    clipId: string,
+    notes: readonly ControlArrangementMidiNote[],
+  ) => Promise<boolean>;
+  readonly onQuantizeNotes: (
+    clipId: string,
+    gridTicks: number,
+    quantizeDurations: boolean,
+  ) => Promise<boolean>;
 }
 
 export type ArrangementClipView = ControlArrangementClip;

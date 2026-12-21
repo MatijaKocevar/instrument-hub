@@ -33,6 +33,7 @@ interface ClipInspectorProps {
   readonly onDuplicateSelected: () => void;
   readonly onSplitSelected: () => void;
   readonly onDeleteSelected: () => void;
+  readonly onEditMidi: (clipId: string) => void;
 }
 
 export function ClipInspector({
@@ -50,6 +51,7 @@ export function ClipInspector({
   onDuplicateSelected,
   onSplitSelected,
   onDeleteSelected,
+  onEditMidi,
 }: ClipInspectorProps): ReactElement {
   const count = selectedClips.length;
   const single = count === 1 ? (selectedClips[0] ?? null) : null;
@@ -136,6 +138,19 @@ export function ClipInspector({
           >
             Copy
           </button>
+          {single?.type === "midi" ? (
+            <button
+              type="button"
+              className="clip-action"
+              data-testid="clip-inspector-edit-midi"
+              title="Open MIDI piano roll editor"
+              onClick={() => {
+                if (single !== null) onEditMidi(single.id);
+              }}
+            >
+              Edit MIDI
+            </button>
+          ) : null}
           <button
             type="button"
             className="clip-action clip-action--danger"

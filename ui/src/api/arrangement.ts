@@ -9,7 +9,9 @@ import type {
   ControlArrangementClipMoveRequest,
   ControlArrangementClipSplitRequest,
   ControlArrangementClipUpdate,
+  ControlArrangementMidiNoteInput,
   ControlArrangementSnapshot,
+  ControlArrangementSustainEvent,
   ControlState,
 } from "./types";
 
@@ -39,6 +41,20 @@ export type ArrangementClipDuplicateInput = Omit<
   ControlArrangementClipDuplicateRequest,
   "revision"
 >;
+
+export type ArrangementNotePatch = {
+  startTick?: number;
+  durationTicks?: number;
+  pitch?: number;
+  velocity?: number;
+  channel?: number;
+};
+
+export interface ArrangementNoteQuantizeInput {
+  gridTicks: number;
+  strength?: number;
+  quantizeDurations?: boolean;
+}
 
 export interface ArrangementEndpoints {
   getArrangement(options?: {
@@ -110,6 +126,43 @@ export interface ArrangementEndpoints {
     clipId: string,
     revision: number,
     move: ArrangementClipMoveInput,
+    options?: { signal?: AbortSignal },
+  ): Promise<ControlArrangementSnapshot>;
+
+  replaceArrangementClipNotes(
+    clipId: string,
+    revision: number,
+    notes: readonly ControlArrangementMidiNoteInput[],
+    sustain?: readonly ControlArrangementSustainEvent[],
+    options?: { signal?: AbortSignal },
+  ): Promise<ControlArrangementSnapshot>;
+
+  addArrangementClipNote(
+    clipId: string,
+    revision: number,
+    note: ControlArrangementMidiNoteInput,
+    options?: { signal?: AbortSignal },
+  ): Promise<ControlArrangementSnapshot>;
+
+  updateArrangementClipNote(
+    clipId: string,
+    noteId: string,
+    revision: number,
+    patch: ArrangementNotePatch,
+    options?: { signal?: AbortSignal },
+  ): Promise<ControlArrangementSnapshot>;
+
+  deleteArrangementClipNote(
+    clipId: string,
+    noteId: string,
+    revision: number,
+    options?: { signal?: AbortSignal },
+  ): Promise<ControlArrangementSnapshot>;
+
+  quantizeArrangementClipNotes(
+    clipId: string,
+    revision: number,
+    quantize: ArrangementNoteQuantizeInput,
     options?: { signal?: AbortSignal },
   ): Promise<ControlArrangementSnapshot>;
 }
@@ -355,6 +408,116 @@ export function createArrangementEndpoints(
         error,
         response.status,
         `POST /arrangement/clips/${clipId}/move`,
+      );
+    },
+
+    async replaceArrangementClipNotes(
+      clipId,
+      revision,
+      notes,
+      sustain,
+      options,
+    ) {
+      const { data, error, response } = await client.PUT(
+        "/arrangement/clips/{id}/notes",
+        {
+          params: { path: { id: clipId } },
+          body: {
+            revision,
+            notes: [...notes],
+            ...(sustain !== undefined ? { sustain: [...sustain] } : {}),
+          },
+          ...requestOptions(options?.signal),
+        },
+      );
+
+      if (data !== undefined && isArrangementSnapshot(data)) return data;
+
+      return guard.fail(
+        error,
+        response.status,
+        `PUT /arrangement/clips/${clipId}/notes`,
+      );
+    },
+
+    async addArrangementClipNote(clipId, revision, note, options) {
+      const { data, error, response } = await client.POST(
+        "/arrangement/clips/{id}/notes",
+        {
+          params: { path: { id: clipId } },
+          body: { revision, note },
+          ...requestOptions(options?.signal),
+        },
+      );
+
+      if (data !== undefined && isArrangementSnapshot(data)) return data;
+
+      return guard.fail(
+        error,
+        response.status,
+        `POST /arrangement/clips/${clipId}/notes`,
+      );
+    },
+
+    async updateArrangementClipNote(clipId, noteId, revision, patch, options) {
+      const { data, error, response } = await client.PATCH(
+        "/arrangement/clips/{id}/notes/{noteId}",
+        {
+          params: { path: { id: clipId, noteId } },
+          body: { revision, ...patch },
+          ...requestOptions(options?.signal),
+        },
+      );
+
+      if (data !== undefined && isArrangementSnapshot(data)) return data;
+
+      return guard.fail(
+        error,
+        response.status,
+        `PATCH /arrangement/clips/${clipId}/notes/${noteId}`,
+      );
+    },
+
+    async deleteArrangementClipNote(clipId, noteId, revision, options) {
+      const { data, error, response } = await client.DELETE(
+        "/arrangement/clips/{id}/notes/{noteId}",
+        {
+          params: { path: { id: clipId, noteId } },
+          body: { revision },
+          ...requestOptions(options?.signal),
+        },
+      );
+
+      if (data !== undefined && isArrangementSnapshot(data)) return data;
+
+      return guard.fail(
+        error,
+        response.status,
+        `DELETE /arrangement/clips/${clipId}/notes/${noteId}`,
+      );
+    },
+
+    async quantizeArrangementClipNotes(clipId, revision, quantize, options) {
+      const { data, error, response } = await client.POST(
+        "/arrangement/clips/{id}/notes/quantize",
+        {
+          params: { path: { id: clipId } },
+          body: {
+            revision,
+            gridTicks: quantize.gridTicks,
+            strength: quantize.strength ?? 1,
+            quantizeDurations: quantize.quantizeDurations ?? false,
+          },
+          ...requestOptions(options?.signal),
+        },
+      );
+
+      if (data !== undefined && isArrangementSnapshot(data)) return data;
+
+      return guard.fail(
+        error,
+        response.status,
+        `POST /arrangement/clips/${clipId}/notes/quantize`,
       );
     },
   };

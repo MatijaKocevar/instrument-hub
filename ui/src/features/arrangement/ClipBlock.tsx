@@ -41,6 +41,10 @@ interface ClipBlockProps {
     clip: ControlArrangementClip,
   ) => void;
   readonly onKeyboardSelect: (clipId: string) => void;
+  readonly onDoubleClick: (
+    event: ReactMouseEvent<HTMLElement>,
+    clip: ControlArrangementClip,
+  ) => void;
   readonly onLoadPeaks: (assetId: string) => void;
 }
 
@@ -59,6 +63,7 @@ export function ClipBlock({
   onTrimPointerDown,
   onContextMenu,
   onKeyboardSelect,
+  onDoubleClick,
   onLoadPeaks,
 }: ClipBlockProps): ReactElement {
   const colour = safeClipColour(clip.colour, trackColour);
@@ -123,12 +128,15 @@ export function ClipBlock({
       aria-label={`${clip.name} ${clip.type} clip${clip.muted ? ", muted" : ""}`}
       title={`${clip.name} · ${clip.type.toUpperCase()} · bar ${String(
         Math.floor(clip.startTick / (ppq * 4)) + 1,
-      )}`}
+      )}${clip.type === "midi" ? " · double-click to edit notes" : ""}`}
       onPointerDown={(event) => {
         onPointerDown(event, clip);
       }}
       onContextMenu={(event) => {
         onContextMenu(event, clip);
+      }}
+      onDoubleClick={(event) => {
+        onDoubleClick(event, clip);
       }}
       onKeyDown={onKeyDown}
     >

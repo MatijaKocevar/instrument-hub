@@ -1,11 +1,14 @@
+import { useCallback, useEffect, useState } from "react";
 import type { ReactElement } from "react";
 
+import type { ControlArrangementClip } from "../../api/client";
 import type { ArrangementPageProps } from "./arrangementTypes";
 import { ArrangementHeader } from "./ArrangementHeader";
 import { ArrangementStatus } from "./ArrangementStatus";
 import { ClipContextMenu } from "./ClipContextMenu";
 import { ClipInspector } from "./ClipInspector";
 import { RecordingStatusBanner } from "./RecordingStatusBanner";
+import { MidiPianoRoll } from "./editor/midi/MidiPianoRoll";
 import { TimelineViewport } from "./TimelineViewport";
 import { TrackHeaderColumn } from "./TrackHeaderColumn";
 import { TransportBar } from "./transport/TransportBar";
@@ -48,6 +51,8 @@ export function ArrangementPage({
   onSplitClip,
   onDuplicateClip,
   onCreateClip,
+  onReplaceNotes,
+  onQuantizeNotes,
 }: ArrangementPageProps): ReactElement {
   const prefs = useArrangementPrefs();
   const data = useArrangementData(state, arrangement, midi);
@@ -119,6 +124,47 @@ export function ArrangementPage({
     (arrangementLoading || state === null) && arrangement === null;
   const selectedClip = editing.selectedClips[0] ?? null;
   const clipboardCount = editing.clipboard.clipboard?.clips.length ?? 0;
+  const [midiEditorOpen, setMidiEditorOpen] = useState(false);
+  const singleSelected =
+    editing.selectedClips.length === 1 ? editing.selectedClips[0] : null;
+  const editorClip =
+    midiEditorOpen &&
+    singleSelected !== null &&
+    singleSelected !== undefined &&
+    singleSelected.type === "midi"
+      ? singleSelected
+      : null;
+
+  useEffect(() => {
+    if (!midiEditorOpen) return;
+
+    if (
+      editing.selectedClips.length !== 1 ||
+      singleSelected === null ||
+      singleSelected === undefined ||
+      singleSelected.type !== "midi"
+    )
+      setMidiEditorOpen(false);
+  }, [editing.selectedClips.length, midiEditorOpen, singleSelected]);
+
+  const openMidiEditor = useCallback(
+    (clipId: string): void => {
+      const target = clips.find((clip) => clip.id === clipId);
+
+      if (target === undefined || target.type !== "midi") return;
+
+      editing.selection.selectOnly(clipId);
+      setMidiEditorOpen(true);
+    },
+    [clips, editing.selection],
+  );
+
+  const onClipDoubleClick = useCallback(
+    (_event: unknown, clip: ControlArrangementClip): void => {
+      if (clip.type === "midi") openMidiEditor(clip.id);
+    },
+    [openMidiEditor],
+  );
 
   return (
     <section
@@ -130,6 +176,7 @@ export function ArrangementPage({
       data-clip-count={data.clipMap.total}
       data-selected-count={editing.selectedClips.length}
       data-editing-locked={editingLocked ? "true" : "false"}
+      data-editor-clip-id={editorClip?.id ?? ""}
       data-clipboard-count={clipboardCount}
       data-recording={recording.recordingActive ? "true" : "false"}
       data-recording-state={recording.phase}
@@ -273,6 +320,7 @@ export function ArrangementPage({
             onLanePointerDown={editing.marquee.beginLane}
             onLaneContextMenu={commands.onLaneContextMenu}
             onSelectClipKeyboard={editing.selection.selectOnly}
+            onClipDoubleClick={onClipDoubleClick}
             onSeek={actions.seek}
             onLoopCommit={actions.commitLoop}
             onLoadPeaks={onLoadPeaks}
@@ -292,9 +340,34 @@ export function ArrangementPage({
             onDuplicateSelected={commands.duplicateSelected}
             onSplitSelected={commands.splitSelected}
             onDeleteSelected={commands.deleteSelected}
+            onEditMidi={openMidiEditor}
           />
         </div>
       )}
+
+      {editorClip !== null ? (
+        <MidiPianoRoll
+          clip={editorClip}
+          trackName={
+            data.tracks.find((track) => track.id === editorClip.trackId)
+              ?.name ?? editorClip.trackId
+          }
+          ppq={data.ppq}
+          timeSignature={data.timeSignature}
+          snapEnabled={prefs.snapEnabled}
+          snapTicks={data.snapTicks}
+          transport={data.transport}
+          editingLocked={editingLocked}
+          onReplaceNotes={onReplaceNotes}
+          onQuantizeNotes={onQuantizeNotes}
+          onUpdateClip={onUpdateClip}
+          onSeek={actions.seek}
+          onBlockedEdit={editing.handleBlockedEdit}
+          onClose={() => {
+            setMidiEditorOpen(false);
+          }}
+        />
+      ) : null}
 
       {commands.menu !== null ? (
         <ClipContextMenu
