@@ -14,6 +14,22 @@ export interface ArrangementEndpoints {
     active: boolean,
     options?: { signal?: AbortSignal },
   ): Promise<ControlState>;
+
+  patchArrangement(
+    revision: number,
+    patch: { snapTicks?: number; recordingLatencyCompensationMs?: number },
+    options?: { signal?: AbortSignal },
+  ): Promise<ControlArrangementSnapshot>;
+
+  undoArrangement(
+    revision: number,
+    options?: { signal?: AbortSignal },
+  ): Promise<ControlArrangementSnapshot>;
+
+  redoArrangement(
+    revision: number,
+    options?: { signal?: AbortSignal },
+  ): Promise<ControlArrangementSnapshot>;
 }
 
 function isSnapshot(value: unknown): value is ControlArrangementSnapshot {
@@ -87,6 +103,45 @@ export function createArrangementEndpoints(
       if (data !== undefined && isControlState(data)) return data;
 
       return guard.fail(error, response.status, "POST /arrangement");
+    },
+
+    async patchArrangement(revision, patch, requestOptions) {
+      const { data, error, response } = await client.PATCH("/arrangement", {
+        body: { revision, ...patch },
+        ...(requestOptions?.signal !== undefined
+          ? { signal: requestOptions.signal }
+          : {}),
+      });
+
+      if (data !== undefined && isSnapshot(data)) return data;
+
+      return guard.fail(error, response.status, "PATCH /arrangement");
+    },
+
+    async undoArrangement(revision, requestOptions) {
+      const { data, error, response } = await client.POST("/arrangement/undo", {
+        body: { revision },
+        ...(requestOptions?.signal !== undefined
+          ? { signal: requestOptions.signal }
+          : {}),
+      });
+
+      if (data !== undefined && isSnapshot(data)) return data;
+
+      return guard.fail(error, response.status, "POST /arrangement/undo");
+    },
+
+    async redoArrangement(revision, requestOptions) {
+      const { data, error, response } = await client.POST("/arrangement/redo", {
+        body: { revision },
+        ...(requestOptions?.signal !== undefined
+          ? { signal: requestOptions.signal }
+          : {}),
+      });
+
+      if (data !== undefined && isSnapshot(data)) return data;
+
+      return guard.fail(error, response.status, "POST /arrangement/redo");
     },
   };
 }

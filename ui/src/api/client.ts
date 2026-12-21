@@ -57,6 +57,8 @@ export type {
   ControlProjectDialogRequest,
   ControlProjectDialogStatus,
   ControlProjectOverview,
+  ControlRecordingActionResponse,
+  ControlRecordingState,
   ControlSettings,
   ControlSlot,
   ControlState,

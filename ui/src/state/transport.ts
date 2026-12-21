@@ -6,14 +6,42 @@ import type {
 import type { ActionContext } from "./actionContext";
 import { failureToast } from "./errors";
 
+const TICKS_PER_QUARTER = 960;
+
+function wrapTickIntoLoop(
+  tick: number,
+  loop: ControlTransport["loop"],
+): number {
+  if (!loop.enabled || loop.endTick <= loop.startTick) return tick;
+  if (tick < loop.endTick) return tick;
+
+  const length = loop.endTick - loop.startTick;
+  const offset = (((tick - loop.startTick) % length) + length) % length;
+
+  return loop.startTick + offset;
+}
+
 function mergeTransport(
   previous: ControlTransport,
   patch: ControlTransportPatch,
 ): ControlTransport {
-  const next = { ...previous, ...patch } as ControlTransport;
-  if (patch.loop !== undefined) next.loop = { ...previous.loop, ...patch.loop };
-  if (patch.timeSignature !== undefined)
-    next.timeSignature = { ...previous.timeSignature, ...patch.timeSignature };
+  const { loop, timeSignature, tapTempo, ...scalars } = patch;
+  const next = { ...previous, ...scalars } as ControlTransport;
+
+  if (loop !== undefined) next.loop = { ...previous.loop, ...loop };
+  if (timeSignature !== undefined)
+    next.timeSignature = { ...previous.timeSignature, ...timeSignature };
+
+  if (patch.ppq !== undefined) {
+    const ppq = Math.max(0, patch.ppq);
+    const tick = Math.round(ppq * TICKS_PER_QUARTER);
+
+    next.ppq = ppq;
+    next.positionTicks = wrapTickIntoLoop(tick, next.loop);
+  } else if (loop !== undefined) {
+    next.positionTicks = wrapTickIntoLoop(previous.positionTicks, next.loop);
+  }
+
   return next;
 }
 

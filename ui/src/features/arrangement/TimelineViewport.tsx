@@ -17,6 +17,8 @@ import {
   type TimeSignature,
 } from "./timelineModel";
 import { TrackLane } from "./TrackLane";
+import { LoopRegion } from "./transport/LoopRegion";
+import type { LoopRange } from "./transport/transportModel";
 import type { TimelineViewportModel } from "./useTimelineViewport";
 
 interface TimelineViewportProps {
@@ -26,10 +28,14 @@ interface TimelineViewportProps {
   readonly ppq: number;
   readonly timeSignature: TimeSignature;
   readonly transport: ControlTransport | null;
+  readonly snapEnabled: boolean;
+  readonly snapTicks: number;
   readonly selectedClipId: string | null;
   readonly audioAssets: readonly ControlArrangementAudioAsset[];
   readonly peaks: Readonly<Record<string, readonly ControlWaveformPeak[]>>;
   readonly onSelectClip: (clipId: string | null) => void;
+  readonly onSeek: (tick: number) => void;
+  readonly onLoopCommit: (range: LoopRange) => void;
   readonly onLoadPeaks: (assetId: string) => void;
 }
 
@@ -40,10 +46,14 @@ export function TimelineViewport({
   ppq,
   timeSignature,
   transport,
+  snapEnabled,
+  snapTicks,
   selectedClipId,
   audioAssets,
   peaks,
   onSelectClip,
+  onSeek,
+  onLoopCommit,
   onLoadPeaks,
 }: TimelineViewportProps): ReactElement {
   const { visibleRange, pixelsPerQuarter, contentTicks } = viewport;
@@ -92,6 +102,8 @@ export function TimelineViewport({
         ref={viewport.viewportRef}
         className="arrangement-timeline__viewport"
         data-testid="arrangement-timeline-viewport"
+        tabIndex={0}
+        aria-label="Arrangement timeline"
         data-ppq={ppq}
         data-pixels-per-quarter={pixelsPerQuarter}
         data-scroll-left={Math.round(viewport.scrollLeft)}
@@ -111,6 +123,9 @@ export function TimelineViewport({
             ppq={ppq}
             pixelsPerQuarter={pixelsPerQuarter}
             timeSignature={timeSignature}
+            snapEnabled={snapEnabled}
+            snapTicks={snapTicks}
+            onSeek={onSeek}
           />
           <div className="arrangement-lanes" data-testid="arrangement-lanes">
             {tracks.map((track) => (
@@ -128,6 +143,16 @@ export function TimelineViewport({
               />
             ))}
           </div>
+          {transport !== null ? (
+            <LoopRegion
+              loop={transport.loop}
+              ppq={ppq}
+              pixelsPerQuarter={pixelsPerQuarter}
+              snapEnabled={snapEnabled}
+              snapTicks={snapTicks}
+              onCommit={onLoopCommit}
+            />
+          ) : null}
           <Playhead
             transport={transport}
             ppq={ppq}

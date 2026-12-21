@@ -1,14 +1,9 @@
 import type { ReactElement } from "react";
 
-import type { ControlTransport } from "../../api/client";
 import type { ArrangementEngineSummary } from "./arrangementTypes";
-import { DEFAULT_ZOOM } from "./timelineModel";
-import type { TimelineViewportModel } from "./useTimelineViewport";
 
 interface ArrangementHeaderProps {
   readonly engine: ArrangementEngineSummary;
-  readonly transport: ControlTransport | null;
-  readonly viewport: TimelineViewportModel;
   readonly selectedClipId: string | null;
   readonly selectedClipName: string | null;
 }
@@ -33,30 +28,16 @@ function engineTone(engine: ArrangementEngineSummary): string {
 
 export function ArrangementHeader({
   engine,
-  transport,
-  viewport,
   selectedClipId,
   selectedClipName,
 }: ArrangementHeaderProps): ReactElement {
-  const percent = Math.round((viewport.pixelsPerQuarter / DEFAULT_ZOOM) * 100);
-  const transportLabel =
-    transport === null
-      ? "Awaiting transport"
-      : `${transport.playing ? "Playing" : "Stopped"} · ${String(
-          transport.bar,
-        )}.${String(transport.beat)}.${String(transport.sixteenth)} · ${String(
-          transport.bpm,
-        )} BPM · ${String(transport.timeSignature.numerator)}/${String(
-          transport.timeSignature.denominator,
-        )}`;
-
   return (
     <header className="arrangement-header" data-testid="arrangement-header">
       <div className="arrangement-header__title">
         <p className="arrangement-header__eyebrow">Workspace</p>
         <h1 className="arrangement-header__heading">Arrangement</h1>
         <p className="arrangement-header__lede">
-          Read-only timeline — lanes, route controls and playhead.
+          Multi-track timeline — transport, loop bracket and clip previews.
         </p>
       </div>
 
@@ -87,14 +68,6 @@ export function ArrangementHeader({
         </div>
 
         <span
-          className="arrangement-transport-readout"
-          data-testid="arrangement-transport-readout"
-          data-playing={transport?.playing === true ? "true" : "false"}
-        >
-          {transportLabel}
-        </span>
-
-        <span
           className="arrangement-selection"
           data-testid="arrangement-selection"
           data-selected-clip-id={selectedClipId ?? ""}
@@ -103,48 +76,6 @@ export function ArrangementHeader({
             ? `Selected: ${selectedClipName}`
             : "No clip selected"}
         </span>
-
-        <div
-          className="arrangement-zoom"
-          role="group"
-          aria-label="Timeline zoom"
-        >
-          <button
-            type="button"
-            className="arrangement-zoom__button"
-            data-testid="arrangement-zoom-out"
-            aria-label="Zoom out timeline"
-            disabled={!viewport.canZoomOut}
-            onClick={viewport.zoomOut}
-          >
-            −
-          </button>
-          <span
-            className="arrangement-zoom__label"
-            data-testid="arrangement-zoom-label"
-            data-pixels-per-quarter={viewport.pixelsPerQuarter}
-          >
-            {String(percent)}%
-          </span>
-          <button
-            type="button"
-            className="arrangement-zoom__button"
-            data-testid="arrangement-zoom-in"
-            aria-label="Zoom in timeline"
-            disabled={!viewport.canZoomIn}
-            onClick={viewport.zoomIn}
-          >
-            +
-          </button>
-          <button
-            type="button"
-            className="arrangement-zoom__button arrangement-zoom__button--reset"
-            data-testid="arrangement-zoom-reset"
-            onClick={viewport.resetZoom}
-          >
-            Reset
-          </button>
-        </div>
       </div>
     </header>
   );

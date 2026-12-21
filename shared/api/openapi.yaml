@@ -1559,7 +1559,8 @@ paths:
         (`countingIn` true, `playing` false) and starts advancing after the
         configured bars. If loop is enabled and the position is at or beyond
         `loop.endTick`, the position wraps to `loop.startTick`. `tapTempo: true`
-        registers a tap tempo event and updates `bpm` once an estimate exists.
+        registers a tap tempo event and updates `bpm` once an estimate exists;
+        it is rejected with `409` while `tempoLocked` is true.
         When arrangement mode is active, `playing: true` is rejected with
         `409` while `/arrangement` reports `playbackState` `warming` or
         `error` (including tracks whose audio assets are still loading or

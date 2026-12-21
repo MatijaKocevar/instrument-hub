@@ -4,6 +4,7 @@ import type {
   ControlMidiState,
   ControlState,
   ControlTrack,
+  ControlTransportPatch,
   ControlWaveformPeak,
 } from "../../api/client";
 
@@ -40,6 +41,14 @@ export interface ArrangementPageProps {
     midiInput: NonNullable<ControlTrack["midiInput"]>,
   ) => Promise<boolean>;
   readonly onLoadPeaks: (assetId: string) => void;
+  readonly onUpdateTransport: (
+    patch: ControlTransportPatch,
+  ) => Promise<boolean>;
+  readonly onSetSnapTicks: (snapTicks: number) => Promise<boolean>;
+  readonly onUndo: () => Promise<boolean>;
+  readonly onRedo: () => Promise<boolean>;
+  readonly onStartRecording: () => Promise<boolean>;
+  readonly onStopRecording: () => Promise<boolean>;
 }
 
 export type ArrangementClipView = ControlArrangementClip;
