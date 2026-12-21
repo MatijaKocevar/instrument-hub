@@ -2,50 +2,28 @@ import { useEffect, useMemo } from "react";
 import type { ReactElement } from "react";
 
 import type {
+  ControlArrangementAudioAsset,
   ControlArrangementAudioClip,
   ControlWaveformPeak,
 } from "../../api/client";
+import {
+  buildWaveformColumns,
+  gainFactorForDb,
+  sanitizePeaks,
+  waveformMaxAbs,
+} from "./model/audioWaveform";
 
-const MAX_BUCKETS = 160;
 const PLACEHOLDER_BARS = 28;
+const PREVIEW_COLUMNS_WIDTH = 0.8;
 
 interface AudioClipPreviewProps {
   readonly clip: ControlArrangementAudioClip;
+  readonly asset: ControlArrangementAudioAsset | undefined;
   readonly peaks: readonly ControlWaveformPeak[] | undefined;
+  readonly peakError: string;
   readonly decodeStatus: string;
   readonly assetError: string;
   readonly onLoadPeaks: (assetId: string) => void;
-}
-
-function samplePeaks(
-  peaks: readonly ControlWaveformPeak[],
-): readonly ControlWaveformPeak[] {
-  if (peaks.length <= MAX_BUCKETS) return peaks;
-
-  const size = Math.ceil(peaks.length / MAX_BUCKETS);
-  const sampled: ControlWaveformPeak[] = [];
-
-  for (let start = 0; start < peaks.length; start += size) {
-    let min = 1;
-    let max = -1;
-
-    for (
-      let index = start;
-      index < Math.min(peaks.length, start + size);
-      index += 1
-    ) {
-      const peak = peaks[index];
-
-      if (peak === undefined) continue;
-
-      min = Math.min(min, peak.min);
-      max = Math.max(max, peak.max);
-    }
-
-    if (max >= min) sampled.push({ min, max });
-  }
-
-  return sampled;
 }
 
 function placeholderBars(): ReactElement[] {
@@ -68,48 +46,88 @@ function placeholderBars(): ReactElement[] {
   });
 }
 
+function clampUnit(value: number): number {
+  return Math.min(1, Math.max(-1, value));
+}
+
 export function AudioClipPreview({
   clip,
+  asset,
   peaks,
+  peakError,
   decodeStatus,
   assetError,
   onLoadPeaks,
 }: AudioClipPreviewProps): ReactElement {
   useEffect(() => {
-    if (decodeStatus === "ready" && peaks === undefined)
+    if (
+      decodeStatus === "ready" &&
+      peaks === undefined &&
+      peakError.length === 0
+    )
       onLoadPeaks(clip.assetId);
-  }, [clip.assetId, decodeStatus, onLoadPeaks, peaks]);
+  }, [clip.assetId, decodeStatus, onLoadPeaks, peakError, peaks]);
 
-  const buckets = useMemo(
-    () => (peaks !== undefined ? samplePeaks(peaks) : []),
-    [peaks],
-  );
-  const maxAmplitude = useMemo(() => {
-    let maximum = 0;
+  const sanitized = useMemo(() => sanitizePeaks(peaks), [peaks]);
+  const columns = useMemo(() => {
+    if (sanitized.state !== "ready") return [];
 
-    for (const peak of buckets) {
-      maximum = Math.max(maximum, Math.abs(peak.min), Math.abs(peak.max));
-    }
+    return buildWaveformColumns({
+      peaks: sanitized.peaks,
+      peakBucketFrames: asset?.peakBucketFrames ?? 0,
+      assetLengthSamples: asset?.lengthSamples ?? 0,
+      clip,
+      referenceMax: sanitized.maxAbs,
+      contentWidthPx: 100,
+      startPx: 0,
+      endPx: 100,
+      columnWidthPx: PREVIEW_COLUMNS_WIDTH,
+    });
+  }, [asset?.lengthSamples, asset?.peakBucketFrames, clip, sanitized]);
 
-    return Math.max(0.05, maximum);
-  }, [buckets]);
+  const errorText =
+    assetError.length > 0
+      ? assetError
+      : peakError.length > 0
+        ? peakError
+        : (sanitized.error ?? "");
   const state =
-    decodeStatus === "error"
+    assetError.length > 0 ||
+    peakError.length > 0 ||
+    sanitized.state === "corrupt" ||
+    sanitized.state === "empty"
       ? "error"
-      : peaks !== undefined
+      : sanitized.state === "ready"
         ? "peaks"
         : decodeStatus === "loading"
           ? "loading"
           : "placeholder";
+  const gain = gainFactorForDb(clip.gainDb);
+  const maxAbs = useMemo(
+    () => waveformMaxAbs(columns, clip.gainDb),
+    [clip.gainDb, columns],
+  );
+  const fadeInX = (clip.fadeInTicks / Math.max(1, clip.lengthTicks)) * 100;
+  const fadeOutX =
+    100 - (clip.fadeOutTicks / Math.max(1, clip.lengthTicks)) * 100;
 
   return (
     <div
       className="arrangement-clip__preview arrangement-clip__preview--audio"
       data-testid="clip-audio-preview"
       data-state={state}
-      data-peak-count={buckets.length}
+      data-peak-count={columns.length}
+      data-column-count={columns.length}
       data-decode-status={decodeStatus}
-      title={assetError.length > 0 ? assetError : undefined}
+      data-source-offset-samples={clip.sourceOffsetSamples}
+      data-length-samples={clip.lengthSamples}
+      data-gain-db={clip.gainDb}
+      data-fade-in-ticks={clip.fadeInTicks}
+      data-fade-out-ticks={clip.fadeOutTicks}
+      data-muted={clip.muted ? "true" : "false"}
+      data-channels={asset?.channels ?? ""}
+      data-wave-max-abs={maxAbs.toFixed(3)}
+      title={errorText.length > 0 ? errorText : undefined}
     >
       {state === "peaks" ? (
         <svg
@@ -118,29 +136,40 @@ export function AudioClipPreview({
           preserveAspectRatio="none"
           aria-hidden="true"
         >
-          {buckets.map((peak, index) => {
-            const top =
-              12 - Math.min(1, Math.max(-1, peak.max / maxAmplitude)) * 10;
-            const bottom =
-              12 - Math.min(1, Math.max(-1, peak.min / maxAmplitude)) * 10;
-            const height = Math.max(0.8, Math.abs(bottom - top));
+          {columns.map((column, index) => {
+            const scale = gain * column.fade;
+            const top = 12 - clampUnit(column.max * scale) * 10;
+            const bottom = 12 - clampUnit(column.min * scale) * 10;
+            const height = Math.max(0.5, Math.abs(bottom - top));
 
             return (
               <rect
                 key={index}
-                x={(index / buckets.length) * 100}
+                x={column.x}
                 y={Math.min(top, bottom)}
-                width={Math.max(0.25, (100 / buckets.length) * 0.72)}
+                width={Math.max(0.25, column.width * 0.85)}
                 height={height}
-                rx={0.35}
+                rx={0.3}
                 fill="currentColor"
               />
             );
           })}
+          <path
+            data-testid="clip-audio-fade-envelope"
+            d={`M 0 23 L ${fadeInX.toFixed(2)} 1 L ${fadeOutX.toFixed(2)} 1 L 100 23 Z`}
+            fill="currentColor"
+            fillOpacity={0.1}
+            stroke="currentColor"
+            strokeOpacity={0.55}
+            strokeWidth={1}
+            vectorEffect="non-scaling-stroke"
+          />
         </svg>
       ) : state === "error" ? (
         <span className="arrangement-clip__preview-error">
-          Audio unavailable
+          {sanitized.state === "corrupt"
+            ? "Waveform corrupt"
+            : "Audio unavailable"}
         </span>
       ) : (
         <svg

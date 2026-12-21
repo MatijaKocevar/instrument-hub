@@ -41,6 +41,7 @@ export function ArrangementRoute({
       arrangementLoading={app.arrangementLoading}
       arrangementError={app.arrangementError}
       arrangementPeaks={app.arrangementPeaks}
+      arrangementPeakErrors={app.arrangementPeakErrors}
       onRetry={() => {
         void store.enterArrangement();
       }}
@@ -50,8 +51,8 @@ export function ArrangementRoute({
       onSetMidiInput={(index, midiInput) =>
         store.setTrackMidiInput(index, midiInput)
       }
-      onLoadPeaks={(assetId) => {
-        void store.loadArrangementPeaks(assetId);
+      onLoadPeaks={(assetId, force) => {
+        void store.loadArrangementPeaks(assetId, force === true);
       }}
       onUpdateTransport={(patch) => store.updateTransport(patch)}
       onPatchTrack={(trackId, patch) =>

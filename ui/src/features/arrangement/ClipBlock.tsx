@@ -27,6 +27,7 @@ interface ClipBlockProps {
   readonly editingLocked: boolean;
   readonly audioAssets: readonly ControlArrangementAudioAsset[];
   readonly peaks: readonly ControlWaveformPeak[] | undefined;
+  readonly peakError: string;
   readonly onPointerDown: (
     event: ReactPointerEvent<HTMLElement>,
     clip: ControlArrangementClip,
@@ -59,6 +60,7 @@ export function ClipBlock({
   editingLocked,
   audioAssets,
   peaks,
+  peakError,
   onPointerDown,
   onTrimPointerDown,
   onContextMenu,
@@ -183,7 +185,9 @@ export function ClipBlock({
         ) : (
           <AudioClipPreview
             clip={clip}
+            asset={asset}
             peaks={peaks}
+            peakError={peakError}
             decodeStatus={asset?.decodeStatus ?? "loading"}
             assetError={asset?.error ?? ""}
             onLoadPeaks={onLoadPeaks}

@@ -2,6 +2,7 @@ import type { ReactElement } from "react";
 
 import type { ArrangementClipPatch } from "../../api/arrangement";
 import type {
+  ControlArrangementAudioAsset,
   ControlArrangementAudioClip,
   ControlArrangementClip,
 } from "../../api/client";
@@ -19,6 +20,7 @@ interface ClipInspectorProps {
   readonly timeSignature: TimeSignature;
   readonly editingLocked: boolean;
   readonly clipboardCount: number;
+  readonly audioAssets: readonly ControlArrangementAudioAsset[];
   readonly assetLengthFor: (clip: ControlArrangementAudioClip) => number | null;
   readonly onUpdateClip: (
     clipId: string,
@@ -34,6 +36,7 @@ interface ClipInspectorProps {
   readonly onSplitSelected: () => void;
   readonly onDeleteSelected: () => void;
   readonly onEditMidi: (clipId: string) => void;
+  readonly onEditAudio: (clipId: string) => void;
 }
 
 export function ClipInspector({
@@ -43,6 +46,7 @@ export function ClipInspector({
   timeSignature,
   editingLocked,
   clipboardCount,
+  audioAssets,
   assetLengthFor,
   onUpdateClip,
   onMoveClip,
@@ -52,11 +56,16 @@ export function ClipInspector({
   onSplitSelected,
   onDeleteSelected,
   onEditMidi,
+  onEditAudio,
 }: ClipInspectorProps): ReactElement {
   const count = selectedClips.length;
   const single = count === 1 ? (selectedClips[0] ?? null) : null;
   const trackName = (trackId: string): string =>
     tracks.find((track) => track.id === trackId)?.name ?? trackId;
+  const singleAudioAsset =
+    single?.type === "audio"
+      ? audioAssets.find((asset) => asset.id === single.assetId)
+      : undefined;
 
   return (
     <aside
@@ -151,6 +160,19 @@ export function ClipInspector({
               Edit MIDI
             </button>
           ) : null}
+          {single?.type === "audio" ? (
+            <button
+              type="button"
+              className="clip-action"
+              data-testid="clip-inspector-edit-audio"
+              title="Open audio waveform editor"
+              onClick={() => {
+                if (single !== null) onEditAudio(single.id);
+              }}
+            >
+              Edit Audio
+            </button>
+          ) : null}
           <button
             type="button"
             className="clip-action clip-action--danger"
@@ -191,6 +213,10 @@ export function ClipInspector({
           ) : (
             <AudioInspectorFields
               clip={single as ControlArrangementAudioClip}
+              assetLengthSamples={assetLengthFor(
+                single as ControlArrangementAudioClip,
+              )}
+              channels={singleAudioAsset?.channels}
               ppq={ppq}
               timeSignature={timeSignature}
               editingLocked={editingLocked}

@@ -54,6 +54,7 @@ interface TimelineViewportProps {
   readonly marquee: MarqueeRect | null;
   readonly audioAssets: readonly ControlArrangementAudioAsset[];
   readonly peaks: Readonly<Record<string, readonly ControlWaveformPeak[]>>;
+  readonly peakErrors: Readonly<Record<string, string>>;
   readonly onClipPointerDown: (
     event: ReactPointerEvent<HTMLElement>,
     clip: ControlArrangementClip,
@@ -103,6 +104,7 @@ export function TimelineViewport({
   marquee,
   audioAssets,
   peaks,
+  peakErrors,
   onClipPointerDown,
   onTrimPointerDown,
   onClipContextMenu,
@@ -214,6 +216,7 @@ export function TimelineViewport({
                 dragGhost={dragView.ghostForTrack(track.id)}
                 audioAssets={audioAssets}
                 peaks={peaks}
+                peakErrors={peakErrors}
                 recordingPhase={recordingPhase}
                 recordingPreview={recordingPreviews.get(track.id)}
                 onClipPointerDown={onClipPointerDown}
