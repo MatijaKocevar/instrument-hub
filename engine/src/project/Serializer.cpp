@@ -1,5 +1,6 @@
 #include "Serializer.h"
 
+#include "project/serializer/AudioMedia.h"
 #include "project/serializer/Container.h"
 #include "project/serializer/PluginStateBlob.h"
 #include "project/serializer/SetManifest.h"
@@ -26,6 +27,8 @@ bool Serializer::save(const SetFile& set, const juce::File& file, juce::String& 
         serializer::addEntry(builder, chunk.data, juce::String(pluginStateEntryPath(chunk.uuid)),
                              6);
     }
+
+    if (!serializer::addAudioMediaEntries(builder, set, error)) return false;
 
     const auto parent = file.getParentDirectory();
 
@@ -146,6 +149,8 @@ bool Serializer::load(const juce::File& file, SetFile& destination, juce::String
     if (mappingData.getSize() > 0)
         set.mappingYaml.assign(static_cast<const char*>(mappingData.getData()),
                                mappingData.getSize());
+
+    if (!serializer::extractAudioMediaEntries(zip, file, set, error)) return false;
 
     if (!set.validate(error)) return false;
 

@@ -87,6 +87,12 @@ Session::~Session() {
     closeDevice();
     resetRecordingState();
 
+    if (engine != nullptr)
+        for (int slot = 0; slot < engine->getNumSlots(); ++slot)
+            engine->getSlot(slot).setClipAudioSource(nullptr);
+
+    audioClipReaders.clear();
+
     if (editorHost != nullptr) editorHost->closeAll();
 
     if (mirrorSync != nullptr) mirrorSync->shutdown();

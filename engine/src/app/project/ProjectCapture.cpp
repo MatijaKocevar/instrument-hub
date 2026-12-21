@@ -58,7 +58,8 @@ std::string pluginStateIdForSlot(int slot) { return "slot-" + std::to_string(slo
 
 bool captureProject(ihub::Session& session, const Api::StateStore& state,
                     const project::SetFile& base, const std::vector<int>& touchedSlots,
-                    project::SetFile& destination, juce::String& error) {
+                    const juce::File& targetFile, project::SetFile& destination,
+                    juce::String& error) {
     for (const int slot : touchedSlots) {
         if (slot >= 0) (void)session.capturePluginState(slot);
     }
@@ -186,6 +187,14 @@ bool captureProject(ihub::Session& session, const Api::StateStore& state,
     set.transport.metronome = transport.metronome;
     set.transport.countInBars = transport.countInBars;
     set.arrangement = session.getArrangementModel().snapshot().data;
+
+    std::string mediaError;
+
+    if (!session.captureAudioAssetsForProject(targetFile.getFullPathName().toStdString(),
+                                              set.audioAssets, mediaError)) {
+        error = juce::String(mediaError);
+        return false;
+    }
 
     if (!set.validate(error)) return false;
 

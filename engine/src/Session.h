@@ -5,6 +5,7 @@
 #include "api/state/AudioState.h"
 #include "api/state/PluginPageState.h"
 #include "arrangement/ArrangementModel.h"
+#include "audio/ArrangementAudioClipReader.h"
 #include "audio/ArrangementMidiScheduler.h"
 #include "audio/ArrangementMix.h"
 #include "audio/ArrangementPlayback.h"
@@ -280,6 +281,17 @@ public:
 
     bool loadArrangementData(const arrangement::ArrangementData& data, std::string& error);
 
+    bool loadAudioAssets(const std::vector<recording::AudioAssetRecord>& records,
+                         std::string& error);
+
+    bool captureAudioAssetsForProject(const std::string& projectFilePath,
+                                      std::vector<recording::AudioAssetRecord>& out,
+                                      std::string& error);
+
+    bool pollAudioAssets();
+
+    bool hasAudioClips() const;
+
     void refreshArrangementPlayback();
 
     bool canStartArrangementPlayback(std::string& error) const;
@@ -348,7 +360,8 @@ private:
     void onArrangementSlotChanged(int slot);
     void refreshArrangementRenderState();
     bool arrangementSlotHasSource(int slot) const noexcept;
-    void renderArrangementBlock(int numSamples, std::uint64_t blockId) noexcept;
+    void renderArrangementBlock(int numSamples, std::uint64_t blockId,
+                                const arrangement::PlaybackSnapshot* playback) noexcept;
 
     void resetRecordingState() noexcept;
     void captureRoutedMidiForRecording(int numSamples) noexcept;
@@ -495,6 +508,8 @@ private:
     recording::SpoolJournal spoolJournal;
     bool spoolJournalExists = false;
     std::string spoolError;
+    std::vector<std::unique_ptr<AudioEngine::ArrangementAudioClipReader>> audioClipReaders;
+    std::atomic<std::uint64_t> audioAssetsPolledRevision{0};
     std::vector<juce::MidiBuffer> arrangementMidiBuffers;
     std::vector<juce::MidiBuffer> liveMidiBuffers;
     std::vector<session::MidiBridge::TaggedEvent> liveMidiEvents;

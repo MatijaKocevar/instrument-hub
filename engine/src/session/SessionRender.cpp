@@ -13,7 +13,8 @@ bool Session::pushMidi(std::string_view sourceId, const juce::MidiMessage& messa
     return midi.push(sourceId, message);
 }
 
-void Session::renderArrangementBlock(int numSamples, std::uint64_t blockId) noexcept {
+void Session::renderArrangementBlock(int numSamples, std::uint64_t blockId,
+                                     const arrangement::PlaybackSnapshot* playback) noexcept {
     const std::uint64_t mask = arrangementMix->getTrackMask() & arrangementMix->getReadyMask();
 
     if (mask == 0) return;
@@ -36,6 +37,14 @@ void Session::renderArrangementBlock(int numSamples, std::uint64_t blockId) noex
         const bool trackAudible = slotObject.getGain() > 0.0f;
         const bool clipAudible = trackAudible && (audioCaptureMask & bit) == 0;
         arrangementScheduler.fillTrackMidi(slot, numSamples, trackMidi, clipAudible);
+
+        if (slot < static_cast<int>(audioClipReaders.size()) &&
+            audioClipReaders[static_cast<std::size_t>(slot)] != nullptr) {
+            audioClipReaders[static_cast<std::size_t>(slot)]->beginBlock(
+                transportControl.getTransport().getBlockTimeline(), playback,
+                arrangementActiveFlag.load(std::memory_order_acquire), mask,
+                slotObject.isClipPlaybackMuted() || !clipAudible);
+        }
 
         if (slot < static_cast<int>(liveMidiBuffers.size()))
             for (const auto metadata : liveMidiBuffers[static_cast<std::size_t>(slot)])
@@ -75,7 +84,8 @@ void Session::renderInternal(int numSamples, juce::MidiBuffer& midiBuffer) noexc
                                     arrangementActiveFlag.load(std::memory_order_acquire),
                                     readyMask);
 
-    if (arrangementMix->shouldRenderArrangement()) renderArrangementBlock(samples, blockId);
+    if (arrangementMix->shouldRenderArrangement())
+        renderArrangementBlock(samples, blockId, playback);
 
     const juce::AudioBuffer<float>* stageOutput = nullptr;
 

@@ -4,6 +4,7 @@
 #include "project/Migrations.h"
 #include "project/serializer/JsonFields.h"
 #include "project/serializer/PluginStateBlob.h"
+#include "project/serializer/SetAudioAssets.h"
 #include "project/serializer/SetPatch.h"
 #include "project/serializer/SetTransport.h"
 
@@ -24,6 +25,7 @@ juce::String makeManifest(const SetFile& set) {
 
     object->setProperty("transport", transportToVar(set.transport));
     object->setProperty("arrangement", ihub::arrangement::arrangementDataToVar(set.arrangement));
+    object->setProperty("audioAssets", audioAssetsToVar(set.audioAssets));
 
     juce::Array<var> slots;
 
@@ -95,6 +97,8 @@ bool parseManifest(const juce::MemoryBlock& manifest, SetFile& set,
             return false;
         }
     }
+
+    if (!parseAudioAssets(root, set, error)) return false;
 
     var mapping;
 

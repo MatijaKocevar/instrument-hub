@@ -15,6 +15,11 @@ bool loadProjectSession(const juce::File& projectFile, SessionConfig& config, ju
 
     if (!project::Serializer::load(projectFile, set, error)) return false;
 
+    return loadProjectSessionFromSet(set, config, error);
+}
+
+bool loadProjectSessionFromSet(const project::SetFile& set, SessionConfig& config,
+                               juce::String& error) {
     Controller::SetMapping document;
     Controller::MappingError mappingError;
 

@@ -497,7 +497,17 @@ void attachSession(StateStore& state, Server& server, ihub::Session& session) {
             }
         }
 
-        if (object->hasProperty("bpm")) transport.setBpm(next.bpm);
+        if (object->hasProperty("bpm")) {
+            if (session.hasAudioClips() && std::abs(next.bpm - transport.getBpm()) > 1.0e-9) {
+                status = 409;
+                error =
+                    "cannot change BPM while audio clips exist; audio plays at its recorded "
+                    "tempo; delete audio clips to unlock tempo";
+                return false;
+            }
+
+            transport.setBpm(next.bpm);
+        }
 
         if (object->hasProperty("loop")) {
             AudioEngine::Transport::LoopState loop;
@@ -597,6 +607,7 @@ void attachSession(StateStore& state, Server& server, ihub::Session& session) {
         const auto recording = session.getRecordingStatus();
         transport.recording = recording.active;
         transport.recordingTracks = recording.armedTrackIds;
+        transport.tempoLocked = session.hasAudioClips();
         return transport;
     });
 
@@ -612,6 +623,7 @@ void attachSession(StateStore& state, Server& server, ihub::Session& session) {
         arrangement.canUndo = domain.canUndo;
         arrangement.canRedo = domain.canRedo;
         arrangement.clipCount = static_cast<int>(domain.data.clips.size());
+        arrangement.audioAssets = session.getAudioAssetSummaries();
         arrangement.tracks.reserve(status.tracks.size());
 
         for (const auto& source : status.tracks) {
@@ -770,6 +782,11 @@ void attachSession(StateStore& state, Server& server, ihub::Session& session) {
 
     const auto lastRecordingNotify = std::make_shared<juce::int64>(0);
     server.setProgressHandler([&session, &state, lastRecordingNotify] {
+        if (session.pollAudioAssets()) {
+            state.notifyChanged("arrangement", -1);
+            state.notifyChanged("recording", -1);
+        }
+
         if (!session.pollRecording()) return;
 
         const auto now = static_cast<juce::int64>(juce::Time::getMillisecondCounter());

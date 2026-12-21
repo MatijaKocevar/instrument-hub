@@ -16,6 +16,7 @@ juce::var audioAssetSummaryToVar(const ihub::recording::AudioAssetSummary& asset
     object->setProperty("projectPath", juce::String(asset.projectPath));
     object->setProperty("wavPath", juce::String(asset.wavPath));
     object->setProperty("peaksPath", juce::String(asset.peaksPath));
+    object->setProperty("mediaEntry", juce::String(asset.mediaEntry));
     object->setProperty("format", juce::String(asset.format));
     object->setProperty("recordedSampleRate", asset.recordedSampleRate);
     object->setProperty("recordedBpm", asset.recordedBpm);
@@ -24,6 +25,8 @@ juce::var audioAssetSummaryToVar(const ihub::recording::AudioAssetSummary& asset
     object->setProperty("peakBucketFrames", asset.peakBucketFrames);
     object->setProperty("peakCount", asset.peakCount);
     object->setProperty("status", juce::String(asset.status));
+    object->setProperty("decodeStatus", juce::String(asset.decodeStatus));
+    object->setProperty("playbackSampleRate", asset.playbackSampleRate);
     object->setProperty("error", juce::String(asset.error));
     object->setProperty("createdAtMs", static_cast<juce::int64>(asset.createdAtMs));
     return root;

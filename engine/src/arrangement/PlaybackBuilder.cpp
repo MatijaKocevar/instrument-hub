@@ -57,9 +57,16 @@ void hashMidiClip(std::uint64_t& hash, const MidiClip& clip) noexcept {
 }  // namespace detail
 
 std::unique_ptr<PlaybackSnapshot> buildPlaybackSnapshot(
-    const ArrangementData& data, const std::vector<PlaybackTrackBinding>& bindings, int slotCount) {
+    const ArrangementData& data, const std::vector<PlaybackTrackBinding>& bindings, int slotCount,
+    const std::vector<PlaybackAudioAsset>& audioAssets) {
     auto snapshot = std::make_unique<PlaybackSnapshot>();
     snapshot->tracks.resize(static_cast<std::size_t>(std::max(0, slotCount)));
+
+    std::vector<const PlaybackAudioAsset*> assetLookup;
+    assetLookup.reserve(audioAssets.size());
+
+    for (const auto& asset : audioAssets)
+        if (asset.pcm != nullptr) assetLookup.push_back(&asset);
 
     struct SlotHash {
         int slot = -1;
@@ -82,27 +89,44 @@ std::unique_ptr<PlaybackSnapshot> buildPlaybackSnapshot(
     std::uint32_t nextTag = 1;
 
     for (const auto& clip : data.clips) {
-        const auto* midi = std::get_if<MidiClip>(&clip);
-        if (midi == nullptr) continue;
+        if (const auto* midi = std::get_if<MidiClip>(&clip)) {
+            const auto binding = std::find_if(
+                bindings.begin(), bindings.end(),
+                [midi](const PlaybackTrackBinding& item) { return item.id == midi->trackId; });
+
+            if (binding == bindings.end() || binding->slot < 0 || binding->slot >= slotCount)
+                continue;
+
+            auto hashEntry = std::find_if(
+                hashes.begin(), hashes.end(),
+                [&binding](const SlotHash& entry) { return entry.slot == binding->slot; });
+
+            if (hashEntry == hashes.end()) continue;
+
+            detail::hashMidiClip(hashEntry->hash, *midi);
+
+            if (midi->muted) continue;
+
+            detail::appendPlaybackClip(snapshot->tracks[static_cast<std::size_t>(binding->slot)],
+                                       *midi, nextTag);
+            continue;
+        }
+
+        const auto* audio = std::get_if<AudioClip>(&clip);
+        if (audio == nullptr || audio->muted) continue;
 
         const auto binding = std::find_if(
             bindings.begin(), bindings.end(),
-            [midi](const PlaybackTrackBinding& item) { return item.id == midi->trackId; });
+            [audio](const PlaybackTrackBinding& item) { return item.id == audio->trackId; });
 
         if (binding == bindings.end() || binding->slot < 0 || binding->slot >= slotCount) continue;
 
-        auto hashEntry =
-            std::find_if(hashes.begin(), hashes.end(),
-                         [&binding](const SlotHash& entry) { return entry.slot == binding->slot; });
+        const auto asset = std::find_if(
+            assetLookup.begin(), assetLookup.end(),
+            [audio](const PlaybackAudioAsset* item) { return item->id == audio->assetId; });
 
-        if (hashEntry == hashes.end()) continue;
-
-        detail::hashMidiClip(hashEntry->hash, *midi);
-
-        if (midi->muted) continue;
-
-        detail::appendPlaybackClip(snapshot->tracks[static_cast<std::size_t>(binding->slot)], *midi,
-                                   nextTag);
+        detail::appendPlaybackAudioClip(snapshot->tracks[static_cast<std::size_t>(binding->slot)],
+                                        *audio, asset != assetLookup.end() ? *asset : nullptr);
     }
 
     for (const auto& entry : hashes) {

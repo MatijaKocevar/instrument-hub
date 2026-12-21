@@ -151,7 +151,7 @@ bool ProjectAutosave::saveNow(juce::String* errorOut, bool force) {
     project::SetFile set;
     juce::String captureError;
 
-    if (!handler(set, slots, captureError)) {
+    if (!handler(set, slots, target, captureError)) {
         {
             const std::lock_guard<std::mutex> lock(mutex);
             error = captureError.isNotEmpty() ? captureError.toStdString()

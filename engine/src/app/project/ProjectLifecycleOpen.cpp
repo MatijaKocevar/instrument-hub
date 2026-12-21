@@ -31,7 +31,7 @@ bool ProjectLifecycle::openProject(const juce::File& file, bool remember, std::s
     ihub::SessionConfig config;
     juce::String configError;
 
-    if (!loadProjectSession(file, config, configError)) {
+    if (!loadProjectSessionFromSet(*set, config, configError)) {
         error = configError.toStdString();
         return false;
     }

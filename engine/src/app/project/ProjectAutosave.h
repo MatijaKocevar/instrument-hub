@@ -19,8 +19,9 @@ namespace ihub::app {
 
 class ProjectAutosave final : private juce::Timer {
 public:
-    using CaptureHandler = std::function<bool(
-        project::SetFile&, const std::vector<int>& touchedSlots, juce::String& error)>;
+    using CaptureHandler =
+        std::function<bool(project::SetFile&, const std::vector<int>& touchedSlots,
+                           const juce::File& targetFile, juce::String& error)>;
 
     explicit ProjectAutosave(juce::File projectFile, int debounceMs = 500);
     ~ProjectAutosave() override;
