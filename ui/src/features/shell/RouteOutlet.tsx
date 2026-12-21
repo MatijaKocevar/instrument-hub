@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 
 import type { RouterState } from "../../state/router";
+import { ArrangementRoute } from "./ArrangementRoute";
 import { AudioRoute } from "./AudioRoute";
 import { GridRoute } from "./GridRoute";
 import { PluginsRoute } from "./PluginsRoute";
@@ -16,6 +17,8 @@ export function RouteOutlet({
 }): ReactElement {
   if (router.route === "grid")
     return <GridRoute router={router} shell={shell} />;
+
+  if (router.route === "arrangement") return <ArrangementRoute shell={shell} />;
 
   if (router.route === "plugins") return <PluginsRoute shell={shell} />;
 

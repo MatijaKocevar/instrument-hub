@@ -9,6 +9,19 @@ export type ControlArrangementState = components["schemas"]["ArrangementState"];
 export type ControlArrangementTrack = components["schemas"]["ArrangementTrack"];
 export type ControlArrangementModeRequest =
   components["schemas"]["ArrangementModeRequest"];
+export type ControlArrangementSnapshot =
+  components["schemas"]["ArrangementSnapshot"];
+export type ControlArrangementClip = components["schemas"]["ArrangementClip"];
+export type ControlArrangementMidiClip =
+  components["schemas"]["ArrangementMidiClip"];
+export type ControlArrangementAudioClip =
+  components["schemas"]["ArrangementAudioClip"];
+export type ControlArrangementMidiNote =
+  components["schemas"]["ArrangementMidiNote"];
+export type ControlArrangementAudioAsset =
+  components["schemas"]["AudioAssetSummary"];
+export type ControlAudioAsset = components["schemas"]["AudioAsset"];
+export type ControlWaveformPeak = components["schemas"]["WaveformPeak"];
 export type ControlAudioState = components["schemas"]["AudioState"];
 export type ControlAudioDevice = components["schemas"]["AudioDevice"];
 export type ControlAudioMeasurement = components["schemas"]["AudioMeasurement"];

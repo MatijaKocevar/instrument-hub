@@ -1,5 +1,9 @@
 import createClient from "openapi-fetch";
 
+import {
+  createArrangementEndpoints,
+  type ArrangementEndpoints,
+} from "./arrangement";
 import { createAudioEndpoints, type AudioEndpoints } from "./audio";
 import { createFxEndpoints, type FxEndpoints } from "./fx";
 import { createMasterEndpoints, type MasterEndpoints } from "./master";
@@ -7,10 +11,21 @@ import { createMidiEndpoints, type MidiEndpoints } from "./midi";
 import { createPairingEndpoints, type PairingEndpoints } from "./pairing";
 import { createPluginEndpoints, type PluginEndpoints } from "./plugins";
 import { createProjectEndpoints, type ProjectEndpoints } from "./project";
+import { createRecordingEndpoints, type RecordingEndpoints } from "./recording";
 import type { paths } from "./schema";
 import { createStateEndpoints, type StateEndpoints } from "./state";
 
 export type {
+  ControlArrangementAudioAsset,
+  ControlArrangementAudioClip,
+  ControlArrangementClip,
+  ControlArrangementMidiClip,
+  ControlArrangementMidiNote,
+  ControlArrangementModeRequest,
+  ControlArrangementSnapshot,
+  ControlArrangementState,
+  ControlArrangementTrack,
+  ControlAudioAsset,
   ControlAudioChannel,
   ControlAudioDevice,
   ControlAudioMeasurement,
@@ -48,9 +63,11 @@ export type {
   ControlTrack,
   ControlTrackFxAssignRequest,
   ControlTrackHotFx,
+  ControlTrackMidiInput,
   ControlTrackUpdate,
   ControlTransport,
   ControlTransportPatch,
+  ControlWaveformPeak,
 } from "./types";
 
 export class ApiError extends Error {
@@ -77,6 +94,8 @@ export interface RequestGuard {
 export interface ControlApi
   extends
     StateEndpoints,
+    ArrangementEndpoints,
+    RecordingEndpoints,
     FxEndpoints,
     MasterEndpoints,
     PluginEndpoints,
@@ -146,6 +165,8 @@ export function createControlApi(options: ControlApiOptions): ControlApi {
     },
 
     ...createStateEndpoints(client, guard),
+    ...createArrangementEndpoints(client, guard),
+    ...createRecordingEndpoints(client, guard),
     ...createFxEndpoints(client, guard),
     ...createMasterEndpoints(client, guard),
     ...createPluginEndpoints(client, guard),

@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 
 import type { RouterState } from "../../state/router";
+import { useArrangementEngine } from "../arrangement";
 import {
   useConnectionToasts,
   useGridStatusToasts,
@@ -29,7 +30,9 @@ export function AppShell({
   const shell = useShellData(router);
   const width = useViewportWidth(viewportWidth);
   const narrow = width < NARROW_BREAKPOINT;
-  const { app, store, grid, instrumentPatch } = shell;
+  const { app, store, state, grid, instrumentPatch } = shell;
+
+  useArrangementEngine(router.route, state, store);
 
   useConnectionToasts(app.phase, app.error);
   useGridStatusToasts(grid.pluginPage);

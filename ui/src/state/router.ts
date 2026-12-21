@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 export const SHELL_ROUTES = [
   "grid",
+  "arrangement",
   "plugins",
   "audio",
   "settings",
