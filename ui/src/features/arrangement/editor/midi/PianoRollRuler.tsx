@@ -1,0 +1,138 @@
+import { useMemo, useRef, useState } from "react";
+import type { PointerEvent as ReactPointerEvent, ReactElement } from "react";
+
+import { snapTickToGrid } from "../../model/snap";
+import type { TimeSignature } from "../../timelineModel";
+import { tickToX, xToTick } from "./midiRollGeometry";
+import { rulerTicksFor } from "./midiRollRuler";
+
+interface PianoRollRulerProps {
+  readonly clipStartTick: number;
+  readonly lengthTicks: number;
+  readonly ppq: number;
+  readonly pixelsPerQuarter: number;
+  readonly timeSignature: TimeSignature;
+  readonly snapEnabled: boolean;
+  readonly snapTicks: number;
+  readonly onSeek: (relativeTick: number) => void;
+}
+
+const SEEK_THROTTLE_MS = 70;
+
+export function PianoRollRuler({
+  clipStartTick,
+  lengthTicks,
+  ppq,
+  pixelsPerQuarter,
+  timeSignature,
+  snapEnabled,
+  snapTicks,
+  onSeek,
+}: PianoRollRulerProps): ReactElement {
+  const ticks = useMemo(
+    () => rulerTicksFor(clipStartTick, lengthTicks, ppq, timeSignature),
+    [clipStartTick, lengthTicks, ppq, timeSignature],
+  );
+  const rulerRef = useRef<HTMLDivElement | null>(null);
+  const draggingRef = useRef(false);
+  const lastSentRef = useRef({ tick: -1, time: 0 });
+  const pendingRef = useRef<number | null>(null);
+  const [dragging, setDragging] = useState(false);
+
+  const tickAt = (clientX: number): number => {
+    const rect = rulerRef.current?.getBoundingClientRect();
+
+    if (rect === undefined) return 0;
+
+    const raw = xToTick(clientX - rect.left, ppq, pixelsPerQuarter);
+    const snapped = snapEnabled
+      ? snapTickToGrid(raw, snapTicks, true)
+      : Math.round(raw);
+
+    return Math.min(lengthTicks, Math.max(0, snapped));
+  };
+
+  const sendTick = (tick: number, force: boolean): void => {
+    const now = performance.now();
+    const last = lastSentRef.current;
+
+    if (!force && now - last.time < SEEK_THROTTLE_MS) {
+      pendingRef.current = tick;
+      return;
+    }
+
+    if (!force && tick === last.tick) return;
+
+    lastSentRef.current = { tick, time: now };
+    pendingRef.current = null;
+    onSeek(tick);
+  };
+
+  const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>): void => {
+    if (event.button !== 0) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    draggingRef.current = true;
+    setDragging(true);
+    lastSentRef.current = { tick: -1, time: 0 };
+    sendTick(tickAt(event.clientX), true);
+  };
+
+  const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>): void => {
+    if (!draggingRef.current) return;
+
+    sendTick(tickAt(event.clientX), false);
+  };
+
+  const finish = (event: ReactPointerEvent<HTMLDivElement>): void => {
+    if (!draggingRef.current) return;
+
+    draggingRef.current = false;
+    setDragging(false);
+
+    if (event.currentTarget.hasPointerCapture(event.pointerId))
+      event.currentTarget.releasePointerCapture(event.pointerId);
+
+    const pending = pendingRef.current;
+
+    if (pending !== null) sendTick(pending, true);
+    else sendTick(tickAt(event.clientX), true);
+  };
+
+  return (
+    <div
+      ref={rulerRef}
+      className={`midi-piano-roll__ruler${dragging ? " midi-piano-roll__ruler--seeking" : ""}`}
+      data-testid="piano-roll-ruler"
+      data-dragging={dragging ? "true" : "false"}
+      title="Click or drag to seek the playhead"
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={finish}
+      onPointerCancel={finish}
+    >
+      {ticks.map((tick) => {
+        const left = tickToX(tick.tick, ppq, pixelsPerQuarter);
+
+        if (tick.kind === "beat" && tick.label.length === 0 && left < 0)
+          return null;
+
+        return (
+          <div
+            key={`${tick.kind}-${String(tick.tick)}`}
+            className={`midi-piano-roll__ruler-tick midi-piano-roll__ruler-tick--${tick.kind}`}
+            data-tick={tick.tick}
+            data-kind={tick.kind}
+            style={{ left }}
+          >
+            {tick.label.length > 0 ? (
+              <span className="midi-piano-roll__ruler-label">{tick.label}</span>
+            ) : null}
+          </div>
+        );
+      })}
+    </div>
+  );
+}

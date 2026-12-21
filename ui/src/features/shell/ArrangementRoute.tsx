@@ -74,6 +74,12 @@ export function ArrangementRoute({
         store.duplicateArrangementClip(clipId, duplicate)
       }
       onCreateClip={(clip) => store.createArrangementClip(clip)}
+      onReplaceNotes={(clipId, notes) =>
+        store.replaceArrangementClipNotes(clipId, notes)
+      }
+      onQuantizeNotes={(clipId, gridTicks, quantizeDurations) =>
+        store.quantizeArrangementClipNotes(clipId, gridTicks, quantizeDurations)
+      }
     />
   );
 }

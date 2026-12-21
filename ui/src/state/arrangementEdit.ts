@@ -4,7 +4,10 @@ import type {
   ArrangementClipMoveInput,
   ArrangementClipPatch,
 } from "../api/arrangement";
-import type { ControlArrangementSnapshot } from "../api/client";
+import type {
+  ControlArrangementMidiNote,
+  ControlArrangementSnapshot,
+} from "../api/client";
 import type { ActionContext } from "./actionContext";
 import { failureToast } from "./errors";
 
@@ -19,7 +22,12 @@ type OptimisticEdit =
       readonly clipId: string;
       readonly move: ArrangementClipMoveInput;
     }
-  | { readonly kind: "delete"; readonly clipId: string };
+  | { readonly kind: "delete"; readonly clipId: string }
+  | {
+      readonly kind: "notes";
+      readonly clipId: string;
+      readonly notes: readonly ControlArrangementMidiNote[];
+    };
 
 interface PendingEdit {
   readonly id: number;
@@ -34,6 +42,16 @@ function applyEdit(
     return {
       ...snapshot,
       clips: snapshot.clips.filter((clip) => clip.id !== edit.clipId),
+    };
+
+  if (edit.kind === "notes")
+    return {
+      ...snapshot,
+      clips: snapshot.clips.map((clip) =>
+        clip.id === edit.clipId && clip.type === "midi"
+          ? { ...clip, notes: [...edit.notes] }
+          : clip,
+      ),
     };
 
   if (edit.kind === "move")
@@ -132,6 +150,35 @@ export class ArrangementEditActions {
         this.context.api.duplicateArrangementClip(clipId, revision, duplicate),
       "Could not duplicate clip",
       "arrangement-clip-duplicate",
+    );
+
+  replaceNotes = (
+    clipId: string,
+    notes: readonly ControlArrangementMidiNote[],
+  ): Promise<boolean> =>
+    this.run(
+      { kind: "notes", clipId, notes },
+      (revision) =>
+        this.context.api.replaceArrangementClipNotes(clipId, revision, notes),
+      "Could not save note edits",
+      "arrangement-notes",
+    );
+
+  quantizeNotes = (
+    clipId: string,
+    gridTicks: number,
+    quantizeDurations: boolean,
+  ): Promise<boolean> =>
+    this.run(
+      null,
+      (revision) =>
+        this.context.api.quantizeArrangementClipNotes(clipId, revision, {
+          gridTicks,
+          strength: 1,
+          quantizeDurations,
+        }),
+      "Could not quantize notes",
+      "arrangement-notes-quantize",
     );
 
   createClip = (clip: ArrangementClipCreateInput): Promise<boolean> =>
