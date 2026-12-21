@@ -15,7 +15,7 @@ export function Playhead({
   ppq,
   pixelsPerQuarter,
 }: PlayheadProps): ReactElement {
-  const tick = usePlayheadTick(transport);
+  const tick = usePlayheadTick(transport, ppq);
   const left = tickToPx(tick, ppq, pixelsPerQuarter);
 
   return (

@@ -218,7 +218,10 @@ function isTransport(value: unknown): value is ControlTransport {
     typeof candidate.bar === "number" &&
     typeof candidate.beat === "number" &&
     typeof candidate.sixteenth === "number" &&
-    typeof candidate.tapTempoBpm === "number"
+    typeof candidate.tapTempoBpm === "number" &&
+    typeof candidate.recording === "boolean" &&
+    Array.isArray(candidate.recordingTracks) &&
+    typeof candidate.tempoLocked === "boolean"
   );
 }
 

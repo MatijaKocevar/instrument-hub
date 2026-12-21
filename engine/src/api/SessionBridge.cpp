@@ -509,6 +509,15 @@ void attachSession(StateStore& state, Server& server, ihub::Session& session) {
             transport.setBpm(next.bpm);
         }
 
+        if (object->hasProperty("tapTempo") && static_cast<bool>(object->getProperty("tapTempo")) &&
+            session.hasAudioClips()) {
+            status = 409;
+            error =
+                "cannot change BPM while audio clips exist; audio plays at its recorded tempo; "
+                "delete audio clips to unlock tempo";
+            return false;
+        }
+
         if (object->hasProperty("loop")) {
             AudioEngine::Transport::LoopState loop;
             loop.enabled = next.loop.enabled;

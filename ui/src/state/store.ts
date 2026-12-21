@@ -33,6 +33,7 @@ import { PatchUpdateActions } from "./patchUpdate";
 import { PluginActions } from "./plugins";
 import { PollLoop } from "./pollLoop";
 import { ProjectActions } from "./project";
+import { RecordingActions } from "./recording";
 import { refreshSnapshot } from "./refresh";
 import type { AppSnapshot } from "./snapshot";
 import { StateSync } from "./stateSync";
@@ -60,6 +61,7 @@ export class AppStore {
   private readonly patchReload: PatchReloadActions;
   private readonly patchCapture: PatchCaptureActions;
   private readonly arrangement: ArrangementActions;
+  private readonly recording: RecordingActions;
   private readonly fx: FxActions;
   private readonly masterVolume: MasterVolumeActions;
   private readonly masterFx: MasterFxActions;
@@ -94,6 +96,7 @@ export class AppStore {
     this.patchReload = new PatchReloadActions(context);
     this.patchCapture = new PatchCaptureActions(context);
     this.arrangement = new ArrangementActions(context);
+    this.recording = new RecordingActions(context);
     this.masterVolume = new MasterVolumeActions(context);
     this.masterFx = new MasterFxActions(context);
     this.plugins = new PluginActions(context);
@@ -224,6 +227,17 @@ export class AppStore {
 
   loadArrangementPeaks = (assetId: string): Promise<void> =>
     this.arrangement.loadArrangementPeaks(assetId);
+
+  setArrangementSnapTicks = (snapTicks: number): Promise<boolean> =>
+    this.arrangement.setSnapTicks(snapTicks);
+
+  undoArrangement = (): Promise<boolean> => this.arrangement.undo();
+
+  redoArrangement = (): Promise<boolean> => this.arrangement.redo();
+
+  startRecording = (): Promise<boolean> => this.recording.start();
+
+  stopRecording = (): Promise<boolean> => this.recording.stop();
 
   assignTrackHotFx = (
     index: number,

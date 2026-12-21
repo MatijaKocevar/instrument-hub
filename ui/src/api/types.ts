@@ -20,6 +20,9 @@ export type ControlArrangementMidiNote =
   components["schemas"]["ArrangementMidiNote"];
 export type ControlArrangementAudioAsset =
   components["schemas"]["AudioAssetSummary"];
+export type ControlRecordingState = components["schemas"]["RecordingState"];
+export type ControlRecordingActionResponse =
+  components["schemas"]["RecordingActionResponse"];
 export type ControlAudioAsset = components["schemas"]["AudioAsset"];
 export type ControlWaveformPeak = components["schemas"]["WaveformPeak"];
 export type ControlAudioState = components["schemas"]["AudioState"];

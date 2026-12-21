@@ -53,6 +53,12 @@ export function ArrangementRoute({
       onLoadPeaks={(assetId) => {
         void store.loadArrangementPeaks(assetId);
       }}
+      onUpdateTransport={(patch) => store.updateTransport(patch)}
+      onSetSnapTicks={(snapTicks) => store.setArrangementSnapTicks(snapTicks)}
+      onUndo={() => store.undoArrangement()}
+      onRedo={() => store.redoArrangement()}
+      onStartRecording={() => store.startRecording()}
+      onStopRecording={() => store.stopRecording()}
     />
   );
 }

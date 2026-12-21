@@ -8,6 +8,7 @@ import {
   type RefCallback,
 } from "react";
 
+import type { ControlTransport } from "../../api/client";
 import {
   DEFAULT_ZOOM,
   MAX_ZOOM,
@@ -23,12 +24,15 @@ import {
   type TimeSignature,
   type VisibleTickRange,
 } from "./timelineModel";
+import { useFollowPlayhead } from "./useFollowPlayhead";
 
 interface UseTimelineViewportOptions {
   readonly ppq: number;
   readonly timeSignature: TimeSignature;
   readonly maxClipEndTick: number;
   readonly loopEndTick: number;
+  readonly transport: ControlTransport | null;
+  readonly followEnabled: boolean;
 }
 
 export interface TimelineViewportModel {
@@ -53,7 +57,14 @@ interface ZoomAnchor {
 export function useTimelineViewport(
   options: UseTimelineViewportOptions,
 ): TimelineViewportModel {
-  const { ppq, timeSignature, maxClipEndTick, loopEndTick } = options;
+  const {
+    ppq,
+    timeSignature,
+    maxClipEndTick,
+    loopEndTick,
+    transport,
+    followEnabled,
+  } = options;
   const elementRef = useRef<HTMLDivElement | null>(null);
   const [element, setElement] = useState<HTMLDivElement | null>(null);
   const viewportRef = useCallback((node: HTMLDivElement | null): void => {
@@ -70,6 +81,18 @@ export function useTimelineViewport(
   const signatureRef = useRef(timeSignature);
   const contentTicksRef = useRef(0);
   const widthRef = useRef(viewportWidth);
+  const manualScrollUntilRef = useRef(0);
+  const lastProgrammaticScrollRef = useRef(0);
+
+  useFollowPlayhead({
+    element,
+    transport,
+    ppq,
+    pixelsPerQuarter,
+    enabled: followEnabled,
+    manualScrollUntilRef,
+    lastProgrammaticScrollRef,
+  });
 
   zoomRef.current = pixelsPerQuarter;
   ppqRef.current = ppq;
@@ -212,7 +235,8 @@ export function useTimelineViewport(
     );
 
     target.scrollLeft = nextScroll;
-    setScrollLeft(nextScroll);
+    lastProgrammaticScrollRef.current = target.scrollLeft;
+    setScrollLeft(target.scrollLeft);
   }, [pixelsPerQuarter, ppq]);
 
   const visibleRange = useMemo(

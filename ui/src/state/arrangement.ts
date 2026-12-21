@@ -55,6 +55,71 @@ export class ArrangementActions {
     return loaded && activated;
   };
 
+  setSnapTicks = async (snapTicks: number): Promise<boolean> => {
+    const previous = this.snapshot.arrangement;
+    const revision =
+      previous?.revision ?? this.snapshot.state?.arrangement?.revision;
+
+    if (previous === null || revision === undefined) return false;
+
+    if (previous.settings.snapTicks === snapTicks) return true;
+
+    this.patch({
+      arrangement: {
+        ...previous,
+        settings: { ...previous.settings, snapTicks },
+      },
+    });
+
+    try {
+      const arrangement = await this.context.api.patchArrangement(revision, {
+        snapTicks,
+      });
+
+      this.patch({ arrangement, arrangementError: null });
+      return true;
+    } catch (error) {
+      this.patch({ arrangement: previous });
+      this.notify(
+        failureToast("Could not change snap grid", error, "arrangement-snap"),
+      );
+      void this.loadArrangement();
+      return false;
+    }
+  };
+
+  undo = async (): Promise<boolean> => this.history("undo");
+
+  redo = async (): Promise<boolean> => this.history("redo");
+
+  private history = async (kind: "undo" | "redo"): Promise<boolean> => {
+    const previous = this.snapshot.arrangement;
+    const revision =
+      previous?.revision ?? this.snapshot.state?.arrangement?.revision;
+
+    if (previous === null || revision === undefined) return false;
+
+    try {
+      const arrangement =
+        kind === "undo"
+          ? await this.context.api.undoArrangement(revision)
+          : await this.context.api.redoArrangement(revision);
+
+      this.patch({ arrangement, arrangementError: null });
+      return true;
+    } catch (error) {
+      this.notify(
+        failureToast(
+          kind === "undo" ? "Could not undo" : "Could not redo",
+          error,
+          "arrangement-history",
+        ),
+      );
+      void this.loadArrangement();
+      return false;
+    }
+  };
+
   leaveArrangementIfSafe = async (): Promise<boolean> => {
     const state = this.snapshot.state;
 

@@ -1,13 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 
 import type { ControlTransport } from "../../api/client";
+import {
+  anchorFor,
+  interpolateTick,
+  nowMs,
+  type PlayheadAnchor,
+} from "./playheadModel";
 import { PPQ_TICKS_PER_QUARTER } from "./timelineModel";
 
-function nowMs(): number {
-  return typeof performance === "undefined" ? Date.now() : performance.now();
-}
-
-export function usePlayheadTick(transport: ControlTransport | null): number {
+export function usePlayheadTick(
+  transport: ControlTransport | null,
+  ppq = PPQ_TICKS_PER_QUARTER,
+): number {
   const position = transport?.positionTicks ?? 0;
   const playing = transport?.playing === true;
   const bpm = transport?.bpm ?? 120;
@@ -15,12 +20,14 @@ export function usePlayheadTick(transport: ControlTransport | null): number {
   const loopStart = transport?.loop.startTick ?? 0;
   const loopEnd = transport?.loop.endTick ?? 0;
   const [tick, setTick] = useState(position);
-  const anchorRef = useRef({ tick: position, time: nowMs() });
+  const anchorRef = useRef<PlayheadAnchor>(anchorFor(transport, ppq, nowMs()));
+  const transportRef = useRef(transport);
+  transportRef.current = transport;
 
   useEffect(() => {
-    anchorRef.current = { tick: position, time: nowMs() };
+    anchorRef.current = anchorFor(transportRef.current, ppq, nowMs());
     setTick(position);
-  }, [bpm, loopEnabled, loopEnd, loopStart, playing, position]);
+  }, [bpm, loopEnabled, loopEnd, loopStart, playing, position, ppq]);
 
   useEffect(() => {
     if (!playing) return undefined;
@@ -28,16 +35,7 @@ export function usePlayheadTick(transport: ControlTransport | null): number {
     let frame = 0;
 
     const update = (): void => {
-      const anchor = anchorRef.current;
-      const elapsedSeconds = Math.max(0, (nowMs() - anchor.time) / 1000);
-      let next =
-        anchor.tick + elapsedSeconds * (bpm / 60) * PPQ_TICKS_PER_QUARTER;
-
-      if (loopEnabled && loopEnd > loopStart && next >= loopEnd) {
-        const length = loopEnd - loopStart;
-
-        next = loopStart + ((next - loopStart) % length);
-      }
+      const next = interpolateTick(anchorRef.current, nowMs(), ppq);
 
       setTick(next);
       frame = requestAnimationFrame(update);
@@ -48,7 +46,7 @@ export function usePlayheadTick(transport: ControlTransport | null): number {
     return () => {
       cancelAnimationFrame(frame);
     };
-  }, [bpm, loopEnabled, loopEnd, loopStart, playing]);
+  }, [playing, ppq]);
 
   return tick;
 }
