@@ -27,6 +27,25 @@ export function RouteIcon({
         </svg>
       );
 
+    case "arrangement":
+      return (
+        <svg
+          viewBox="0 0 24 24"
+          width="20"
+          height="20"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M3 6h18M3 12h18M3 18h18" />
+          <rect x="6" y="4.5" width="6" height="3" rx="1" />
+          <rect x="12" y="10.5" width="8" height="3" rx="1" />
+          <rect x="4" y="16.5" width="5" height="3" rx="1" />
+        </svg>
+      );
+
     case "plugins":
       return (
         <svg

@@ -11,7 +11,10 @@ const uiRouteFallback: Plugin = {
         "text/html",
       );
       const uiRoute =
-        path === "/audio" || path === "/plugins" || path === "/settings";
+        path === "/audio" ||
+        path === "/plugins" ||
+        path === "/settings" ||
+        path === "/arrangement";
 
       if (request.method === "GET" && uiRoute && htmlNavigation)
         request.url = "/";
@@ -30,6 +33,8 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       "/state": "http://127.0.0.1:8080",
+      "/arrangement": "http://127.0.0.1:8080",
+      "/recording": "http://127.0.0.1:8080",
       "/tracks": "http://127.0.0.1:8080",
       "/project": "http://127.0.0.1:8080",
       "/settings": "http://127.0.0.1:8080",

@@ -2,6 +2,7 @@ import type {
   ControlState,
   ControlTrack,
   ControlTrackHotFx,
+  ControlTrackMidiInput,
 } from "../api/client";
 import {
   clampTrackVolumeGain,
@@ -75,6 +76,19 @@ function withTrackName(
     ),
     tracks: (state.tracks ?? []).map((candidate) =>
       candidate.index === index ? { ...candidate, name } : candidate,
+    ),
+  };
+}
+
+function withTrackMidiInput(
+  state: ControlState,
+  index: number,
+  midiInput: ControlTrackMidiInput,
+): ControlState {
+  return {
+    ...state,
+    tracks: (state.tracks ?? []).map((track) =>
+      track.index === index ? { ...track, midiInput } : track,
     ),
   };
 }
@@ -182,6 +196,30 @@ export class TrackActions {
       "Could not toggle Hot FX",
       (state) => withToggledHotFx(state, index, hot),
       () => this.context.api.toggleTrackFx(index, hot),
+    );
+  };
+
+  setTrackMidiInput = async (
+    index: number,
+    midiInput: ControlTrackMidiInput,
+  ): Promise<boolean> => {
+    const track = trackAt(this.snapshot.state, index);
+
+    if (track === null) return false;
+
+    const current = track.midiInput;
+
+    if (
+      current.source === midiInput.source &&
+      current.channel === midiInput.channel
+    )
+      return true;
+
+    return this.run(
+      "track:midi-input",
+      "Could not update MIDI input route",
+      (state) => withTrackMidiInput(state, index, midiInput),
+      () => this.context.api.setTrackMidiInput(index, midiInput),
     );
   };
 

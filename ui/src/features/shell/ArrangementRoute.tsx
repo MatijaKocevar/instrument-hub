@@ -1,0 +1,58 @@
+import { useEffect } from "react";
+import type { ReactElement } from "react";
+
+import { ArrangementPage } from "../arrangement";
+import type { ShellData } from "./useShellData";
+
+export function ArrangementRoute({
+  shell,
+}: {
+  readonly shell: ShellData;
+}): ReactElement {
+  const { app, state, store } = shell;
+  const revision = state?.arrangement?.revision ?? null;
+  const clipCount = state?.arrangement?.clipCount ?? null;
+
+  useEffect(() => {
+    if (revision === null) return;
+
+    void store.loadArrangement();
+  }, [clipCount, revision, store]);
+
+  useEffect(() => {
+    const onFocus = (): void => {
+      void store.loadArrangement();
+    };
+
+    window.addEventListener("focus", onFocus);
+
+    return () => {
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [store]);
+
+  return (
+    <ArrangementPage
+      state={state}
+      midi={app.midi}
+      midiError={app.midiError}
+      midiBusy={app.midiBusy}
+      arrangement={app.arrangement}
+      arrangementLoading={app.arrangementLoading}
+      arrangementError={app.arrangementError}
+      arrangementPeaks={app.arrangementPeaks}
+      onRetry={() => {
+        void store.enterArrangement();
+      }}
+      onReloadMidi={() => {
+        void store.loadMidi();
+      }}
+      onSetMidiInput={(index, midiInput) =>
+        store.setTrackMidiInput(index, midiInput)
+      }
+      onLoadPeaks={(assetId) => {
+        void store.loadArrangementPeaks(assetId);
+      }}
+    />
+  );
+}

@@ -8,9 +8,11 @@ import type {
   ControlPatchSourceRequest,
   ControlPatchUpdate,
   ControlState,
+  ControlTrackMidiInput,
   ControlTransportPatch,
 } from "../api/client";
 import type { ActionContext } from "./actionContext";
+import { ArrangementActions } from "./arrangement";
 import { AudioActions } from "./audio";
 import { FxActions } from "./fx";
 import { MidiActions } from "./midi";
@@ -57,6 +59,7 @@ export class AppStore {
   private readonly patchEditor: PatchEditorActions;
   private readonly patchReload: PatchReloadActions;
   private readonly patchCapture: PatchCaptureActions;
+  private readonly arrangement: ArrangementActions;
   private readonly fx: FxActions;
   private readonly masterVolume: MasterVolumeActions;
   private readonly masterFx: MasterFxActions;
@@ -90,6 +93,7 @@ export class AppStore {
     this.patchEditor = new PatchEditorActions(context);
     this.patchReload = new PatchReloadActions(context);
     this.patchCapture = new PatchCaptureActions(context);
+    this.arrangement = new ArrangementActions(context);
     this.masterVolume = new MasterVolumeActions(context);
     this.masterFx = new MasterFxActions(context);
     this.plugins = new PluginActions(context);
@@ -204,6 +208,22 @@ export class AppStore {
 
   setTrackVolume = (index: number, gain: number): Promise<boolean> =>
     this.track.setTrackVolume(index, gain);
+
+  setTrackMidiInput = (
+    index: number,
+    midiInput: ControlTrackMidiInput,
+  ): Promise<boolean> => this.track.setTrackMidiInput(index, midiInput);
+
+  loadArrangement = (): Promise<boolean> => this.arrangement.loadArrangement();
+
+  enterArrangement = (): Promise<boolean> =>
+    this.arrangement.enterArrangement();
+
+  leaveArrangementIfSafe = (): Promise<boolean> =>
+    this.arrangement.leaveArrangementIfSafe();
+
+  loadArrangementPeaks = (assetId: string): Promise<void> =>
+    this.arrangement.loadArrangementPeaks(assetId);
 
   assignTrackHotFx = (
     index: number,

@@ -47,8 +47,22 @@ export function useShellData(router: RouterState) {
 
       if (route === "audio" && app.midi === null && !app.midiBusy)
         void store.loadMidi();
+
+      if (route === "arrangement") {
+        if (app.midi === null && !app.midiBusy) void store.loadMidi();
+        if (app.arrangement === null && !app.arrangementLoading)
+          void store.loadArrangement();
+      }
     },
-    [app.midi, app.midiBusy, app.pluginBusy, app.plugins, store],
+    [
+      app.arrangement,
+      app.arrangementLoading,
+      app.midi,
+      app.midiBusy,
+      app.pluginBusy,
+      app.plugins,
+      store,
+    ],
   );
 
   useEffect(() => {
@@ -76,7 +90,7 @@ export function useShellData(router: RouterState) {
   }, [hasState, instrumentSlot, master, store]);
 
   useEffect(() => {
-    if (router.route !== "audio") return;
+    if (router.route !== "audio" && router.route !== "arrangement") return;
 
     const snapshot = store.getSnapshot();
 

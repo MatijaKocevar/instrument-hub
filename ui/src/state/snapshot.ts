@@ -1,4 +1,5 @@
 import type {
+  ControlArrangementSnapshot,
   ControlAudioMeasurement,
   ControlAudioState,
   ControlAudioWizard,
@@ -8,6 +9,7 @@ import type {
   ControlPluginList,
   ControlProjectOverview,
   ControlState,
+  ControlWaveformPeak,
 } from "../api/client";
 
 export type ConnectionPhase = "idle" | "connecting" | "ready" | "offline";
@@ -16,6 +18,10 @@ export interface AppSnapshot {
   phase: ConnectionPhase;
   live: boolean;
   state: ControlState | null;
+  arrangement: ControlArrangementSnapshot | null;
+  arrangementLoading: boolean;
+  arrangementError: string | null;
+  arrangementPeaks: Readonly<Record<string, readonly ControlWaveformPeak[]>>;
   audio: ControlAudioState | null;
   error: string | null;
   audioError: string | null;
@@ -55,6 +61,10 @@ export function initialSnapshot(): AppSnapshot {
     phase: "idle",
     live: false,
     state: null,
+    arrangement: null,
+    arrangementLoading: false,
+    arrangementError: null,
+    arrangementPeaks: {},
     audio: null,
     error: null,
     audioError: null,

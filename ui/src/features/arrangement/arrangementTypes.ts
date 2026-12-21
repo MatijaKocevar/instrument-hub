@@ -1,0 +1,62 @@
+import type {
+  ControlArrangementClip,
+  ControlArrangementSnapshot,
+  ControlMidiState,
+  ControlState,
+  ControlTrack,
+  ControlWaveformPeak,
+} from "../../api/client";
+
+export interface ArrangementLaneTrack {
+  readonly index: number;
+  readonly id: string;
+  readonly name: string;
+  readonly slot: number;
+  readonly colour: string;
+  readonly instrumentName: string;
+  readonly empty: boolean;
+  readonly midiInput: NonNullable<ControlTrack["midiInput"]>;
+  readonly midiActivity: NonNullable<ControlTrack["midiActivity"]>;
+  readonly engineReady: boolean;
+  readonly engineWarming: boolean;
+  readonly engineError: string;
+}
+
+export interface ArrangementPageProps {
+  readonly state: ControlState | null;
+  readonly midi: ControlMidiState | null;
+  readonly midiError: string | null;
+  readonly midiBusy: boolean;
+  readonly arrangement: ControlArrangementSnapshot | null;
+  readonly arrangementLoading: boolean;
+  readonly arrangementError: string | null;
+  readonly arrangementPeaks: Readonly<
+    Record<string, readonly ControlWaveformPeak[]>
+  >;
+  readonly onRetry: () => void;
+  readonly onReloadMidi: () => void;
+  readonly onSetMidiInput: (
+    index: number,
+    midiInput: NonNullable<ControlTrack["midiInput"]>,
+  ) => Promise<boolean>;
+  readonly onLoadPeaks: (assetId: string) => void;
+}
+
+export type ArrangementClipView = ControlArrangementClip;
+
+export interface TrackClipMap {
+  readonly byTrack: ReadonlyMap<string, readonly ArrangementClipView[]>;
+  readonly total: number;
+  readonly maxEndTick: number;
+}
+
+export interface ArrangementEngineSummary {
+  readonly active: boolean;
+  readonly ready: boolean;
+  readonly state: string;
+  readonly error: string;
+  readonly readyCount: number;
+  readonly warmingCount: number;
+  readonly errorCount: number;
+  readonly totalCount: number;
+}
