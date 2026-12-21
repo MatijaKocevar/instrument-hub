@@ -183,6 +183,92 @@
   color: #e8cf97;
 }
 
+.arrangement-position__state--error {
+  color: #efb0b0;
+}
+
+.arrangement-recording-readout {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 2px 8px;
+  border: 1px solid var(--ih-border);
+  border-radius: var(--ih-radius-sm);
+  background: var(--ih-inset);
+  color: var(--ih-muted);
+  font-family: var(--ih-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.arrangement-recording-readout__dot {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 999px;
+  background: var(--ih-dim);
+}
+
+.arrangement-recording-readout--armed {
+  border-color: rgb(217 97 97 / 35%);
+  color: #e6b3b3;
+}
+
+.arrangement-recording-readout--armed .arrangement-recording-readout__dot,
+.arrangement-recording-readout--recording .arrangement-recording-readout__dot {
+  background: #e05d5d;
+  box-shadow: 0 0 6px rgb(224 93 93 / 75%);
+}
+
+.arrangement-recording-readout--recording {
+  border-color: rgb(217 97 97 / 65%);
+  background: var(--ih-danger-soft);
+  color: #ffd6d6;
+}
+
+.arrangement-recording-readout--recording .arrangement-recording-readout__dot {
+  animation: transport-record-pulse 1s ease-in-out infinite;
+}
+
+.arrangement-recording-readout--count-in,
+.arrangement-recording-readout--finalizing {
+  border-color: rgb(214 166 60 / 45%);
+  background: var(--ih-warning-soft);
+  color: #e8cf97;
+}
+
+.arrangement-recording-readout--count-in .arrangement-recording-readout__dot,
+.arrangement-recording-readout--finalizing .arrangement-recording-readout__dot {
+  background: var(--ih-warning);
+}
+
+.arrangement-recording-readout--error {
+  border-color: rgb(217 97 97 / 55%);
+  background: var(--ih-danger-soft);
+  color: #efb0b0;
+}
+
+.arrangement-recording-readout--error .arrangement-recording-readout__dot {
+  background: var(--ih-danger);
+}
+
+.arrangement-recording-readout__label {
+  font-weight: 600;
+}
+
+.arrangement-recording-readout__tag {
+  padding: 0 4px;
+  border: 1px solid rgb(240 205 142 / 45%);
+  border-radius: 3px;
+  color: #f0cd8e;
+  font-family: var(--ih-font);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
 .arrangement-position__loop {
   overflow: hidden;
   color: var(--ih-muted);
@@ -494,7 +580,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .transport-button--recording .transport-button__record-dot {
+  .transport-button--recording .transport-button__record-dot,
+  .arrangement-recording-readout--recording
+    .arrangement-recording-readout__dot {
     animation: none;
   }
 }

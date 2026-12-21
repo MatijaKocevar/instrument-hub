@@ -31,12 +31,24 @@ export class RecordingActions {
         const current = this.snapshot.state;
 
         if (current !== null) {
+          const nextState = {
+            ...current,
+            transport: response.transport,
+            recording: response.recording,
+          };
+
+          if (current.arrangement !== undefined) {
+            nextState.arrangement = {
+              ...current.arrangement,
+              revision: response.arrangement.revision,
+              canUndo: response.arrangement.canUndo,
+              canRedo: response.arrangement.canRedo,
+              clipCount: response.arrangement.clipCount,
+            };
+          }
+
           this.patch({
-            state: {
-              ...current,
-              transport: response.transport,
-              recording: response.recording,
-            },
+            state: nextState,
             phase: "ready",
             updatedAt: this.context.now(),
           });
@@ -45,6 +57,7 @@ export class RecordingActions {
         return true;
       } catch (error) {
         this.notify(failureToast(title, error, "recording-action"));
+        await this.refreshState();
         return false;
       } finally {
         this.inFlight = null;
@@ -54,6 +67,24 @@ export class RecordingActions {
     this.inFlight = task;
 
     return task;
+  }
+
+  private async refreshState(): Promise<void> {
+    try {
+      const incoming = await this.context.api.getState();
+      const current = this.snapshot.state;
+
+      if (
+        current === null ||
+        incoming.revision >= current.revision ||
+        incoming.uptimeMs < current.uptimeMs
+      )
+        this.patch({
+          state: incoming,
+          phase: "ready",
+          updatedAt: this.context.now(),
+        });
+    } catch {}
   }
 
   private notify(input: Parameters<ActionContext["notify"]>[0]): void {

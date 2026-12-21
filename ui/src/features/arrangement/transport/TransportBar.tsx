@@ -6,6 +6,8 @@ import type {
   ControlTransportPatch,
 } from "../../../api/client";
 import type { ArrangementEngineSummary } from "../arrangementTypes";
+import { recordingPhaseOf } from "../recordingModel";
+import { RecordingReadout } from "../RecordingReadout";
 import type { TimeSignature } from "../timelineModel";
 import type { TimelineViewportModel } from "../useTimelineViewport";
 import { PositionDisplay } from "./PositionDisplay";
@@ -39,6 +41,7 @@ export interface TransportBarProps {
   readonly onToggleShortcuts: () => void;
   readonly onUndo: () => void;
   readonly onRedo: () => void;
+  readonly onStop: () => void;
   readonly onToggleRecord: () => void;
 }
 
@@ -63,16 +66,18 @@ export function TransportBar({
   onToggleShortcuts,
   onUndo,
   onRedo,
+  onStop,
   onToggleRecord,
 }: TransportBarProps): ReactElement {
   const hasTransport = transport !== null;
   const playing = transport?.playing === true;
   const countingIn = transport?.countingIn === true;
   const tempoLocked = transport?.tempoLocked === true;
+  const recordingState = recordingPhaseOf(recording, transport);
   const recordingActive =
-    recording?.active === true || transport?.recording === true;
-  const recordingState =
-    recording?.state ?? (recordingActive ? "recording" : "idle");
+    recordingState === "count-in" ||
+    recordingState === "recording" ||
+    recordingState === "finalizing";
   const finalizing = recordingState === "finalizing";
   const engineReady =
     engine.active &&
@@ -90,9 +95,15 @@ export function TransportBar({
         : engine.state === "warming" || !engine.ready
           ? "Preparing instruments…"
           : "Arrangement is not ready to play";
+  const recordDisabledReason = engineReady ? null : playDisabledReason;
 
   const togglePlay = (): void => {
-    if (!hasTransport) return;
+    if (!hasTransport || recordBusy || finalizing) return;
+
+    if (recordingActive) {
+      onToggleRecord();
+      return;
+    }
 
     if (playing || countingIn) void onUpdateTransport({ playing: false });
     else if (canPlay) void onUpdateTransport({ playing: true });
@@ -117,18 +128,25 @@ export function TransportBar({
           recordingActive={recordingActive}
           recordingState={recordingState}
           recordBusy={recordBusy}
+          recordDisabledReason={recordDisabledReason}
           loopEnabled={transport?.loop.enabled === true}
           disabled={!hasTransport}
           onTogglePlay={togglePlay}
-          onStop={() => {
-            void onUpdateTransport({ playing: false });
-          }}
+          onStop={onStop}
           onRewind={() => {
+            if (recordingActive || recordBusy || finalizing) return;
+
             void onUpdateTransport({ playing: false, ppq: 0 });
           }}
           onToggleRecord={onToggleRecord}
           onToggleLoop={() => {
-            if (transport === null) return;
+            if (
+              transport === null ||
+              recordingActive ||
+              recordBusy ||
+              finalizing
+            )
+              return;
 
             void onUpdateTransport({
               loop: { enabled: !transport.loop.enabled },
@@ -141,6 +159,13 @@ export function TransportBar({
           ppq={ppq}
           timeSignature={timeSignature}
           recordingState={recordingState}
+        />
+
+        <RecordingReadout
+          recording={recording}
+          transport={transport}
+          ppq={ppq}
+          bpm={transport?.bpm ?? 120}
         />
 
         <TempoControl

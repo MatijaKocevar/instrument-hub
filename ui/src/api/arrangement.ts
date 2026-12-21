@@ -5,6 +5,12 @@ import type { paths } from "./schema";
 import { isControlState } from "./state";
 import type { ControlArrangementSnapshot, ControlState } from "./types";
 
+export interface ArrangementTrackPatch {
+  armed?: boolean;
+  recordMode?: "midi" | "audio";
+  overdub?: boolean;
+}
+
 export interface ArrangementEndpoints {
   getArrangement(options?: {
     signal?: AbortSignal;
@@ -18,6 +24,13 @@ export interface ArrangementEndpoints {
   patchArrangement(
     revision: number,
     patch: { snapTicks?: number; recordingLatencyCompensationMs?: number },
+    options?: { signal?: AbortSignal },
+  ): Promise<ControlArrangementSnapshot>;
+
+  patchArrangementTrack(
+    trackId: string,
+    revision: number,
+    patch: ArrangementTrackPatch,
     options?: { signal?: AbortSignal },
   ): Promise<ControlArrangementSnapshot>;
 
@@ -116,6 +129,27 @@ export function createArrangementEndpoints(
       if (data !== undefined && isSnapshot(data)) return data;
 
       return guard.fail(error, response.status, "PATCH /arrangement");
+    },
+
+    async patchArrangementTrack(trackId, revision, patch, requestOptions) {
+      const { data, error, response } = await client.PATCH(
+        "/arrangement/tracks/{trackId}",
+        {
+          params: { path: { trackId } },
+          body: { revision, ...patch },
+          ...(requestOptions?.signal !== undefined
+            ? { signal: requestOptions.signal }
+            : {}),
+        },
+      );
+
+      if (data !== undefined && isSnapshot(data)) return data;
+
+      return guard.fail(
+        error,
+        response.status,
+        `PATCH /arrangement/tracks/${trackId}`,
+      );
     },
 
     async undoArrangement(revision, requestOptions) {

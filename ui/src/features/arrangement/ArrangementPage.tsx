@@ -4,11 +4,13 @@ import type { ReactElement } from "react";
 import type { ArrangementPageProps } from "./arrangementTypes";
 import { ArrangementHeader } from "./ArrangementHeader";
 import { ArrangementStatus } from "./ArrangementStatus";
+import { RecordingStatusBanner } from "./RecordingStatusBanner";
 import { TimelineViewport } from "./TimelineViewport";
 import { TrackHeaderColumn } from "./TrackHeaderColumn";
 import { TransportBar } from "./transport/TransportBar";
 import { useArrangementData } from "./useArrangementData";
 import { useArrangementPrefs } from "./useArrangementPrefs";
+import { useArrangementRecording } from "./useArrangementRecording";
 import { useArrangementTransport } from "./useArrangementTransport";
 import { useTimelineViewport } from "./useTimelineViewport";
 import "./arrangement.css";
@@ -29,6 +31,7 @@ export function ArrangementPage({
   onSetMidiInput,
   onLoadPeaks,
   onUpdateTransport,
+  onPatchTrack,
   onSetSnapTicks,
   onUndo,
   onRedo,
@@ -38,6 +41,11 @@ export function ArrangementPage({
   const [selectedClipId, setSelectedClipId] = useState<string | null>(null);
   const prefs = useArrangementPrefs();
   const data = useArrangementData(state, arrangement, midi);
+  const recording = useArrangementRecording({
+    recording: data.recording,
+    transport: data.transport,
+    onPatchTrack,
+  });
   const viewport = useTimelineViewport({
     ppq: data.ppq,
     timeSignature: data.timeSignature,
@@ -85,7 +93,10 @@ export function ArrangementPage({
       data-engine-active={data.engine.active ? "true" : "false"}
       data-engine-ready={data.engine.ready ? "true" : "false"}
       data-clip-count={data.clipMap.total}
-      data-recording={actions.recordingActive ? "true" : "false"}
+      data-recording={recording.recordingActive ? "true" : "false"}
+      data-recording-state={recording.phase}
+      data-armed-count={recording.armedCount}
+      data-recording-error={recording.error}
       data-tempo-locked={data.transport?.tempoLocked ? "true" : "false"}
     >
       <ArrangementHeader
@@ -115,6 +126,7 @@ export function ArrangementPage({
         onToggleShortcuts={actions.toggleShortcuts}
         onUndo={actions.undo}
         onRedo={actions.redo}
+        onStop={actions.stop}
         onToggleRecord={actions.toggleRecord}
       />
 
@@ -127,26 +139,56 @@ export function ArrangementPage({
         onRetry={onRetry}
       />
 
+      <RecordingStatusBanner
+        recording={data.recording}
+        phase={recording.phase}
+        tracks={data.tracks}
+        loopEnabled={data.transport?.loop.enabled === true}
+      />
+
       {data.tracks.length === 0 ? (
-        <div
-          className="arrangement__loading"
-          data-testid="arrangement-skeleton"
-          aria-hidden="true"
-        >
-          <span className="arrangement__loading-row" />
-          <span className="arrangement__loading-row" />
-          <span className="arrangement__loading-row" />
-        </div>
+        loading || state === null ? (
+          <div
+            className="arrangement__loading"
+            data-testid="arrangement-skeleton"
+            aria-hidden="true"
+          >
+            <span className="arrangement__loading-row" />
+            <span className="arrangement__loading-row" />
+            <span className="arrangement__loading-row" />
+          </div>
+        ) : (
+          <div
+            className="arrangement-empty-tracks"
+            data-testid="arrangement-no-tracks"
+            role="status"
+          >
+            <p className="arrangement-empty-tracks__title">No tracks yet</p>
+            <p className="arrangement-empty-tracks__body">
+              Add an instrument or audio track to the project to record. Empty
+              projects cannot arm or record tracks.
+            </p>
+          </div>
+        )
       ) : (
         <div className="arrangement__body" data-testid="arrangement-body">
           <TrackHeaderColumn
             tracks={data.tracks}
             sharedRoutes={data.sharedRoutes}
             sources={data.sources}
+            engine={data.engine}
+            phase={recording.phase}
+            ppq={data.ppq}
+            bpm={data.transport?.bpm ?? 120}
+            previews={recording.previews}
+            busyTrackIds={recording.busyTrackIds}
             midiError={midiError}
             midiBusy={midiBusy}
             onReloadMidi={onReloadMidi}
             onSetMidiInput={onSetMidiInput}
+            onPatchTrack={(trackId, patch) => {
+              void recording.patchTrack(trackId, patch);
+            }}
           />
           <TimelineViewport
             viewport={viewport}
@@ -155,6 +197,9 @@ export function ArrangementPage({
             ppq={data.ppq}
             timeSignature={data.timeSignature}
             transport={data.transport}
+            recording={data.recording}
+            recordingPhase={recording.phase}
+            recordingPreviews={recording.previews}
             snapEnabled={prefs.snapEnabled}
             snapTicks={data.snapTicks}
             selectedClipId={selectedClip?.id ?? null}

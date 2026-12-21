@@ -29,18 +29,22 @@ export function PositionDisplay({
     recordingState === "recording" ||
     recordingState === "count-in";
   const countingInState = countingIn || recordingState === "count-in";
-  const stateKey = finalizing
-    ? "finalizing"
-    : countingInState
-      ? "count-in"
-      : activeRecording
-        ? "recording"
-        : playing
-          ? "playing"
-          : "stopped";
+  const stateKey =
+    recordingState === "error"
+      ? "error"
+      : finalizing
+        ? "finalizing"
+        : countingInState
+          ? "count-in"
+          : activeRecording
+            ? "recording"
+            : playing
+              ? "playing"
+              : "stopped";
   let stateLabel = "Stopped";
 
-  if (stateKey === "finalizing") stateLabel = "Finalizing recording";
+  if (stateKey === "error") stateLabel = "Recording error";
+  else if (stateKey === "finalizing") stateLabel = "Finalizing recording";
   else if (stateKey === "count-in") {
     const beats = transport?.countInBeatsRemaining ?? 0;
 

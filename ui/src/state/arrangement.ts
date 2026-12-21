@@ -1,11 +1,55 @@
+import type { ArrangementTrackPatch } from "../api/arrangement";
+import type { ControlArrangementSnapshot } from "../api/client";
 import type { ActionContext } from "./actionContext";
 import { failureToast, messageOf } from "./errors";
+
+interface PendingTrackPatch {
+  readonly id: number;
+  readonly trackId: string;
+  readonly patch: ArrangementTrackPatch;
+}
+
+function applyTrackPatches(
+  snapshot: ControlArrangementSnapshot,
+  pending: readonly PendingTrackPatch[],
+): ControlArrangementSnapshot {
+  if (pending.length === 0) return snapshot;
+
+  const byTrack = new Map<string, ArrangementTrackPatch>();
+
+  for (const entry of pending) {
+    const merged = byTrack.get(entry.trackId) ?? {};
+
+    byTrack.set(entry.trackId, { ...merged, ...entry.patch });
+  }
+
+  return {
+    ...snapshot,
+    tracks: snapshot.tracks.map((track) => {
+      const patch = byTrack.get(track.id);
+
+      if (patch === undefined) return track;
+
+      return {
+        ...track,
+        ...(patch.armed !== undefined ? { armed: patch.armed } : {}),
+        ...(patch.recordMode !== undefined
+          ? { recordMode: patch.recordMode }
+          : {}),
+        ...(patch.overdub !== undefined ? { overdub: patch.overdub } : {}),
+      };
+    }),
+  };
+}
 
 export class ArrangementActions {
   private loadInFlight: Promise<boolean> | null = null;
   private activeInFlight: Promise<boolean> | null = null;
   private activeTarget: boolean | null = null;
   private readonly peakRequests = new Set<string>();
+  private pendingTrackPatches: PendingTrackPatch[] = [];
+  private trackPatchSequence = 0;
+  private trackPatchQueue: Promise<unknown> = Promise.resolve();
 
   constructor(private readonly context: ActionContext) {}
 
@@ -20,9 +64,14 @@ export class ArrangementActions {
     const request = (async (): Promise<boolean> => {
       try {
         const arrangement = await this.context.api.getArrangement();
+        const current = this.snapshot.arrangement;
+        const accepted =
+          current === null || arrangement.revision >= current.revision
+            ? arrangement
+            : current;
 
         this.patch({
-          arrangement,
+          arrangement: applyTrackPatches(accepted, this.pendingTrackPatches),
           arrangementLoading: false,
           arrangementError: null,
         });
@@ -44,6 +93,92 @@ export class ArrangementActions {
       this.loadInFlight = null;
     }
   };
+
+  patchTrack = (
+    trackId: string,
+    patch: ArrangementTrackPatch,
+  ): Promise<boolean> => {
+    const current = this.snapshot.arrangement;
+
+    if (current === null) return Promise.resolve(false);
+
+    const pending: PendingTrackPatch = {
+      id: ++this.trackPatchSequence,
+      trackId,
+      patch,
+    };
+
+    this.pendingTrackPatches = [...this.pendingTrackPatches, pending];
+    this.patch({ arrangement: applyTrackPatches(current, [pending]) });
+
+    const execute = async (): Promise<boolean> => {
+      const snapshot = this.snapshot.arrangement;
+      const revision =
+        snapshot?.revision ?? this.snapshot.state?.arrangement?.revision;
+
+      if (snapshot === null || revision === undefined) {
+        this.removePendingTrackPatch(pending);
+        return false;
+      }
+
+      try {
+        const result = await this.context.api.patchArrangementTrack(
+          trackId,
+          revision,
+          patch,
+        );
+
+        this.removePendingTrackPatch(pending);
+        this.patch({
+          arrangement: applyTrackPatches(result, this.pendingTrackPatches),
+          arrangementError: null,
+        });
+        return true;
+      } catch (error) {
+        this.removePendingTrackPatch(pending);
+        this.notify(
+          failureToast(
+            "Could not update track recording",
+            error,
+            "arrangement-track",
+          ),
+        );
+        await this.reloadArrangement();
+        return false;
+      }
+    };
+
+    const task = this.trackPatchQueue.then(execute, execute);
+
+    this.trackPatchQueue = task.then(
+      () => undefined,
+      () => undefined,
+    );
+
+    return task;
+  };
+
+  private removePendingTrackPatch(pending: PendingTrackPatch): void {
+    this.pendingTrackPatches = this.pendingTrackPatches.filter(
+      (entry) => entry.id !== pending.id,
+    );
+  }
+
+  private async reloadArrangement(): Promise<void> {
+    try {
+      const arrangement = await this.context.api.getArrangement();
+      const current = this.snapshot.arrangement;
+      const accepted =
+        current === null || arrangement.revision >= current.revision
+          ? arrangement
+          : current;
+
+      this.patch({
+        arrangement: applyTrackPatches(accepted, this.pendingTrackPatches),
+        arrangementError: null,
+      });
+    } catch {}
+  }
 
   enterArrangement = async (): Promise<boolean> => {
     const loaded = await this.loadArrangement();

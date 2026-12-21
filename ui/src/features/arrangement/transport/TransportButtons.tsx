@@ -8,6 +8,7 @@ interface TransportButtonsProps {
   readonly recordingActive: boolean;
   readonly recordingState: string;
   readonly recordBusy: boolean;
+  readonly recordDisabledReason: string | null;
   readonly loopEnabled: boolean;
   readonly disabled: boolean;
   readonly onTogglePlay: () => void;
@@ -25,6 +26,7 @@ export function TransportButtons({
   recordingActive,
   recordingState,
   recordBusy,
+  recordDisabledReason,
   loopEnabled,
   disabled,
   onTogglePlay,
@@ -34,18 +36,37 @@ export function TransportButtons({
   onToggleLoop,
 }: TransportButtonsProps): ReactElement {
   const activePlayback = playing || countingIn;
-  const playDisabled = disabled || (!activePlayback && !canPlay);
-  const stopDisabled = disabled || (!activePlayback && !recordingActive);
+  const finalizing = recordingState === "finalizing";
+  const transitioning = recordBusy || finalizing;
+  const playDisabled =
+    disabled ||
+    (transitioning && activePlayback) ||
+    (!activePlayback && !canPlay);
+  const stopDisabled =
+    disabled || transitioning || (!activePlayback && !recordingActive);
   const recordDisabled =
-    disabled || recordBusy || recordingState === "finalizing";
+    disabled ||
+    transitioning ||
+    (!recordingActive && recordDisabledReason !== null);
+  const rewindDisabled = disabled || transitioning || recordingActive;
+  const loopDisabled = disabled || transitioning || recordingActive;
   const playTitle =
     playDisabled && !activePlayback
       ? playDisabledReason.length > 0
         ? playDisabledReason
         : "Arrangement engine is not ready"
-      : activePlayback
-        ? "Stop playback (Space)"
-        : "Play (Space)";
+      : recordingActive
+        ? "Stop and finalize recording (Space)"
+        : activePlayback
+          ? "Stop playback (Space)"
+          : "Play (Space)";
+  const recordTitle = finalizing
+    ? "Finalizing recording…"
+    : recordBusy
+      ? "Recording transition in progress…"
+      : recordingActive
+        ? "Stop recording (R)"
+        : (recordDisabledReason ?? "Record (R) — arm tracks to capture");
 
   return (
     <div
@@ -58,8 +79,12 @@ export function TransportButtons({
         className="transport-button"
         data-testid="arrangement-rewind"
         aria-label="Rewind to start"
-        title="Return playhead to start (Home)"
-        disabled={disabled}
+        title={
+          recordingActive
+            ? "Stop recording before rewinding"
+            : "Return playhead to start (Home)"
+        }
+        disabled={rewindDisabled}
         onClick={onRewind}
       >
         <span aria-hidden="true">⏮</span>
@@ -80,8 +105,10 @@ export function TransportButtons({
         type="button"
         className="transport-button"
         data-testid="arrangement-stop"
-        aria-label="Stop"
-        title="Stop in place"
+        aria-label={recordingActive ? "Stop recording and finalize" : "Stop"}
+        title={
+          recordingActive ? "Stop and finalize recording" : "Stop in place"
+        }
         disabled={stopDisabled}
         onClick={onStop}
       >
@@ -93,13 +120,14 @@ export function TransportButtons({
         data-testid="arrangement-record"
         data-recording={recordingActive ? "true" : "false"}
         data-recording-state={recordingState}
+        data-busy={recordBusy ? "true" : "false"}
+        data-finalizing={finalizing ? "true" : "false"}
+        data-disabled-reason={
+          !recordingActive ? (recordDisabledReason ?? "") : ""
+        }
         aria-label={recordingActive ? "Stop recording" : "Record"}
         aria-pressed={recordingActive}
-        title={
-          recordingActive
-            ? "Stop recording (R)"
-            : "Record (R) — arm tracks to capture"
-        }
+        title={recordTitle}
         disabled={recordDisabled}
         onClick={onToggleRecord}
       >
@@ -111,8 +139,10 @@ export function TransportButtons({
         data-testid="arrangement-loop-toggle"
         aria-label="Toggle loop"
         aria-pressed={loopEnabled}
-        title="Loop on/off (L)"
-        disabled={disabled}
+        title={
+          recordingActive ? "Stop recording to change loop" : "Loop on/off (L)"
+        }
+        disabled={loopDisabled}
         onClick={onToggleLoop}
       >
         <span aria-hidden="true">↻</span>

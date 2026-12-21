@@ -19,16 +19,17 @@ export function buildLaneTracks(
   if (state === null) return [];
 
   const runtime = new Map(
-    (state.arrangement?.tracks ?? snapshot?.tracks ?? []).map((track) => [
-      track.id,
-      track,
-    ]),
+    (state.arrangement?.tracks ?? []).map((track) => [track.id, track]),
+  );
+  const snapshotTracks = new Map(
+    (snapshot?.tracks ?? []).map((track) => [track.id, track]),
   );
 
   return [...(state.tracks ?? [])]
     .sort((left, right) => left.index - right.index)
     .map((track) => {
-      const live = runtime.get(track.id);
+      const live = runtime.get(track.id) ?? snapshotTracks.get(track.id);
+      const recorded = snapshotTracks.get(track.id) ?? live;
 
       return {
         index: track.index,
@@ -38,6 +39,9 @@ export function buildLaneTracks(
         colour: trackColourForIndex(track.index),
         instrumentName: track.instrument.name,
         empty: track.instrument.kind === "empty",
+        armed: recorded?.armed ?? false,
+        recordMode: recorded?.recordMode === "audio" ? "audio" : "midi",
+        overdub: recorded?.overdub ?? true,
         midiInput: {
           source: track.midiInput?.source ?? "all",
           channel: track.midiInput?.channel ?? 0,

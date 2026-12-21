@@ -4,11 +4,18 @@ import type { CSSProperties, ReactElement } from "react";
 import type {
   ControlArrangementAudioAsset,
   ControlArrangementClip,
+  ControlRecordingState,
   ControlTransport,
   ControlWaveformPeak,
 } from "../../api/client";
 import type { ArrangementLaneTrack, TrackClipMap } from "./arrangementTypes";
 import { Playhead } from "./Playhead";
+import {
+  isRecordingBusyPhase,
+  type RecordingPhase,
+  type RecordingTrackPreview,
+} from "./recordingModel";
+import { RecordingOverlay } from "./RecordingOverlay";
 import { TimelineRuler } from "./TimelineRuler";
 import {
   barTicksFor,
@@ -28,6 +35,9 @@ interface TimelineViewportProps {
   readonly ppq: number;
   readonly timeSignature: TimeSignature;
   readonly transport: ControlTransport | null;
+  readonly recording: ControlRecordingState | null;
+  readonly recordingPhase: RecordingPhase;
+  readonly recordingPreviews: ReadonlyMap<string, RecordingTrackPreview>;
   readonly snapEnabled: boolean;
   readonly snapTicks: number;
   readonly selectedClipId: string | null;
@@ -46,6 +56,9 @@ export function TimelineViewport({
   ppq,
   timeSignature,
   transport,
+  recording,
+  recordingPhase,
+  recordingPreviews,
   snapEnabled,
   snapTicks,
   selectedClipId,
@@ -138,6 +151,8 @@ export function TimelineViewport({
                 selectedClipId={selectedClipId}
                 audioAssets={audioAssets}
                 peaks={peaks}
+                recordingPhase={recordingPhase}
+                recordingPreview={recordingPreviews.get(track.id)}
                 onSelectClip={onSelectClip}
                 onLoadPeaks={onLoadPeaks}
               />
@@ -150,6 +165,7 @@ export function TimelineViewport({
               pixelsPerQuarter={pixelsPerQuarter}
               snapEnabled={snapEnabled}
               snapTicks={snapTicks}
+              locked={isRecordingBusyPhase(recordingPhase)}
               onCommit={onLoopCommit}
             />
           ) : null}
@@ -160,6 +176,13 @@ export function TimelineViewport({
           />
         </div>
       </div>
+      <RecordingOverlay
+        phase={recordingPhase}
+        recording={recording}
+        transport={transport}
+        ppq={ppq}
+        bpm={transport?.bpm ?? 120}
+      />
     </div>
   );
 }
