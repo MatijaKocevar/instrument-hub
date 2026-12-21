@@ -258,6 +258,7 @@ juce::var transportToVar(const TransportState& transport) {
         recordingTracks.add(juce::String(trackId));
 
     object->setProperty("recordingTracks", juce::var(recordingTracks));
+    object->setProperty("tempoLocked", transport.tempoLocked);
 
     return root;
 }

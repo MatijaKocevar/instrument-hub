@@ -1,5 +1,7 @@
 #pragma once
 
+#include "recording/AudioAssetTypes.h"
+
 #include <cstdint>
 #include <functional>
 #include <string>
@@ -36,6 +38,7 @@ struct ArrangementState {
     bool canRedo = false;
     int clipCount = 0;
     std::vector<ArrangementTrackState> tracks;
+    std::vector<ihub::recording::AudioAssetSummary> audioAssets;
 };
 
 using ArrangementStateProvider = std::function<ArrangementState()>;

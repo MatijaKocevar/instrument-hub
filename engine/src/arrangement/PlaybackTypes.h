@@ -1,6 +1,10 @@
 #pragma once
 
+#include "media/AudioPcmBuffer.h"
+
 #include <cstdint>
+#include <memory>
+#include <string>
 #include <vector>
 
 namespace ihub::arrangement {
@@ -35,9 +39,28 @@ struct PlaybackClip {
     std::vector<PlaybackNoteSpan> notes;
 };
 
+struct PlaybackAudioClip {
+    std::int64_t startTick = 0;
+    std::int64_t lengthTicks = 0;
+    std::int64_t sourceOffsetSamples = 0;
+    std::int64_t lengthSamples = 0;
+    double recordedSampleRate = 48000.0;
+    double recordedBpm = 120.0;
+    float linearGain = 1.0f;
+    double fadeInTicks = 0.0;
+    double fadeOutTicks = 0.0;
+    std::shared_ptr<const ihub::media::AudioPcmBuffer> pcm;
+};
+
+struct PlaybackAudioAsset {
+    std::string id;
+    std::shared_ptr<const ihub::media::AudioPcmBuffer> pcm;
+};
+
 struct PlaybackTrack {
     std::uint64_t contentHash = 0;
     std::vector<PlaybackClip> clips;
+    std::vector<PlaybackAudioClip> audioClips;
 };
 
 struct PlaybackSnapshot {

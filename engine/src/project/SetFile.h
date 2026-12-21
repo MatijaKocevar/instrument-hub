@@ -3,6 +3,7 @@
 #include "MidiRouting.h"
 #include "Migrations.h"
 #include "arrangement/ArrangementTypes.h"
+#include "recording/AudioAssetTypes.h"
 
 #include <juce_core/juce_core.h>
 
@@ -174,6 +175,8 @@ struct SetFile {
     TransportConfig transport;
 
     ihub::arrangement::ArrangementData arrangement;
+
+    std::vector<ihub::recording::AudioAssetRecord> audioAssets;
 
     bool operator==(const SetFile&) const = default;
 

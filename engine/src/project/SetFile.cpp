@@ -183,6 +183,52 @@ bool SetFile::validate(juce::String& error) const {
             return fail("arrangement: " + juce::String(arrangementError));
     }
 
+    if (audioAssets.size() > 1024) return fail("a project can reference at most 1024 audio assets");
+
+    std::set<std::string> usedAssetIds;
+
+    for (const auto& asset : audioAssets) {
+        if (!ihub::arrangement::isValidAssetId(asset.id))
+            return fail("audio asset id is invalid: \"" + juce::String(asset.id) + "\"");
+
+        if (!usedAssetIds.insert(asset.id).second)
+            return fail("duplicate audio asset id: " + juce::String(asset.id));
+
+        if (asset.format != "wav-float32")
+            return fail("audio asset " + juce::String(asset.id) +
+                        " has an unsupported format: " + juce::String(asset.format));
+
+        if (asset.channels < 1 || asset.channels > 2)
+            return fail("audio asset " + juce::String(asset.id) +
+                        " channels must be between 1 and 2");
+
+        if (!std::isfinite(asset.recordedSampleRate) ||
+            asset.recordedSampleRate < ihub::arrangement::minRecordedSampleRate ||
+            asset.recordedSampleRate > ihub::arrangement::maxRecordedSampleRate)
+            return fail("audio asset " + juce::String(asset.id) +
+                        " recordedSampleRate is out of range");
+
+        if (!std::isfinite(asset.recordedBpm) ||
+            asset.recordedBpm < ihub::arrangement::minRecordedBpm ||
+            asset.recordedBpm > ihub::arrangement::maxRecordedBpm)
+            return fail("audio asset " + juce::String(asset.id) + " recordedBpm is out of range");
+
+        if (asset.lengthSamples < 0)
+            return fail("audio asset " + juce::String(asset.id) +
+                        " lengthSamples must be non-negative");
+
+        if (asset.peakBucketFrames < 1 || asset.peakBucketFrames > 65536)
+            return fail("audio asset " + juce::String(asset.id) +
+                        " peakBucketFrames is out of range");
+
+        for (const auto& peak : asset.peaks) {
+            if (!std::isfinite(peak.minimum) || !std::isfinite(peak.maximum)) {
+                return fail("audio asset " + juce::String(asset.id) +
+                            " contains non-finite waveform peaks");
+            }
+        }
+    }
+
     std::set<int> usedIndices;
     std::set<std::string> usedStateIds;
 

@@ -43,6 +43,13 @@ bool validateProjectArrangement(const project::SetFile& set, const SessionConfig
 }
 
 bool applyProjectState(ihub::Session& session, const project::SetFile& set, std::string& error) {
+    std::string assetsError;
+
+    if (!session.loadAudioAssets(set.audioAssets, assetsError)) {
+        error = assetsError;
+        return false;
+    }
+
     std::string arrangementError;
 
     if (!session.loadArrangementData(set.arrangement, arrangementError)) {

@@ -98,6 +98,10 @@ void Session::resetArrangementState() noexcept {
 
     arrangementPlayback.reset();
     arrangementScheduler.reset();
+
+    for (auto& reader : audioClipReaders)
+        if (reader != nullptr) reader->reset();
+
     resetRecordingState();
     renderBlockCounter = 0;
 }
@@ -200,8 +204,27 @@ void Session::refreshArrangementPlayback() {
 
     for (const auto& entry : entries) bindings.push_back({entry.id, entry.slot});
 
+    for (const auto& clip : snapshot.data.clips) {
+        const auto* audio = std::get_if<arrangement::AudioClip>(&clip);
+        if (audio == nullptr) continue;
+
+        audioAssets.ensureReferenced(audio->assetId, audio->id, audio->trackId);
+    }
+
+    std::vector<arrangement::PlaybackAudioAsset> assets;
+    const auto bindingsForPlayback = audioAssets.playbackBindings();
+    assets.reserve(bindingsForPlayback.size());
+
+    for (const auto& binding : bindingsForPlayback) {
+        arrangement::PlaybackAudioAsset asset;
+        asset.id = binding.id;
+        asset.pcm = binding.pcm;
+        assets.push_back(std::move(asset));
+    }
+
     const int slotCount = engine != nullptr ? engine->getNumSlots() : getLogicalSlotCount();
-    auto playbackSnapshot = arrangement::buildPlaybackSnapshot(snapshot.data, bindings, slotCount);
+    auto playbackSnapshot =
+        arrangement::buildPlaybackSnapshot(snapshot.data, bindings, slotCount, assets);
     arrangementPlayback.publish(std::move(playbackSnapshot), isStreamActive());
 }
 
@@ -271,7 +294,10 @@ ArrangementStatus Session::getArrangementStatus() const {
     const auto domain = arrangementModel.snapshot();
     const bool transportPlaying = transport.playing;
     bool allReady = true;
+    bool hasLoadingAssets = false;
+    bool hasAssetErrors = false;
     std::string firstError;
+    std::string firstLoadingAsset;
     std::vector<std::string> warmingNames;
 
     status.tracks.reserve(entries.size());
@@ -324,21 +350,58 @@ ArrangementStatus Session::getArrangementStatus() const {
         if (engine != nullptr && entry.slot >= 0 && entry.slot < engine->getNumSlots())
             track.gain = engine->getSlot(entry.slot).getGain();
 
-        track.sounding =
-            status.active && transportPlaying && arrangementScheduler.isTrackSounding(entry.slot);
+        const bool audioReaderSounding =
+            entry.slot >= 0 && entry.slot < static_cast<int>(audioClipReaders.size()) &&
+            audioClipReaders[static_cast<std::size_t>(entry.slot)] != nullptr &&
+            audioClipReaders[static_cast<std::size_t>(entry.slot)]->isSounding();
+        track.sounding = status.active && transportPlaying &&
+                         (arrangementScheduler.isTrackSounding(entry.slot) || audioReaderSounding);
         track.debugNoteOns = arrangementScheduler.getDebugNoteOnCount(entry.slot);
 
-        if (status.active && transportPlaying) {
+        if (status.active) {
             for (const auto& clip : domain.data.clips) {
-                const auto* midiClip = std::get_if<arrangement::MidiClip>(&clip);
+                if (clipTrackId(clip) != entry.id) continue;
 
-                if (midiClip == nullptr || midiClip->muted || midiClip->trackId != entry.id)
-                    continue;
-                if (transport.positionTicks < midiClip->startTick) continue;
-                if (transport.positionTicks >= midiClip->startTick + midiClip->lengthTicks)
-                    continue;
+                if (const auto* midiClip = std::get_if<arrangement::MidiClip>(&clip)) {
+                    if (midiClip->muted) continue;
+                    if (transport.positionTicks < midiClip->startTick) continue;
+                    if (transport.positionTicks >= midiClip->startTick + midiClip->lengthTicks)
+                        continue;
 
-                track.activeClipIds.push_back(midiClip->id);
+                    if (transportPlaying) track.activeClipIds.push_back(midiClip->id);
+                    continue;
+                }
+
+                const auto* audioClip = std::get_if<arrangement::AudioClip>(&clip);
+                if (audioClip == nullptr || audioClip->muted) continue;
+
+                if (transportPlaying && transport.positionTicks >= audioClip->startTick &&
+                    transport.positionTicks < audioClip->startTick + audioClip->lengthTicks)
+                    track.activeClipIds.push_back(audioClip->id);
+
+                std::string decodeStatus;
+                std::string assetError;
+
+                if (!audioAssets.getDecodeState(audioClip->assetId, decodeStatus, assetError)) {
+                    decodeStatus = "error";
+                    assetError =
+                        "audio asset " + audioClip->assetId + " is not available in this project";
+                }
+
+                if (decodeStatus == "error") {
+                    hasAssetErrors = true;
+                    const auto message = "audio asset " + audioClip->assetId + ": " +
+                                         (assetError.empty() ? "load failed" : assetError);
+
+                    if (track.error.empty()) track.error = message;
+
+                    if (firstError.empty())
+                        firstError = (track.name.empty() ? track.id : track.name) + ": " + message;
+                } else if (decodeStatus != "ready") {
+                    hasLoadingAssets = true;
+
+                    if (firstLoadingAsset.empty()) firstLoadingAsset = audioClip->assetId;
+                }
             }
         }
 
@@ -347,6 +410,8 @@ ArrangementStatus Session::getArrangementStatus() const {
         status.tracks.push_back(std::move(track));
     }
 
+    if (status.active && (hasAssetErrors || hasLoadingAssets)) allReady = false;
+
     status.ready = status.active && allReady;
 
     if (!status.active) {
@@ -354,6 +419,9 @@ ArrangementStatus Session::getArrangementStatus() const {
     } else if (!firstError.empty()) {
         status.playbackState = "error";
         status.playbackError = firstError;
+    } else if (hasLoadingAssets) {
+        status.playbackState = "warming";
+        status.playbackError = "loading audio assets: " + firstLoadingAsset;
     } else if (!status.ready) {
         status.playbackState = "warming";
         status.playbackError = "waiting for track instruments to warm up";

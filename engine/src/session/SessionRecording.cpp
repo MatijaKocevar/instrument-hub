@@ -1,6 +1,7 @@
 #include "Session.h"
 
 #include "arrangement/ArrangementTypes.h"
+#include "recording/MediaPaths.h"
 #include "recording/SpoolPaths.h"
 
 #include <algorithm>
@@ -84,7 +85,6 @@ void Session::resetRecordingState() noexcept {
     }
 
     audioCaptureBank.releaseAll();
-    audioAssets.clear();
 }
 
 recording::LatencyCompensation Session::makeLatencyCompensation(double configuredMs) const {
@@ -625,7 +625,9 @@ bool Session::stopRecording(bool stopTransport, std::string& error, int& status)
             recordingFinalizedAssets.clear();
             recordingFinalizedAssets.reserve(finalizedAssets.size());
 
-            for (const auto& asset : finalizedAssets) {
+            for (auto& asset : finalizedAssets) {
+                asset.summary.mediaEntry = recording::mediaEntryForAsset(asset.summary.id);
+                asset.summary.decodeStatus = "loading";
                 recordingFinalizedAssets.push_back(asset.toSummary());
                 audioAssets.add(asset);
             }

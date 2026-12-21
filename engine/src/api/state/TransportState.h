@@ -47,6 +47,7 @@ struct TransportState {
 
     bool recording = false;
     std::vector<std::string> recordingTracks;
+    bool tempoLocked = false;
 };
 
 }  // namespace Api

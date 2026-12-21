@@ -26,18 +26,19 @@ bool ProjectLifecycle::saveAs(const juce::File& file, std::string& error) {
     auto replacement = std::make_shared<ProjectAutosave>(file);
     auto captureBase = base;
 
-    replacement->setCaptureHandler([this, captureBase](project::SetFile& set,
-                                                       const std::vector<int>& touchedSlots,
-                                                       juce::String& captureError) {
-        if (session.isRecordingActive()) {
-            captureError =
-                "cannot save the project while recording is in progress; stop "
-                "recording first";
-            return false;
-        }
+    replacement->setCaptureHandler(
+        [this, captureBase](project::SetFile& set, const std::vector<int>& touchedSlots,
+                            const juce::File& targetFile, juce::String& captureError) {
+            if (session.isRecordingActive()) {
+                captureError =
+                    "cannot save the project while recording is in progress; stop "
+                    "recording first";
+                return false;
+            }
 
-        return captureProject(session, state, *captureBase, touchedSlots, set, captureError);
-    });
+            return captureProject(session, state, *captureBase, touchedSlots, targetFile, set,
+                                  captureError);
+        });
 
     replacement->setStateChangedHandler([this] { notifyChanged(); });
 

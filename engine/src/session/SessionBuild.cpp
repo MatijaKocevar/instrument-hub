@@ -51,7 +51,15 @@ bool Session::build(const SessionConfig& newConfig, juce::String& error, bool ke
     resetPageHost();
     shuttingDown.store(false, std::memory_order_release);
     loadAbort = std::make_shared<std::atomic<bool>>(false);
+
+    if (engine != nullptr)
+        for (int slot = 0; slot < engine->getNumSlots(); ++slot)
+            engine->getSlot(slot).setClipAudioSource(nullptr);
+
+    audioClipReaders.clear();
     resetArrangementState();
+    audioAssets.clear();
+    audioAssetsPolledRevision.store(0, std::memory_order_release);
     arrangementMix.reset();
     arrangementMidiBuffers.clear();
     liveMidiBuffers.clear();
@@ -414,6 +422,18 @@ void Session::prepare(double newSampleRate, int newMaximumBlockSize, int newNumC
         arrangementMix->prepare(sampleRate, maximumBlockSize, numChannels, engine->getNumSlots(),
                                 config.fadeMilliseconds);
 
+    audioClipReaders.clear();
+    audioClipReaders.reserve(static_cast<std::size_t>(engine->getNumSlots()));
+
+    for (int slot = 0; slot < engine->getNumSlots(); ++slot) {
+        auto reader = std::make_unique<AudioEngine::ArrangementAudioClipReader>();
+        reader->prepare(slot, sampleRate, numChannels);
+        engine->getSlot(slot).setClipAudioSource(reader.get());
+        audioClipReaders.push_back(std::move(reader));
+    }
+
+    audioAssets.setProjectSampleRate(sampleRate);
+
     arrangementMidiBuffers.resize(static_cast<std::size_t>(engine->getNumSlots()));
     liveMidiBuffers.resize(static_cast<std::size_t>(engine->getNumSlots()));
     const auto midiCapacity =
@@ -467,6 +487,9 @@ void Session::resetGraph() noexcept {
     if (arrangementMix != nullptr) arrangementMix->reset();
 
     arrangementScheduler.reset();
+
+    for (auto& reader : audioClipReaders)
+        if (reader != nullptr) reader->reset();
 
     for (auto& arrangementMidi : arrangementMidiBuffers) arrangementMidi.clear();
 

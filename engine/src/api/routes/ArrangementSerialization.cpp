@@ -38,6 +38,18 @@ juce::var arrangementTrackToVar(const ArrangementTrackState& track) {
 
 }  // namespace
 
+namespace {
+
+juce::var audioAssetsToVar(const std::vector<ihub::recording::AudioAssetSummary>& assets) {
+    juce::Array<juce::var> array;
+
+    for (const auto& asset : assets) array.add(audioAssetSummaryToVar(asset));
+
+    return juce::var(array);
+}
+
+}  // namespace
+
 juce::var arrangementToVar(const ArrangementState& arrangement) {
     auto root = Routes::makeObject();
     auto* object = root.getDynamicObject();
@@ -56,6 +68,7 @@ juce::var arrangementToVar(const ArrangementState& arrangement) {
     for (const auto& track : arrangement.tracks) tracks.add(arrangementTrackToVar(track));
 
     object->setProperty("tracks", juce::var(tracks));
+    object->setProperty("audioAssets", audioAssetsToVar(arrangement.audioAssets));
     return root;
 }
 
@@ -92,6 +105,7 @@ juce::var arrangementSnapshotToVar(const ArrangementState& summary,
     for (const auto& clip : snapshot.data.clips) clips.add(ihub::arrangement::clipToVar(clip));
 
     object->setProperty("clips", juce::var(clips));
+    object->setProperty("audioAssets", audioAssetsToVar(summary.audioAssets));
 
     auto transportVar = Routes::makeObject();
     auto* transportObject = transportVar.getDynamicObject();

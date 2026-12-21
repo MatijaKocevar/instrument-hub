@@ -194,7 +194,18 @@ export interface paths {
          * @description Every action writes through the project autosave path. `new` and
          *     `open` rebuild the session, so the grid, instruments and mixer follow
          *     the selected project. `close` flushes pending edits and detaches the
-         *     autosave target without stopping audio.
+         *     autosave target without stopping audio. Saves include arrangement
+         *     audio media as zip entries `media/<assetId>.wav` (32-bit float WAV
+         *     streamed without loading into memory) plus `audioAssets` metadata and
+         *     waveform peaks in `set.json` (schema v7, migrated from v1-v6). Writes
+         *     use a temporary file, flush, `.bak` copy and atomic rename so autosave
+         *     cannot leave a partial `.ihub`; finalized recording media is copied
+         *     from `<project>.spool/` into `<project>.media/` before archiving.
+         *     Opening validates every media entry, extracts it atomically into
+         *     `<project>.media/`, then decodes asynchronously with status visible in
+         *     `/state.arrangement.audioAssets` and `/arrangement.audioAssets`.
+         *     Deleting a clip or saving never deletes shared or unreferenced media
+         *     files automatically.
          */
         post: operations["updateProject"];
         delete?: never;
@@ -675,10 +686,15 @@ export interface paths {
          *     registers a tap tempo event and updates `bpm` once an estimate exists.
          *     When arrangement mode is active, `playing: true` is rejected with
          *     `409` while `/arrangement` reports `playbackState` `warming` or
-         *     `error`; once `ready`, it starts multitrack MIDI clip playback.
-         *     When a recording is active, `playing: false` stops and finalizes the
-         *     recording atomically (equivalent to `POST /recording/stop`), adding one
-         *     MIDI clip per armed track that captured content to the arrangement.
+         *     `error` (including tracks whose audio assets are still loading or
+         *     failed); once `ready`, it starts multitrack MIDI and audio clip
+         *     playback. While the arrangement contains any audio clip,
+         *     `tempoLocked` is true and changing `bpm` is rejected with `409` so
+         *     recorded audio cannot drift out of sync (delete audio clips to unlock
+         *     tempo). When a recording is active, `playing: false` stops and
+         *     finalizes the recording atomically (equivalent to
+         *     `POST /recording/stop`), adding one MIDI or audio clip per armed track
+         *     that captured content to the arrangement.
          */
         post: operations["controlTransport"];
         delete?: never;
@@ -814,10 +830,16 @@ export interface paths {
         };
         /**
          * List finalized and recovered audio media assets
-         * @description Lists the audio media assets registered by finalized audio recordings
-         *     in this engine session. Each asset references the spool WAV file
-         *     (32-bit float WAV at the project sample rate) and its waveform peaks
-         *     file. `GET /recording/assets/{assetId}` returns the peaks buckets.
+         * @description Lists every audio media asset known to the engine session: assets
+         *     finalized by audio recordings, assets extracted from the open project
+         *     `media/<assetId>.wav` entries, and placeholder error entries for
+         *     audio clips referencing unknown assets. `decodeStatus` reports the
+         *     off-audio-thread loader state (`loading`, `ready`, `error`);
+         *     `playbackSampleRate` is the project rate after optional linear
+         *     resampling from `recordedSampleRate`; `error` carries a clear message
+         *     for missing/corrupt/oversized assets (per-asset decoded budget 256 MiB,
+         *     cache budget 512 MiB, mono/stereo only). `GET
+         *     /recording/assets/{assetId}` returns the peaks buckets.
          */
         get: operations["listRecordingAssets"];
         put?: never;
@@ -838,8 +860,9 @@ export interface paths {
         /**
          * Read one audio media asset with waveform peaks
          * @description Returns metadata and min/max waveform peak buckets for an audio asset
-         *     produced by audio recording. Each bucket covers `peakBucketFrames`
-         *     source frames (256 by default).
+         *     produced by audio recording or loaded from project media. Each bucket
+         *     covers `peakBucketFrames` source frames (256 by default); peaks are
+         *     preserved in the project manifest and regenerated on load when absent.
          */
         get: operations["getRecordingAsset"];
         put?: never;
@@ -912,10 +935,19 @@ export interface paths {
          * @description Returns the authoritative arrangement snapshot: revision, undo/redo
          *     availability, arrangement settings, per-track arm/record-mode/overdub
          *     fields merged with the render-mode runtime state, all MIDI and audio
-         *     metadata clips, and read-only transport references. `active`, `ready`
-         *     and the runtime track fields preserve the S01 arrangement render-mode
-         *     contract. Loop, time signature, metronome and count-in remain
-         *     transport-owned and are included under `transport` for convenience.
+         *     metadata clips, audio asset load statuses (`audioAssets`, including
+         *     `decodeStatus` `loading`/`ready`/`error` and error messages), and
+         *     read-only transport references. Audio clips play through their track's
+         *     pre-FX injection point (instrument + clip mixed, then FX and track
+         *     gain/mute/solo) using decoded PCM cached off the audio thread at the
+         *     project sample rate (linear resample from the recorded rate when they
+         *     differ; mono assets play on both channels). Audio clips play once
+         *     within `[startTick, startTick + lengthTicks)` and `lengthSamples` from
+         *     `sourceOffsetSamples` (audio clips have no loop field in the model);
+         *     overlapping clips on one track sum. `active`, `ready` and the runtime
+         *     track fields preserve the S01 arrangement render-mode contract. Loop,
+         *     time signature, metronome and count-in remain transport-owned and are
+         *     included under `transport` for convenience.
          */
         get: operations["getArrangement"];
         put?: never;
@@ -1033,9 +1065,13 @@ export interface paths {
          *     arrangement `revision` plus the clip fields; `id` is generated when
          *     omitted. MIDI notes are clip-relative at 960 PPQ, must fit inside
          *     `lengthTicks`, and validate pitch 0-127, velocity 1-127, channel 1-16
-         *     and positive duration. Audio clips are metadata references only in
-         *     S03: no media blob is created or required. Overlapping clips on the
-         *     same track are allowed. Stale revision returns `409`.
+         *     and positive duration. Audio clips reference an `assetId` whose PCM
+         *     media is supplied by recording finalize or project load; creating a
+         *     clip with an unknown `assetId` is accepted but reported as an
+         *     `audioAssets` error (`decodeStatus: "error"`) and blocks arrangement
+         *     playback with a clear `playbackError` until fixed. Overlapping clips
+         *     on the same track are allowed and are summed during playback. Stale
+         *     revision returns `409`.
          */
         post: operations["createArrangementClip"];
         delete?: never;
@@ -1058,7 +1094,11 @@ export interface paths {
          * Delete a clip
          * @description Deletes the clip and records an undo entry. Requires the current
          *     arrangement `revision` either in the JSON body or as the `revision`
-         *     query parameter; stale revision returns `409`.
+         *     query parameter; stale revision returns `409`. Deleting a clip never
+         *     deletes its audio asset or media file: assets may be shared by other
+         *     clips and undo/history or later edits may still reference them.
+         *     Unreferenced files in `<project>.media/` and the spool are left on
+         *     disk; only files this project created are ever replaced by save/open.
          */
         delete: operations["deleteArrangementClip"];
         options?: never;
@@ -1786,6 +1826,8 @@ export interface components {
             recording: boolean;
             /** @description Stable track ids currently in the recording session or armed when idle. */
             recordingTracks: string[];
+            /** @description True when the arrangement contains audio clips and BPM changes are blocked. */
+            tempoLocked: boolean;
         };
         TransportLoop: {
             enabled: boolean;
@@ -1850,7 +1892,7 @@ export interface components {
             warming: boolean;
             /** @description True when the track rendered in the most recent audio block. */
             processing: boolean;
-            /** @description True when the MIDI scheduler currently holds or triggered clip notes on this track. */
+            /** @description True when the MIDI scheduler currently holds or triggered clip notes, or an audio clip is rendering, on this track. */
             sounding: boolean;
             /**
              * Format: int64
@@ -1861,7 +1903,7 @@ export interface components {
             gain: number;
             /** @description Warming or plugin failure for this track, empty when healthy. */
             error: string;
-            /** @description Non-muted MIDI clip ids that overlap the playhead while transport is playing. */
+            /** @description Non-muted MIDI and audio clip ids that overlap the playhead while transport is playing. */
             activeClipIds: string[];
         };
         ArrangementState: {
@@ -1889,6 +1931,8 @@ export interface components {
             /** @description Total number of MIDI and audio clips in the arrangement. */
             clipCount: number;
             tracks: components["schemas"]["ArrangementTrack"][];
+            /** @description Audio asset load/status summaries (loading, ready or error) used for audio clip playback. */
+            audioAssets: components["schemas"]["AudioAssetSummary"][];
         };
         /**
          * @description MIDI note in clip-relative source coordinates at 960 PPQ. `startTick`
@@ -1960,11 +2004,16 @@ export interface components {
             sustain: components["schemas"]["ArrangementSustainEvent"][];
         };
         /**
-         * @description Audio clip metadata. S03 stores and validates metadata references only;
-         *     media blobs live in the `.ihub` container in later sections
-         *     (`media/<assetId>.wav`), so a missing blob does not reject the
-         *     metadata manifest here. `fadeInTicks + fadeOutTicks` must not exceed
-         *     `lengthTicks`.
+         * @description Audio clip metadata. The PCM payload lives in the `.ihub` container as
+         *     `media/<assetId>.wav` (32-bit float WAV) with metadata and peaks in
+         *     `set.json` `audioAssets`; assets are decoded off the audio thread into
+         *     immutable PCM buffers shared with the audio callback. Playback starts
+         *     at `sourceOffsetSamples` for `lengthSamples` (native recorded frames)
+         *     inside the timeline window `[startTick, startTick + lengthTicks)`,
+         *     applies `gainDb` and linear `fadeInTicks`/`fadeOutTicks`, and mixes at
+         *     the track's pre-FX injection point before track FX and gain/mute/solo.
+         *     Audio clips do not loop (the model has no audio loop length).
+         *     `fadeInTicks + fadeOutTicks` must not exceed `lengthTicks`.
          */
         ArrangementAudioClip: {
             id: string;
@@ -2161,6 +2210,8 @@ export interface components {
             tracks: components["schemas"]["ArrangementTrack"][];
             clips: components["schemas"]["ArrangementClip"][];
             transport: components["schemas"]["ArrangementTransportReferences"];
+            /** @description Audio asset load/status summaries with decode status and errors. */
+            audioAssets: components["schemas"]["AudioAssetSummary"][];
         };
         /** @description Empty object; the request body may also be omitted. */
         RecordingActionRequest: Record<string, never>;
@@ -2292,10 +2343,12 @@ export interface components {
             trackId: string;
             clipId: string;
             projectPath: string;
-            /** @description 32-bit float WAV file in the project spool directory. */
+            /** @description 32-bit float WAV file in the spool or project media directory. */
             wavPath: string;
             /** @description JSON waveform peaks file next to the WAV. */
             peaksPath: string;
+            /** @description Archive entry path (`media/<assetId>.wav`) for project persistence. */
+            mediaEntry: string;
             /** @enum {string} */
             format: "wav-float32";
             recordedSampleRate: number;
@@ -2307,6 +2360,14 @@ export interface components {
             peakCount: number;
             /** @enum {string} */
             status: "finalized" | "interrupted" | "failed";
+            /**
+             * @description Off-audio-thread WAV decode/cache status for playback.
+             * @enum {string}
+             */
+            decodeStatus: "loading" | "ready" | "error";
+            /** @description Project sample rate of the decoded PCM buffer, 0 until ready. */
+            playbackSampleRate: number;
+            /** @description Finalization or decode error (missing, corrupt or oversized media). */
             error: string;
             /** Format: int64 */
             createdAtMs: number;
@@ -4699,7 +4760,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            /** @description Arrangement mode is active but not ready to play yet */
+            /** @description Arrangement mode is active but not ready to play yet, or BPM is locked by audio clips */
             409: {
                 headers: {
                     [name: string]: unknown;

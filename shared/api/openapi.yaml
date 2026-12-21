@@ -402,7 +402,18 @@ paths:
         Every action writes through the project autosave path. `new` and
         `open` rebuild the session, so the grid, instruments and mixer follow
         the selected project. `close` flushes pending edits and detaches the
-        autosave target without stopping audio.
+        autosave target without stopping audio. Saves include arrangement
+        audio media as zip entries `media/<assetId>.wav` (32-bit float WAV
+        streamed without loading into memory) plus `audioAssets` metadata and
+        waveform peaks in `set.json` (schema v7, migrated from v1-v6). Writes
+        use a temporary file, flush, `.bak` copy and atomic rename so autosave
+        cannot leave a partial `.ihub`; finalized recording media is copied
+        from `<project>.spool/` into `<project>.media/` before archiving.
+        Opening validates every media entry, extracts it atomically into
+        `<project>.media/`, then decodes asynchronously with status visible in
+        `/state.arrangement.audioAssets` and `/arrangement.audioAssets`.
+        Deleting a clip or saving never deletes shared or unreferenced media
+        files automatically.
       security:
         - tokenHeader: []
         - bearerAuth: []
@@ -1551,10 +1562,15 @@ paths:
         registers a tap tempo event and updates `bpm` once an estimate exists.
         When arrangement mode is active, `playing: true` is rejected with
         `409` while `/arrangement` reports `playbackState` `warming` or
-        `error`; once `ready`, it starts multitrack MIDI clip playback.
-        When a recording is active, `playing: false` stops and finalizes the
-        recording atomically (equivalent to `POST /recording/stop`), adding one
-        MIDI clip per armed track that captured content to the arrangement.
+        `error` (including tracks whose audio assets are still loading or
+        failed); once `ready`, it starts multitrack MIDI and audio clip
+        playback. While the arrangement contains any audio clip,
+        `tempoLocked` is true and changing `bpm` is rejected with `409` so
+        recorded audio cannot drift out of sync (delete audio clips to unlock
+        tempo). When a recording is active, `playing: false` stops and
+        finalizes the recording atomically (equivalent to
+        `POST /recording/stop`), adding one MIDI or audio clip per armed track
+        that captured content to the arrangement.
       security:
         - tokenHeader: []
         - bearerAuth: []
@@ -1588,7 +1604,7 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
         "409":
-          description: Arrangement mode is active but not ready to play yet
+          description: Arrangement mode is active but not ready to play yet, or BPM is locked by audio clips
           content:
             application/json:
               schema:
@@ -1761,10 +1777,16 @@ paths:
       operationId: listRecordingAssets
       summary: List finalized and recovered audio media assets
       description: |
-        Lists the audio media assets registered by finalized audio recordings
-        in this engine session. Each asset references the spool WAV file
-        (32-bit float WAV at the project sample rate) and its waveform peaks
-        file. `GET /recording/assets/{assetId}` returns the peaks buckets.
+        Lists every audio media asset known to the engine session: assets
+        finalized by audio recordings, assets extracted from the open project
+        `media/<assetId>.wav` entries, and placeholder error entries for
+        audio clips referencing unknown assets. `decodeStatus` reports the
+        off-audio-thread loader state (`loading`, `ready`, `error`);
+        `playbackSampleRate` is the project rate after optional linear
+        resampling from `recordedSampleRate`; `error` carries a clear message
+        for missing/corrupt/oversized assets (per-asset decoded budget 256 MiB,
+        cache budget 512 MiB, mono/stereo only). `GET
+        /recording/assets/{assetId}` returns the peaks buckets.
       security:
         - tokenHeader: []
         - bearerAuth: []
@@ -1786,8 +1808,9 @@ paths:
       summary: Read one audio media asset with waveform peaks
       description: |
         Returns metadata and min/max waveform peak buckets for an audio asset
-        produced by audio recording. Each bucket covers `peakBucketFrames`
-        source frames (256 by default).
+        produced by audio recording or loaded from project media. Each bucket
+        covers `peakBucketFrames` source frames (256 by default); peaks are
+        preserved in the project manifest and regenerated on load when absent.
       security:
         - tokenHeader: []
         - bearerAuth: []
@@ -1889,10 +1912,19 @@ paths:
         Returns the authoritative arrangement snapshot: revision, undo/redo
         availability, arrangement settings, per-track arm/record-mode/overdub
         fields merged with the render-mode runtime state, all MIDI and audio
-        metadata clips, and read-only transport references. `active`, `ready`
-        and the runtime track fields preserve the S01 arrangement render-mode
-        contract. Loop, time signature, metronome and count-in remain
-        transport-owned and are included under `transport` for convenience.
+        metadata clips, audio asset load statuses (`audioAssets`, including
+        `decodeStatus` `loading`/`ready`/`error` and error messages), and
+        read-only transport references. Audio clips play through their track's
+        pre-FX injection point (instrument + clip mixed, then FX and track
+        gain/mute/solo) using decoded PCM cached off the audio thread at the
+        project sample rate (linear resample from the recorded rate when they
+        differ; mono assets play on both channels). Audio clips play once
+        within `[startTick, startTick + lengthTicks)` and `lengthSamples` from
+        `sourceOffsetSamples` (audio clips have no loop field in the model);
+        overlapping clips on one track sum. `active`, `ready` and the runtime
+        track fields preserve the S01 arrangement render-mode contract. Loop,
+        time signature, metronome and count-in remain transport-owned and are
+        included under `transport` for convenience.
       security:
         - tokenHeader: []
         - bearerAuth: []
@@ -2143,9 +2175,13 @@ paths:
         arrangement `revision` plus the clip fields; `id` is generated when
         omitted. MIDI notes are clip-relative at 960 PPQ, must fit inside
         `lengthTicks`, and validate pitch 0-127, velocity 1-127, channel 1-16
-        and positive duration. Audio clips are metadata references only in
-        S03: no media blob is created or required. Overlapping clips on the
-        same track are allowed. Stale revision returns `409`.
+        and positive duration. Audio clips reference an `assetId` whose PCM
+        media is supplied by recording finalize or project load; creating a
+        clip with an unknown `assetId` is accepted but reported as an
+        `audioAssets` error (`decodeStatus: "error"`) and blocks arrangement
+        playback with a clear `playbackError` until fixed. Overlapping clips
+        on the same track are allowed and are summed during playback. Stale
+        revision returns `409`.
       security:
         - tokenHeader: []
         - bearerAuth: []
@@ -2242,7 +2278,11 @@ paths:
       description: |
         Deletes the clip and records an undo entry. Requires the current
         arrangement `revision` either in the JSON body or as the `revision`
-        query parameter; stale revision returns `409`.
+        query parameter; stale revision returns `409`. Deleting a clip never
+        deletes its audio asset or media file: assets may be shared by other
+        clips and undo/history or later edits may still reference them.
+        Unreferenced files in `<project>.media/` and the spool are left on
+        disk; only files this project created are ever replaced by save/open.
       security:
         - tokenHeader: []
         - bearerAuth: []
@@ -3497,7 +3537,7 @@ components:
         [playing, bpm, ppq, positionSamples, positionTicks, loop, timeSignature,
          metronome, countInBars, countingIn, countInBarsRemaining,
          countInBeatsRemaining, bar, beat, sixteenth, tapTempoBpm, recording,
-         recordingTracks]
+         recordingTracks, tempoLocked]
       additionalProperties: false
       properties:
         playing:
@@ -3564,6 +3604,9 @@ components:
           items:
             type: string
           description: Stable track ids currently in the recording session or armed when idle.
+        tempoLocked:
+          type: boolean
+          description: True when the arrangement contains audio clips and BPM changes are blocked.
 
     TransportLoop:
       type: object
@@ -3713,7 +3756,7 @@ components:
           description: True when the track rendered in the most recent audio block.
         sounding:
           type: boolean
-          description: True when the MIDI scheduler currently holds or triggered clip notes on this track.
+          description: True when the MIDI scheduler currently holds or triggered clip notes, or an audio clip is rendering, on this track.
         debugNoteOns:
           type: integer
           format: int64
@@ -3730,13 +3773,13 @@ components:
           type: array
           items:
             type: string
-          description: Non-muted MIDI clip ids that overlap the playhead while transport is playing.
+          description: Non-muted MIDI and audio clip ids that overlap the playhead while transport is playing.
 
     ArrangementState:
       type: object
       required:
         [active, ready, playbackState, playbackError, revision, canUndo, canRedo,
-         clipCount, tracks]
+         clipCount, tracks, audioAssets]
       additionalProperties: false
       properties:
         active:
@@ -3773,6 +3816,11 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ArrangementTrack"
+        audioAssets:
+          type: array
+          description: Audio asset load/status summaries (loading, ready or error) used for audio clip playback.
+          items:
+            $ref: "#/components/schemas/AudioAssetSummary"
 
     ArrangementMidiNote:
       type: object
@@ -3936,11 +3984,16 @@ components:
          gainDb, fadeInTicks, fadeOutTicks, name, colour, muted]
       additionalProperties: false
       description: |
-        Audio clip metadata. S03 stores and validates metadata references only;
-        media blobs live in the `.ihub` container in later sections
-        (`media/<assetId>.wav`), so a missing blob does not reject the
-        metadata manifest here. `fadeInTicks + fadeOutTicks` must not exceed
-        `lengthTicks`.
+        Audio clip metadata. The PCM payload lives in the `.ihub` container as
+        `media/<assetId>.wav` (32-bit float WAV) with metadata and peaks in
+        `set.json` `audioAssets`; assets are decoded off the audio thread into
+        immutable PCM buffers shared with the audio callback. Playback starts
+        at `sourceOffsetSamples` for `lengthSamples` (native recorded frames)
+        inside the timeline window `[startTick, startTick + lengthTicks)`,
+        applies `gainDb` and linear `fadeInTicks`/`fadeOutTicks`, and mixes at
+        the track's pre-FX injection point before track FX and gain/mute/solo.
+        Audio clips do not loop (the model has no audio loop length).
+        `fadeInTicks + fadeOutTicks` must not exceed `lengthTicks`.
       properties:
         id:
           type: string
@@ -4341,7 +4394,7 @@ components:
       required:
         [active, ready, playbackState, playbackError, revision,
          ppqTicksPerQuarterNote, canUndo, canRedo, settings, tracks, clips,
-         transport]
+         transport, audioAssets]
       additionalProperties: false
       properties:
         active:
@@ -4382,6 +4435,11 @@ components:
             $ref: "#/components/schemas/ArrangementClip"
         transport:
           $ref: "#/components/schemas/ArrangementTransportReferences"
+        audioAssets:
+          type: array
+          description: Audio asset load/status summaries with decode status and errors.
+          items:
+            $ref: "#/components/schemas/AudioAssetSummary"
 
     RecordingActionRequest:
       type: object
@@ -4622,9 +4680,10 @@ components:
     AudioAssetSummary:
       type: object
       required:
-        [id, trackId, clipId, projectPath, wavPath, peaksPath, format,
-         recordedSampleRate, recordedBpm, channels, lengthSamples,
-         peakBucketFrames, peakCount, status, error, createdAtMs]
+        [id, trackId, clipId, projectPath, wavPath, peaksPath, mediaEntry,
+         format, recordedSampleRate, recordedBpm, channels, lengthSamples,
+         peakBucketFrames, peakCount, status, decodeStatus,
+         playbackSampleRate, error, createdAtMs]
       additionalProperties: false
       properties:
         id:
@@ -4637,10 +4696,13 @@ components:
           type: string
         wavPath:
           type: string
-          description: 32-bit float WAV file in the project spool directory.
+          description: 32-bit float WAV file in the spool or project media directory.
         peaksPath:
           type: string
           description: JSON waveform peaks file next to the WAV.
+        mediaEntry:
+          type: string
+          description: Archive entry path (`media/<assetId>.wav`) for project persistence.
         format:
           type: string
           enum: [wav-float32]
@@ -4665,8 +4727,17 @@ components:
         status:
           type: string
           enum: [finalized, interrupted, failed]
+        decodeStatus:
+          type: string
+          enum: [loading, ready, error]
+          description: Off-audio-thread WAV decode/cache status for playback.
+        playbackSampleRate:
+          type: number
+          minimum: 0
+          description: Project sample rate of the decoded PCM buffer, 0 until ready.
         error:
           type: string
+          description: Finalization or decode error (missing, corrupt or oversized media).
         createdAtMs:
           type: integer
           format: int64
