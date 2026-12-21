@@ -21,67 +21,31 @@ bool rejectFieldAlreadyExists(std::set<std::string>& seen, const std::string& ke
     return true;
 }
 
-bool parseNotes(const juce::var& value, const std::string& name, std::vector<MidiNote>& destination,
-                std::string& error) {
-    const auto* array = value.getArray();
+std::vector<MidiNote> trimNotesToLength(const std::vector<MidiNote>& notes,
+                                        std::int64_t lengthTicks) {
+    std::vector<MidiNote> result;
+    result.reserve(notes.size());
 
-    if (array == nullptr) {
-        error = name + " must be an array";
-        return false;
+    for (const auto& note : notes) {
+        if (note.startTick >= lengthTicks) continue;
+
+        MidiNote trimmed = note;
+        trimmed.durationTicks = std::min(note.durationTicks, lengthTicks - note.startTick);
+        result.push_back(std::move(trimmed));
     }
 
-    if (array->size() > maxNotesPerClip) {
-        error = name + ": at most " + std::to_string(maxNotesPerClip) + " notes are allowed";
-        return false;
-    }
-
-    std::vector<MidiNote> notes;
-    notes.reserve(static_cast<std::size_t>(array->size()));
-
-    for (int index = 0; index < array->size(); ++index) {
-        MidiNote note;
-
-        if (!parseMidiNoteVar(array->getReference(index), name + "[" + std::to_string(index) + "]",
-                              note, error, true, true))
-            return false;
-
-        notes.push_back(std::move(note));
-    }
-
-    destination = std::move(notes);
-    return true;
+    return result;
 }
 
-bool parseSustain(const juce::var& value, const std::string& name,
-                  std::vector<SustainEvent>& destination, std::string& error) {
-    const auto* array = value.getArray();
+std::vector<SustainEvent> trimSustainToLength(const std::vector<SustainEvent>& events,
+                                              std::int64_t lengthTicks) {
+    std::vector<SustainEvent> result;
+    result.reserve(events.size());
 
-    if (array == nullptr) {
-        error = name + " must be an array";
-        return false;
-    }
+    for (const auto& event : events)
+        if (event.tick < lengthTicks) result.push_back(event);
 
-    if (array->size() > maxSustainEventsPerClip) {
-        error = name + ": at most " + std::to_string(maxSustainEventsPerClip) +
-                " sustain events are allowed";
-        return false;
-    }
-
-    std::vector<SustainEvent> events;
-    events.reserve(static_cast<std::size_t>(array->size()));
-
-    for (int index = 0; index < array->size(); ++index) {
-        SustainEvent event;
-
-        if (!parseSustainEventVar(array->getReference(index),
-                                  name + "[" + std::to_string(index) + "]", event, error, true))
-            return false;
-
-        events.push_back(event);
-    }
-
-    destination = std::move(events);
-    return true;
+    return result;
 }
 
 bool applyMidiPatch(MidiClip& clip, const juce::var& body, std::string& error) {
@@ -117,9 +81,9 @@ bool applyMidiPatch(MidiClip& clip, const juce::var& body, std::string& error) {
                 clip.loopLengthTicks = ticks;
             }
         } else if (name == "notes") {
-            if (!parseNotes(value, name, clip.notes, error)) return false;
+            if (!parseMidiNoteArray(value, name, clip.notes, error, true)) return false;
         } else if (name == "sustain") {
-            if (!parseSustain(value, name, clip.sustain, error)) return false;
+            if (!parseSustainEventArray(value, name, clip.sustain, error)) return false;
         } else if (name == "type" || name == "id") {
             error = name + " cannot be changed";
             return false;
@@ -137,6 +101,16 @@ bool applyMidiPatch(MidiClip& clip, const juce::var& body, std::string& error) {
     if (seen.empty()) {
         error = "clip update must contain at least one field";
         return false;
+    }
+
+    if (seen.count("lengthTicks") != 0) {
+        if (seen.count("notes") == 0) clip.notes = trimNotesToLength(clip.notes, clip.lengthTicks);
+        if (seen.count("sustain") == 0)
+            clip.sustain = trimSustainToLength(clip.sustain, clip.lengthTicks);
+
+        if (seen.count("loopLengthTicks") == 0 && clip.loopLengthTicks.has_value() &&
+            *clip.loopLengthTicks > clip.lengthTicks)
+            clip.loopLengthTicks = clip.lengthTicks;
     }
 
     return true;

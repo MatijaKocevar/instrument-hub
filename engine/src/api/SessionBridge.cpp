@@ -696,15 +696,17 @@ void attachSession(StateStore& state, Server& server, ihub::Session& session) {
 
     state.setArrangementMutationHandler([&session, &state](
                                             const std::string& operation,
-                                            const std::string& targetId, const juce::var& body,
+                                            const std::string& targetId,
+                                            const std::string& secondaryId, const juce::var& body,
                                             ihub::arrangement::ArrangementSnapshot& snapshot,
                                             std::string& error, int& status) {
         const auto* object = body.isObject() ? body.getDynamicObject() : nullptr;
 
-        if ((operation == "patch-track" || operation == "patch-settings") &&
-            session.isRecordingActive()) {
+        if (session.isRecordingActive()) {
             status = 409;
-            error = "cannot change arrangement settings while recording is in progress";
+            error =
+                "cannot edit the arrangement while recording is in progress; stop recording "
+                "first";
             return false;
         }
 
@@ -730,8 +732,51 @@ void attachSession(StateStore& state, Server& server, ihub::Session& session) {
             }
         }
 
+        const auto beforeData = session.getArrangementModel().snapshot().data;
+        const ihub::arrangement::ArrangementDataValidator validator =
+            [&session, &beforeData](const ihub::arrangement::ArrangementData& data,
+                                    std::string& validationError) {
+                for (const auto& clip : data.clips) {
+                    const auto* audio = std::get_if<ihub::arrangement::AudioClip>(&clip);
+                    if (audio == nullptr) continue;
+
+                    const auto existing =
+                        std::find_if(beforeData.clips.begin(), beforeData.clips.end(),
+                                     [audio](const ihub::arrangement::Clip& candidate) {
+                                         return ihub::arrangement::clipId(candidate) == audio->id;
+                                     });
+
+                    if (existing != beforeData.clips.end()) {
+                        const auto* previous =
+                            std::get_if<ihub::arrangement::AudioClip>(&*existing);
+
+                        if (previous != nullptr && *previous == *audio) continue;
+                    }
+
+                    ihub::recording::AudioAsset asset;
+
+                    if (!session.getAudioAsset(audio->assetId, asset)) continue;
+
+                    const auto assetLength = asset.summary.lengthSamples;
+                    if (assetLength <= 0) continue;
+
+                    if (audio->sourceOffsetSamples > assetLength ||
+                        audio->lengthSamples > assetLength - audio->sourceOffsetSamples) {
+                        validationError =
+                            "clip " + audio->id + ": sourceOffsetSamples + lengthSamples (" +
+                            std::to_string(audio->sourceOffsetSamples + audio->lengthSamples) +
+                            ") exceeds audio asset " + audio->assetId + " length " +
+                            std::to_string(assetLength);
+                        return false;
+                    }
+                }
+
+                return true;
+            };
+
         if (!ihub::arrangement::applyArrangementCommand(session.getArrangementModel(), operation,
-                                                        targetId, body, snapshot, error, status))
+                                                        targetId, secondaryId, body, snapshot,
+                                                        error, status, validator))
             return false;
 
         if (operation == "patch-track" || operation == "patch-settings")
