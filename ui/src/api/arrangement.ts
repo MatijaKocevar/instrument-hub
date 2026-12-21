@@ -3,13 +3,42 @@ import type { Client } from "openapi-fetch";
 import type { RequestGuard } from "./client";
 import type { paths } from "./schema";
 import { isControlState } from "./state";
-import type { ControlArrangementSnapshot, ControlState } from "./types";
+import type {
+  ControlArrangementClipCreate,
+  ControlArrangementClipDuplicateRequest,
+  ControlArrangementClipMoveRequest,
+  ControlArrangementClipSplitRequest,
+  ControlArrangementClipUpdate,
+  ControlArrangementSnapshot,
+  ControlState,
+} from "./types";
 
 export interface ArrangementTrackPatch {
   armed?: boolean;
   recordMode?: "midi" | "audio";
   overdub?: boolean;
 }
+
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown
+  ? Omit<T, K>
+  : never;
+
+export type ArrangementClipCreateInput = DistributiveOmit<
+  ControlArrangementClipCreate,
+  "revision"
+>;
+export type ArrangementClipPatch = Omit<
+  ControlArrangementClipUpdate,
+  "revision"
+>;
+export type ArrangementClipMoveInput = Omit<
+  ControlArrangementClipMoveRequest,
+  "revision"
+>;
+export type ArrangementClipDuplicateInput = Omit<
+  ControlArrangementClipDuplicateRequest,
+  "revision"
+>;
 
 export interface ArrangementEndpoints {
   getArrangement(options?: {
@@ -43,9 +72,51 @@ export interface ArrangementEndpoints {
     revision: number,
     options?: { signal?: AbortSignal },
   ): Promise<ControlArrangementSnapshot>;
+
+  createArrangementClip(
+    revision: number,
+    clip: ArrangementClipCreateInput,
+    options?: { signal?: AbortSignal },
+  ): Promise<ControlArrangementSnapshot>;
+
+  updateArrangementClip(
+    clipId: string,
+    revision: number,
+    patch: ArrangementClipPatch,
+    options?: { signal?: AbortSignal },
+  ): Promise<ControlArrangementSnapshot>;
+
+  deleteArrangementClip(
+    clipId: string,
+    revision: number,
+    options?: { signal?: AbortSignal },
+  ): Promise<ControlArrangementSnapshot>;
+
+  splitArrangementClip(
+    clipId: string,
+    revision: number,
+    split: Omit<ControlArrangementClipSplitRequest, "revision">,
+    options?: { signal?: AbortSignal },
+  ): Promise<ControlArrangementSnapshot>;
+
+  duplicateArrangementClip(
+    clipId: string,
+    revision: number,
+    options: ArrangementClipDuplicateInput,
+    requestOptions?: { signal?: AbortSignal },
+  ): Promise<ControlArrangementSnapshot>;
+
+  moveArrangementClip(
+    clipId: string,
+    revision: number,
+    move: ArrangementClipMoveInput,
+    options?: { signal?: AbortSignal },
+  ): Promise<ControlArrangementSnapshot>;
 }
 
-function isSnapshot(value: unknown): value is ControlArrangementSnapshot {
+export function isArrangementSnapshot(
+  value: unknown,
+): value is ControlArrangementSnapshot {
   if (value === null || typeof value !== "object") return false;
 
   const candidate = value as Partial<ControlArrangementSnapshot>;
@@ -92,25 +163,24 @@ export function createArrangementEndpoints(
   client: Client<paths>,
   guard: RequestGuard,
 ): ArrangementEndpoints {
+  const requestOptions = (signal?: AbortSignal) =>
+    signal !== undefined ? { signal } : {};
+
   return {
-    async getArrangement(requestOptions) {
+    async getArrangement(options) {
       const { data, error, response } = await client.GET("/arrangement", {
-        ...(requestOptions?.signal !== undefined
-          ? { signal: requestOptions.signal }
-          : {}),
+        ...requestOptions(options?.signal),
       });
 
-      if (data !== undefined && isSnapshot(data)) return data;
+      if (data !== undefined && isArrangementSnapshot(data)) return data;
 
       return guard.fail(error, response.status, "GET /arrangement");
     },
 
-    async setArrangementActive(active, requestOptions) {
+    async setArrangementActive(active, options) {
       const { data, error, response } = await client.POST("/arrangement", {
         body: { active },
-        ...(requestOptions?.signal !== undefined
-          ? { signal: requestOptions.signal }
-          : {}),
+        ...requestOptions(options?.signal),
       });
 
       if (data !== undefined && isControlState(data)) return data;
@@ -118,32 +188,28 @@ export function createArrangementEndpoints(
       return guard.fail(error, response.status, "POST /arrangement");
     },
 
-    async patchArrangement(revision, patch, requestOptions) {
+    async patchArrangement(revision, patch, options) {
       const { data, error, response } = await client.PATCH("/arrangement", {
         body: { revision, ...patch },
-        ...(requestOptions?.signal !== undefined
-          ? { signal: requestOptions.signal }
-          : {}),
+        ...requestOptions(options?.signal),
       });
 
-      if (data !== undefined && isSnapshot(data)) return data;
+      if (data !== undefined && isArrangementSnapshot(data)) return data;
 
       return guard.fail(error, response.status, "PATCH /arrangement");
     },
 
-    async patchArrangementTrack(trackId, revision, patch, requestOptions) {
+    async patchArrangementTrack(trackId, revision, patch, options) {
       const { data, error, response } = await client.PATCH(
         "/arrangement/tracks/{trackId}",
         {
           params: { path: { trackId } },
           body: { revision, ...patch },
-          ...(requestOptions?.signal !== undefined
-            ? { signal: requestOptions.signal }
-            : {}),
+          ...requestOptions(options?.signal),
         },
       );
 
-      if (data !== undefined && isSnapshot(data)) return data;
+      if (data !== undefined && isArrangementSnapshot(data)) return data;
 
       return guard.fail(
         error,
@@ -152,30 +218,144 @@ export function createArrangementEndpoints(
       );
     },
 
-    async undoArrangement(revision, requestOptions) {
+    async undoArrangement(revision, options) {
       const { data, error, response } = await client.POST("/arrangement/undo", {
         body: { revision },
-        ...(requestOptions?.signal !== undefined
-          ? { signal: requestOptions.signal }
-          : {}),
+        ...requestOptions(options?.signal),
       });
 
-      if (data !== undefined && isSnapshot(data)) return data;
+      if (data !== undefined && isArrangementSnapshot(data)) return data;
 
       return guard.fail(error, response.status, "POST /arrangement/undo");
     },
 
-    async redoArrangement(revision, requestOptions) {
+    async redoArrangement(revision, options) {
       const { data, error, response } = await client.POST("/arrangement/redo", {
         body: { revision },
-        ...(requestOptions?.signal !== undefined
-          ? { signal: requestOptions.signal }
-          : {}),
+        ...requestOptions(options?.signal),
       });
 
-      if (data !== undefined && isSnapshot(data)) return data;
+      if (data !== undefined && isArrangementSnapshot(data)) return data;
 
       return guard.fail(error, response.status, "POST /arrangement/redo");
+    },
+
+    async createArrangementClip(revision, clip, options) {
+      const { data, error, response } = await client.POST(
+        "/arrangement/clips",
+        {
+          body: { ...clip, revision } as ControlArrangementClipCreate,
+          ...requestOptions(options?.signal),
+        },
+      );
+
+      if (data !== undefined && isArrangementSnapshot(data)) return data;
+
+      return guard.fail(error, response.status, "POST /arrangement/clips");
+    },
+
+    async updateArrangementClip(clipId, revision, patch, options) {
+      const { data, error, response } = await client.PATCH(
+        "/arrangement/clips/{id}",
+        {
+          params: { path: { id: clipId } },
+          body: { ...patch, revision } as ControlArrangementClipUpdate,
+          ...requestOptions(options?.signal),
+        },
+      );
+
+      if (data !== undefined && isArrangementSnapshot(data)) return data;
+
+      return guard.fail(
+        error,
+        response.status,
+        `PATCH /arrangement/clips/${clipId}`,
+      );
+    },
+
+    async deleteArrangementClip(clipId, revision, options) {
+      const { data, error, response } = await client.DELETE(
+        "/arrangement/clips/{id}",
+        {
+          params: { path: { id: clipId } },
+          body: { revision },
+          ...requestOptions(options?.signal),
+        },
+      );
+
+      if (data !== undefined && isArrangementSnapshot(data)) return data;
+
+      return guard.fail(
+        error,
+        response.status,
+        `DELETE /arrangement/clips/${clipId}`,
+      );
+    },
+
+    async splitArrangementClip(clipId, revision, split, options) {
+      const { data, error, response } = await client.POST(
+        "/arrangement/clips/{id}/split",
+        {
+          params: { path: { id: clipId } },
+          body: {
+            ...split,
+            revision,
+          } satisfies ControlArrangementClipSplitRequest,
+          ...requestOptions(options?.signal),
+        },
+      );
+
+      if (data !== undefined && isArrangementSnapshot(data)) return data;
+
+      return guard.fail(
+        error,
+        response.status,
+        `POST /arrangement/clips/${clipId}/split`,
+      );
+    },
+
+    async duplicateArrangementClip(clipId, revision, duplicate, options) {
+      const { data, error, response } = await client.POST(
+        "/arrangement/clips/{id}/duplicate",
+        {
+          params: { path: { id: clipId } },
+          body: {
+            ...duplicate,
+            revision,
+          } satisfies ControlArrangementClipDuplicateRequest,
+          ...requestOptions(options?.signal),
+        },
+      );
+
+      if (data !== undefined && isArrangementSnapshot(data)) return data;
+
+      return guard.fail(
+        error,
+        response.status,
+        `POST /arrangement/clips/${clipId}/duplicate`,
+      );
+    },
+
+    async moveArrangementClip(clipId, revision, move, options) {
+      const { data, error, response } = await client.POST(
+        "/arrangement/clips/{id}/move",
+        {
+          params: { path: { id: clipId } },
+          body: {
+            ...move,
+            revision,
+          } satisfies ControlArrangementClipMoveRequest,
+          ...requestOptions(options?.signal),
+        },
+      );
+
+      if (data !== undefined && isArrangementSnapshot(data)) return data;
+
+      return guard.fail(
+        error,
+        response.status,
+        `POST /arrangement/clips/${clipId}/move`,
+      );
     },
   };
 }

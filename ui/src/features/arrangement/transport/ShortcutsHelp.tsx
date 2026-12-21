@@ -17,6 +17,11 @@ const SHORTCUTS: readonly [string, string][] = [
   ["0", "Reset zoom"],
   ["Ctrl/Cmd + Z", "Undo arrangement edit"],
   ["Ctrl/Cmd + Y", "Redo arrangement edit"],
+  ["Delete / Backspace", "Delete selected clips"],
+  ["Ctrl/Cmd + D", "Duplicate selected clips"],
+  ["Ctrl/Cmd + C / V", "Copy / paste clips"],
+  ["Ctrl/Cmd + E", "Split selected clips at playhead"],
+  ["Escape", "Cancel drag or close menu"],
   ["?", "Toggle this help"],
 ];
 

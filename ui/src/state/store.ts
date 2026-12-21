@@ -11,9 +11,16 @@ import type {
   ControlTrackMidiInput,
   ControlTransportPatch,
 } from "../api/client";
-import type { ArrangementTrackPatch } from "../api/arrangement";
+import type {
+  ArrangementClipCreateInput,
+  ArrangementClipDuplicateInput,
+  ArrangementClipMoveInput,
+  ArrangementClipPatch,
+  ArrangementTrackPatch,
+} from "../api/arrangement";
 import type { ActionContext } from "./actionContext";
 import { ArrangementActions } from "./arrangement";
+import { ArrangementEditActions } from "./arrangementEdit";
 import { AudioActions } from "./audio";
 import { FxActions } from "./fx";
 import { MidiActions } from "./midi";
@@ -62,6 +69,7 @@ export class AppStore {
   private readonly patchReload: PatchReloadActions;
   private readonly patchCapture: PatchCaptureActions;
   private readonly arrangement: ArrangementActions;
+  private readonly arrangementEdit: ArrangementEditActions;
   private readonly recording: RecordingActions;
   private readonly fx: FxActions;
   private readonly masterVolume: MasterVolumeActions;
@@ -97,6 +105,7 @@ export class AppStore {
     this.patchReload = new PatchReloadActions(context);
     this.patchCapture = new PatchCaptureActions(context);
     this.arrangement = new ArrangementActions(context);
+    this.arrangementEdit = new ArrangementEditActions(context);
     this.recording = new RecordingActions(context);
     this.masterVolume = new MasterVolumeActions(context);
     this.masterFx = new MasterFxActions(context);
@@ -237,9 +246,36 @@ export class AppStore {
     patch: ArrangementTrackPatch,
   ): Promise<boolean> => this.arrangement.patchTrack(trackId, patch);
 
-  undoArrangement = (): Promise<boolean> => this.arrangement.undo();
+  undoArrangement = (): Promise<boolean> => this.arrangementEdit.undo();
 
-  redoArrangement = (): Promise<boolean> => this.arrangement.redo();
+  redoArrangement = (): Promise<boolean> => this.arrangementEdit.redo();
+
+  moveArrangementClip = (
+    clipId: string,
+    move: ArrangementClipMoveInput,
+  ): Promise<boolean> => this.arrangementEdit.moveClip(clipId, move);
+
+  updateArrangementClip = (
+    clipId: string,
+    patch: ArrangementClipPatch,
+  ): Promise<boolean> => this.arrangementEdit.updateClip(clipId, patch);
+
+  deleteArrangementClip = (clipId: string): Promise<boolean> =>
+    this.arrangementEdit.deleteClip(clipId);
+
+  splitArrangementClip = (
+    clipId: string,
+    splitTick: number,
+  ): Promise<boolean> => this.arrangementEdit.splitClip(clipId, splitTick);
+
+  duplicateArrangementClip = (
+    clipId: string,
+    duplicate: ArrangementClipDuplicateInput,
+  ): Promise<boolean> => this.arrangementEdit.duplicateClip(clipId, duplicate);
+
+  createArrangementClip = (
+    clip: ArrangementClipCreateInput,
+  ): Promise<boolean> => this.arrangementEdit.createClip(clip);
 
   startRecording = (): Promise<boolean> => this.recording.start();
 

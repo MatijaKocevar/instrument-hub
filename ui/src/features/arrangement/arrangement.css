@@ -16,6 +16,7 @@
 
 .arrangement {
   --arrangement-header-width: 264px;
+  --arrangement-inspector-width: 272px;
   --arrangement-lane-height: 106px;
   --arrangement-ruler-height: 30px;
   display: flex;
@@ -325,7 +326,9 @@
 
 .arrangement__body {
   display: grid;
-  grid-template-columns: var(--arrangement-header-width) minmax(0, 1fr);
+  grid-template-columns:
+    var(--arrangement-header-width) minmax(0, 1fr)
+    var(--arrangement-inspector-width);
   align-content: start;
   align-items: start;
   flex: 1 1 auto;

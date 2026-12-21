@@ -6,6 +6,8 @@ interface ArrangementShortcutsOptions {
   readonly transportPresent: boolean;
   readonly shortcutsOpen: boolean;
   readonly viewport: TimelineViewportModel;
+  readonly editingLocked: boolean;
+  readonly hasSelection: boolean;
   readonly onTogglePlay: () => void;
   readonly onRewind: () => void;
   readonly onToggleRecord: () => void;
@@ -17,6 +19,13 @@ interface ArrangementShortcutsOptions {
   readonly onRedo: () => void;
   readonly canUndo: boolean;
   readonly canRedo: boolean;
+  readonly onDeleteSelection: () => void;
+  readonly onDuplicateSelection: () => void;
+  readonly onCopySelection: () => void;
+  readonly onPaste: () => void;
+  readonly onSplitSelection: () => void;
+  readonly onCancelInteraction: () => boolean;
+  readonly onBlockedEdit: () => void;
 }
 
 function isEditableTarget(target: EventTarget | null): boolean {
@@ -52,6 +61,20 @@ export function useArrangementShortcuts(
 
         const key = event.key.toLowerCase();
 
+        if (
+          key === "z" ||
+          key === "y" ||
+          key === "d" ||
+          key === "e" ||
+          key === "v"
+        ) {
+          if (state.editingLocked) {
+            event.preventDefault();
+            state.onBlockedEdit();
+            return;
+          }
+        }
+
         if (key === "z") {
           if (event.shiftKey) {
             if (!state.canRedo) return;
@@ -73,12 +96,48 @@ export function useArrangementShortcuts(
 
           event.preventDefault();
           state.onRedo();
+          return;
+        }
+
+        if (key === "d") {
+          event.preventDefault();
+
+          if (state.hasSelection) state.onDuplicateSelection();
+
+          return;
+        }
+
+        if (key === "c") {
+          if (!state.hasSelection) return;
+
+          event.preventDefault();
+          state.onCopySelection();
+          return;
+        }
+
+        if (key === "v") {
+          event.preventDefault();
+          state.onPaste();
+          return;
+        }
+
+        if (key === "e") {
+          event.preventDefault();
+
+          if (state.hasSelection) state.onSplitSelection();
+
+          return;
         }
 
         return;
       }
 
       if (event.altKey || event.repeat) return;
+
+      if (event.key === "Escape" && state.onCancelInteraction()) {
+        event.preventDefault();
+        return;
+      }
 
       if (state.shortcutsOpen) {
         if (event.key === "?") {
@@ -139,6 +198,16 @@ export function useArrangementShortcuts(
         case "0":
           event.preventDefault();
           state.viewport.resetZoom();
+          return;
+        case "Delete":
+        case "Backspace":
+          if (!state.hasSelection) return;
+
+          event.preventDefault();
+
+          if (state.editingLocked) state.onBlockedEdit();
+          else state.onDeleteSelection();
+
           return;
         case "?":
           event.preventDefault();

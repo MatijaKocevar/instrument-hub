@@ -20,6 +20,20 @@ export type ControlArrangementAudioClip =
   components["schemas"]["ArrangementAudioClip"];
 export type ControlArrangementMidiNote =
   components["schemas"]["ArrangementMidiNote"];
+export type ControlArrangementMidiNoteInput =
+  components["schemas"]["ArrangementMidiNoteInput"];
+export type ControlArrangementSustainEvent =
+  components["schemas"]["ArrangementSustainEvent"];
+export type ControlArrangementClipCreate =
+  components["schemas"]["ArrangementClipCreate"];
+export type ControlArrangementClipUpdate =
+  components["schemas"]["ArrangementClipUpdate"];
+export type ControlArrangementClipMoveRequest =
+  components["schemas"]["ArrangementClipMoveRequest"];
+export type ControlArrangementClipDuplicateRequest =
+  components["schemas"]["ArrangementClipDuplicateRequest"];
+export type ControlArrangementClipSplitRequest =
+  components["schemas"]["ArrangementClipSplitRequest"];
 export type ControlArrangementAudioAsset =
   components["schemas"]["AudioAssetSummary"];
 export type ControlRecordingState = components["schemas"]["RecordingState"];

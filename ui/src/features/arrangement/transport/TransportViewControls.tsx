@@ -45,7 +45,7 @@ export function TransportViewControls({
       label: "Bar",
       ticks: Math.max(1, Math.round(barTicksFor(ppq, timeSignature))),
     },
-    { label: "1/4", ticks: Math.max(1, Math.round(ppq)) },
+    { label: "Beat", ticks: Math.max(1, Math.round(ppq)) },
     { label: "1/8", ticks: Math.max(1, Math.round(ppq / 2)) },
     { label: "1/16", ticks: Math.max(1, Math.round(ppq / 4)) },
   ];
