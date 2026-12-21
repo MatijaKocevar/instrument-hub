@@ -49,8 +49,8 @@ export function useArrangementData(
     transport,
     recording,
     snapTicks: arrangement?.settings.snapTicks ?? 240,
-    canUndo: state?.arrangement?.canUndo ?? arrangement?.canUndo ?? false,
-    canRedo: state?.arrangement?.canRedo ?? arrangement?.canRedo ?? false,
+    canUndo: arrangement?.canUndo ?? state?.arrangement?.canUndo ?? false,
+    canRedo: arrangement?.canRedo ?? state?.arrangement?.canRedo ?? false,
     audioAssets,
     sources,
   };

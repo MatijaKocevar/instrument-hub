@@ -270,15 +270,28 @@ export class ArrangementActions {
     return this.setActive(false, false);
   };
 
-  loadArrangementPeaks = async (assetId: string): Promise<void> => {
+  loadArrangementPeaks = async (
+    assetId: string,
+    force = false,
+  ): Promise<void> => {
     if (
       assetId.length === 0 ||
-      this.snapshot.arrangementPeaks[assetId] !== undefined ||
+      (!force && this.snapshot.arrangementPeaks[assetId] !== undefined) ||
       this.peakRequests.has(assetId)
     )
       return;
 
     this.peakRequests.add(assetId);
+
+    const clearPeakError = (): Readonly<Record<string, string>> => {
+      const next = { ...this.snapshot.arrangementPeakErrors };
+
+      delete next[assetId];
+
+      return next;
+    };
+
+    if (force) this.patch({ arrangementPeakErrors: clearPeakError() });
 
     try {
       const asset = await this.context.api.getRecordingAsset(assetId);
@@ -288,8 +301,15 @@ export class ArrangementActions {
           ...this.snapshot.arrangementPeaks,
           [assetId]: asset.peaks,
         },
+        arrangementPeakErrors: clearPeakError(),
       });
-    } catch {
+    } catch (error) {
+      this.patch({
+        arrangementPeakErrors: {
+          ...this.snapshot.arrangementPeakErrors,
+          [assetId]: messageOf(error),
+        },
+      });
     } finally {
       this.peakRequests.delete(assetId);
     }

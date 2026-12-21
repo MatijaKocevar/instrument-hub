@@ -236,8 +236,8 @@ export class AppStore {
   leaveArrangementIfSafe = (): Promise<boolean> =>
     this.arrangement.leaveArrangementIfSafe();
 
-  loadArrangementPeaks = (assetId: string): Promise<void> =>
-    this.arrangement.loadArrangementPeaks(assetId);
+  loadArrangementPeaks = (assetId: string, force = false): Promise<void> =>
+    this.arrangement.loadArrangementPeaks(assetId, force);
 
   setArrangementSnapTicks = (snapTicks: number): Promise<boolean> =>
     this.arrangement.setSnapTicks(snapTicks);

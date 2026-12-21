@@ -46,13 +46,14 @@ export interface ArrangementPageProps {
   readonly arrangementPeaks: Readonly<
     Record<string, readonly ControlWaveformPeak[]>
   >;
+  readonly arrangementPeakErrors?: Readonly<Record<string, string>>;
   readonly onRetry: () => void;
   readonly onReloadMidi: () => void;
   readonly onSetMidiInput: (
     index: number,
     midiInput: NonNullable<ControlTrack["midiInput"]>,
   ) => Promise<boolean>;
-  readonly onLoadPeaks: (assetId: string) => void;
+  readonly onLoadPeaks: (assetId: string, force?: boolean) => void;
   readonly onUpdateTransport: (
     patch: ControlTransportPatch,
   ) => Promise<boolean>;

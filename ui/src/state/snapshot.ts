@@ -22,6 +22,7 @@ export interface AppSnapshot {
   arrangementLoading: boolean;
   arrangementError: string | null;
   arrangementPeaks: Readonly<Record<string, readonly ControlWaveformPeak[]>>;
+  arrangementPeakErrors: Readonly<Record<string, string>>;
   audio: ControlAudioState | null;
   error: string | null;
   audioError: string | null;
@@ -65,6 +66,7 @@ export function initialSnapshot(): AppSnapshot {
     arrangementLoading: false,
     arrangementError: null,
     arrangementPeaks: {},
+    arrangementPeakErrors: {},
     audio: null,
     error: null,
     audioError: null,

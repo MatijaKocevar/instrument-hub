@@ -41,6 +41,7 @@ interface TrackLaneProps {
   readonly dragGhost: LaneDragGhost | null;
   readonly audioAssets: readonly ControlArrangementAudioAsset[];
   readonly peaks: Readonly<Record<string, readonly ControlWaveformPeak[]>>;
+  readonly peakErrors: Readonly<Record<string, string>>;
   readonly recordingPhase: RecordingPhase;
   readonly recordingPreview: RecordingTrackPreview | undefined;
   readonly onClipPointerDown: (
@@ -85,6 +86,7 @@ export function TrackLane({
   dragGhost,
   audioAssets,
   peaks,
+  peakErrors,
   recordingPhase,
   recordingPreview,
   onClipPointerDown,
@@ -154,6 +156,9 @@ export function TrackLane({
           editingLocked={editingLocked}
           audioAssets={audioAssets}
           peaks={clip.type === "audio" ? peaks[clip.assetId] : undefined}
+          peakError={
+            clip.type === "audio" ? (peakErrors[clip.assetId] ?? "") : ""
+          }
           onPointerDown={onClipPointerDown}
           onTrimPointerDown={onTrimPointerDown}
           onContextMenu={onClipContextMenu}

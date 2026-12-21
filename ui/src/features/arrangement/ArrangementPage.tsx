@@ -8,6 +8,7 @@ import { ArrangementStatus } from "./ArrangementStatus";
 import { ClipContextMenu } from "./ClipContextMenu";
 import { ClipInspector } from "./ClipInspector";
 import { RecordingStatusBanner } from "./RecordingStatusBanner";
+import { AudioWaveformEditor } from "./editor/audio/AudioWaveformEditor";
 import { MidiPianoRoll } from "./editor/midi/MidiPianoRoll";
 import { TimelineViewport } from "./TimelineViewport";
 import { TrackHeaderColumn } from "./TrackHeaderColumn";
@@ -34,6 +35,7 @@ export function ArrangementPage({
   arrangementLoading,
   arrangementError,
   arrangementPeaks,
+  arrangementPeakErrors,
   onRetry,
   onReloadMidi,
   onSetMidiInput,
@@ -125,6 +127,7 @@ export function ArrangementPage({
   const selectedClip = editing.selectedClips[0] ?? null;
   const clipboardCount = editing.clipboard.clipboard?.clips.length ?? 0;
   const [midiEditorOpen, setMidiEditorOpen] = useState(false);
+  const [audioEditorOpen, setAudioEditorOpen] = useState(false);
   const singleSelected =
     editing.selectedClips.length === 1 ? editing.selectedClips[0] : null;
   const editorClip =
@@ -134,6 +137,14 @@ export function ArrangementPage({
     singleSelected.type === "midi"
       ? singleSelected
       : null;
+  const audioEditorClip =
+    audioEditorOpen &&
+    singleSelected !== null &&
+    singleSelected !== undefined &&
+    singleSelected.type === "audio"
+      ? singleSelected
+      : null;
+  const peakErrors = arrangementPeakErrors ?? {};
 
   useEffect(() => {
     if (!midiEditorOpen) return;
@@ -147,6 +158,18 @@ export function ArrangementPage({
       setMidiEditorOpen(false);
   }, [editing.selectedClips.length, midiEditorOpen, singleSelected]);
 
+  useEffect(() => {
+    if (!audioEditorOpen) return;
+
+    if (
+      editing.selectedClips.length !== 1 ||
+      singleSelected === null ||
+      singleSelected === undefined ||
+      singleSelected.type !== "audio"
+    )
+      setAudioEditorOpen(false);
+  }, [audioEditorOpen, editing.selectedClips.length, singleSelected]);
+
   const openMidiEditor = useCallback(
     (clipId: string): void => {
       const target = clips.find((clip) => clip.id === clipId);
@@ -154,7 +177,21 @@ export function ArrangementPage({
       if (target === undefined || target.type !== "midi") return;
 
       editing.selection.selectOnly(clipId);
+      setAudioEditorOpen(false);
       setMidiEditorOpen(true);
+    },
+    [clips, editing.selection],
+  );
+
+  const openAudioEditor = useCallback(
+    (clipId: string): void => {
+      const target = clips.find((clip) => clip.id === clipId);
+
+      if (target === undefined || target.type !== "audio") return;
+
+      editing.selection.selectOnly(clipId);
+      setMidiEditorOpen(false);
+      setAudioEditorOpen(true);
     },
     [clips, editing.selection],
   );
@@ -162,8 +199,9 @@ export function ArrangementPage({
   const onClipDoubleClick = useCallback(
     (_event: unknown, clip: ControlArrangementClip): void => {
       if (clip.type === "midi") openMidiEditor(clip.id);
+      else openAudioEditor(clip.id);
     },
-    [openMidiEditor],
+    [openAudioEditor, openMidiEditor],
   );
 
   return (
@@ -177,6 +215,7 @@ export function ArrangementPage({
       data-selected-count={editing.selectedClips.length}
       data-editing-locked={editingLocked ? "true" : "false"}
       data-editor-clip-id={editorClip?.id ?? ""}
+      data-audio-editor-clip-id={audioEditorClip?.id ?? ""}
       data-clipboard-count={clipboardCount}
       data-recording={recording.recordingActive ? "true" : "false"}
       data-recording-state={recording.phase}
@@ -314,6 +353,7 @@ export function ArrangementPage({
             marquee={editing.marquee.marquee}
             audioAssets={data.audioAssets}
             peaks={arrangementPeaks}
+            peakErrors={peakErrors}
             onClipPointerDown={editing.drag.beginMove}
             onTrimPointerDown={editing.drag.beginTrim}
             onClipContextMenu={commands.onClipContextMenu}
@@ -332,6 +372,7 @@ export function ArrangementPage({
             timeSignature={data.timeSignature}
             editingLocked={editingLocked}
             clipboardCount={clipboardCount}
+            audioAssets={data.audioAssets}
             assetLengthFor={editing.assetLengthFor}
             onUpdateClip={onUpdateClip}
             onMoveClip={onMoveClip}
@@ -341,6 +382,7 @@ export function ArrangementPage({
             onSplitSelected={commands.splitSelected}
             onDeleteSelected={commands.deleteSelected}
             onEditMidi={openMidiEditor}
+            onEditAudio={openAudioEditor}
           />
         </div>
       )}
@@ -365,6 +407,41 @@ export function ArrangementPage({
           onBlockedEdit={editing.handleBlockedEdit}
           onClose={() => {
             setMidiEditorOpen(false);
+          }}
+        />
+      ) : null}
+
+      {audioEditorClip !== null ? (
+        <AudioWaveformEditor
+          clip={audioEditorClip}
+          trackName={
+            data.tracks.find((track) => track.id === audioEditorClip.trackId)
+              ?.name ?? audioEditorClip.trackId
+          }
+          asset={data.audioAssets.find(
+            (asset) => asset.id === audioEditorClip.assetId,
+          )}
+          peaks={arrangementPeaks[audioEditorClip.assetId]}
+          peakError={peakErrors[audioEditorClip.assetId] ?? ""}
+          ppq={data.ppq}
+          timeSignature={data.timeSignature}
+          snapEnabled={prefs.snapEnabled}
+          snapTicks={data.snapTicks}
+          transport={data.transport}
+          editingLocked={editingLocked}
+          canUndo={data.canUndo}
+          canRedo={data.canRedo}
+          onUpdateClip={onUpdateClip}
+          onLoadPeaks={onLoadPeaks}
+          onSplitAtPlayhead={commands.splitSelected}
+          onDuplicate={commands.duplicateSelected}
+          onDelete={commands.deleteSelected}
+          onUndo={actions.undo}
+          onRedo={actions.redo}
+          onSeek={actions.seek}
+          onBlockedEdit={editing.handleBlockedEdit}
+          onClose={() => {
+            setAudioEditorOpen(false);
           }}
         />
       ) : null}
