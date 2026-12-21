@@ -1,33 +1,20 @@
 #include "api/routes/RouteHelpers.h"
 
-#include <cstdlib>
+#include "api/routes/ArrangementRouteHelpers.h"
+
 #include <string>
 
 namespace Api::Routes {
 
 namespace {
 
-bool parseRevisionQuery(const httplib::Request& request, juce::var& body, std::string& error) {
-    if (!request.body.empty()) return parseJsonObject(request, body, error);
+bool readJsonBody(const httplib::Request& request, juce::var& body, httplib::Response& response) {
+    std::string error;
 
-    if (!request.has_param("revision")) {
-        error = "request body must be a JSON object with \"revision\"";
-        return false;
-    }
+    if (parseJsonObject(request, body, error)) return true;
 
-    const auto text = request.get_param_value("revision");
-    char* end = nullptr;
-    const long long parsed = std::strtoll(text.c_str(), &end, 10);
-
-    if (end == nullptr || *end != '\0') {
-        error = "revision must be an integer";
-        return false;
-    }
-
-    auto root = makeObject();
-    root.getDynamicObject()->setProperty("revision", static_cast<juce::int64>(parsed));
-    body = root;
-    return true;
+    setError(response, 400, error);
+    return false;
 }
 
 }  // namespace
@@ -35,24 +22,6 @@ bool parseRevisionQuery(const httplib::Request& request, juce::var& body, std::s
 void registerArrangementRoutes(httplib::Server& server, const RouteContext& context) {
     const auto respondSnapshot = [context](httplib::Response& response,
                                            const ihub::arrangement::ArrangementSnapshot& snapshot) {
-        decorate(context, response);
-        setJson(response, 200,
-                arrangementSnapshotToVar(context.state.getArrangement(), snapshot,
-                                         context.state.getTransport()));
-    };
-
-    const auto mutate = [context](const std::string& operation, const std::string& targetId,
-                                  const juce::var& body, httplib::Response& response) {
-        ihub::arrangement::ArrangementSnapshot snapshot;
-        std::string error;
-        int status = 400;
-
-        if (!context.state.applyArrangementMutation(operation, targetId, body, snapshot, error,
-                                                    status)) {
-            setError(response, status, error);
-            return;
-        }
-
         decorate(context, response);
         setJson(response, 200,
                 arrangementSnapshotToVar(context.state.getArrangement(), snapshot,
@@ -75,12 +44,13 @@ void registerArrangementRoutes(httplib::Server& server, const RouteContext& cont
             }
 
             auto* object = body.getDynamicObject();
-            bool active = false;
 
             if (!object->hasProperty("active")) {
                 setError(response, 400, "body must contain \"active\" (a boolean)");
                 return;
             }
+
+            bool active = false;
 
             if (!detail::readBool(object->getProperty("active"), "active", active, error)) {
                 setError(response, 400, error);
@@ -98,95 +68,74 @@ void registerArrangementRoutes(httplib::Server& server, const RouteContext& cont
         });
 
     server.Patch("/arrangement",
-                 [context, mutate](const httplib::Request& request, httplib::Response& response) {
+                 [context](const httplib::Request& request, httplib::Response& response) {
                      juce::var body;
-                     std::string error;
 
-                     if (!parseJsonObject(request, body, error)) {
-                         setError(response, 400, error);
-                         return;
-                     }
+                     if (!readJsonBody(request, body, response)) return;
 
-                     mutate("patch-settings", "", body, response);
+                     mutateArrangement(context, "patch-settings", "", "", body, response);
                  });
 
     server.Post("/arrangement/undo",
-                [mutate](const httplib::Request& request, httplib::Response& response) {
+                [context](const httplib::Request& request, httplib::Response& response) {
                     juce::var body;
-                    std::string error;
 
-                    if (!parseJsonObject(request, body, error)) {
-                        setError(response, 400, error);
-                        return;
-                    }
+                    if (!readJsonBody(request, body, response)) return;
 
-                    mutate("undo", "", body, response);
+                    mutateArrangement(context, "undo", "", "", body, response);
                 });
 
     server.Post("/arrangement/redo",
-                [mutate](const httplib::Request& request, httplib::Response& response) {
+                [context](const httplib::Request& request, httplib::Response& response) {
                     juce::var body;
-                    std::string error;
 
-                    if (!parseJsonObject(request, body, error)) {
-                        setError(response, 400, error);
-                        return;
-                    }
+                    if (!readJsonBody(request, body, response)) return;
 
-                    mutate("redo", "", body, response);
+                    mutateArrangement(context, "redo", "", "", body, response);
                 });
 
-    server.Patch(R"(/arrangement/tracks/([^/]+))",
-                 [mutate](const httplib::Request& request, httplib::Response& response) {
-                     juce::var body;
-                     std::string error;
+    server.Patch(R"(/arrangement/tracks/([^/]+))", [context](const httplib::Request& request,
+                                                             httplib::Response& response) {
+        juce::var body;
 
-                     if (!parseJsonObject(request, body, error)) {
-                         setError(response, 400, error);
-                         return;
-                     }
+        if (!readJsonBody(request, body, response)) return;
 
-                     mutate("patch-track", request.matches[1].str(), body, response);
-                 });
+        mutateArrangement(context, "patch-track", request.matches[1].str(), "", body, response);
+    });
 
     server.Post("/arrangement/clips",
-                [mutate](const httplib::Request& request, httplib::Response& response) {
+                [context](const httplib::Request& request, httplib::Response& response) {
                     juce::var body;
-                    std::string error;
 
-                    if (!parseJsonObject(request, body, error)) {
-                        setError(response, 400, error);
-                        return;
-                    }
+                    if (!readJsonBody(request, body, response)) return;
 
-                    mutate("create-clip", "", body, response);
+                    mutateArrangement(context, "create-clip", "", "", body, response);
                 });
 
-    server.Patch(R"(/arrangement/clips/([^/]+))",
-                 [mutate](const httplib::Request& request, httplib::Response& response) {
-                     juce::var body;
-                     std::string error;
+    server.Patch(R"(/arrangement/clips/([^/]+))", [context](const httplib::Request& request,
+                                                            httplib::Response& response) {
+        juce::var body;
 
-                     if (!parseJsonObject(request, body, error)) {
-                         setError(response, 400, error);
-                         return;
-                     }
+        if (!readJsonBody(request, body, response)) return;
 
-                     mutate("update-clip", request.matches[1].str(), body, response);
-                 });
+        mutateArrangement(context, "update-clip", request.matches[1].str(), "", body, response);
+    });
 
-    server.Delete(R"(/arrangement/clips/([^/]+))",
-                  [mutate](const httplib::Request& request, httplib::Response& response) {
-                      juce::var body;
-                      std::string error;
+    server.Delete(R"(/arrangement/clips/([^/]+))", [context](const httplib::Request& request,
+                                                             httplib::Response& response) {
+        juce::var body;
+        std::string error;
 
-                      if (!parseRevisionQuery(request, body, error)) {
-                          setError(response, 400, error);
-                          return;
-                      }
+        if (!parseArrangementRevisionRequest(request, body, error)) {
+            setError(response, 400, error);
+            return;
+        }
 
-                      mutate("delete-clip", request.matches[1].str(), body, response);
-                  });
+        mutateArrangement(context, "delete-clip", request.matches[1].str(), "", body, response);
+    });
+
+    registerArrangementClipEditRoutes(server, context);
+    registerArrangementNoteRoutes(server, context);
 }
 
 }  // namespace Api::Routes

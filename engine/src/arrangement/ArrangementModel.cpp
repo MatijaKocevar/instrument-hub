@@ -111,7 +111,8 @@ void ArrangementModel::pushBounded(std::vector<ArrangementData>& stack, Arrangem
 }
 
 bool ArrangementModel::apply(std::int64_t expectedRevision, Mutation mutation,
-                             ArrangementSnapshot& out, std::string& error, int& status) {
+                             ArrangementSnapshot& out, std::string& error, int& status,
+                             const ArrangementDataValidator& validator) {
     const std::lock_guard<std::mutex> lock(mutex);
 
     status = 0;
@@ -130,6 +131,15 @@ bool ArrangementModel::apply(std::int64_t expectedRevision, Mutation mutation,
     if (!validateArrangementData(next, nullptr, error)) {
         status = 400;
         return false;
+    }
+
+    if (validator) {
+        if (!validator(next, error)) {
+            status = 400;
+
+            if (error.empty()) error = "arrangement command was rejected";
+            return false;
+        }
     }
 
     pushBounded(undoStack, data);

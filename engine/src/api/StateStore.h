@@ -81,11 +81,12 @@ public:
     ihub::arrangement::ArrangementSnapshot getArrangementSnapshot() const;
 
     using ArrangementMutationHandler = std::function<bool(
-        const std::string& operation, const std::string& targetId, const juce::var& body,
-        ihub::arrangement::ArrangementSnapshot& snapshot, std::string& error, int& status)>;
+        const std::string& operation, const std::string& targetId, const std::string& secondaryId,
+        const juce::var& body, ihub::arrangement::ArrangementSnapshot& snapshot, std::string& error,
+        int& status)>;
     void setArrangementMutationHandler(ArrangementMutationHandler handler);
     bool applyArrangementMutation(const std::string& operation, const std::string& targetId,
-                                  const juce::var& body,
+                                  const std::string& secondaryId, const juce::var& body,
                                   ihub::arrangement::ArrangementSnapshot& snapshot,
                                   std::string& error, int& status);
 

@@ -143,10 +143,15 @@ bool patchTrack(ArrangementData& data, const std::string& trackId, const juce::v
 }  // namespace
 
 bool applyArrangementCommand(ArrangementModel& model, const std::string& operation,
-                             const std::string& targetId, const juce::var& body,
-                             ArrangementSnapshot& out, std::string& error, int& status) {
-    if (operation == "create-clip" || operation == "update-clip" || operation == "delete-clip")
-        return applyClipCommand(model, operation, targetId, body, out, error, status);
+                             const std::string& targetId, const std::string& secondaryId,
+                             const juce::var& body, ArrangementSnapshot& out, std::string& error,
+                             int& status, const ArrangementDataValidator& validator) {
+    if (operation == "create-clip" || operation == "update-clip" || operation == "delete-clip" ||
+        operation == "split-clip" || operation == "duplicate-clip" || operation == "move-clip" ||
+        operation == "replace-notes" || operation == "add-note" || operation == "update-note" ||
+        operation == "delete-note" || operation == "quantize-notes")
+        return applyClipCommand(model, operation, targetId, secondaryId, body, out, error, status,
+                                validator);
 
     std::int64_t revision = 0;
 
@@ -161,7 +166,7 @@ bool applyArrangementCommand(ArrangementModel& model, const std::string& operati
             [&body](ArrangementData& next, std::string& mutatingError, int& mutatingStatus) {
                 return patchSettings(next, body, mutatingError, mutatingStatus);
             },
-            out, error, status);
+            out, error, status, validator);
     }
 
     if (operation == "patch-track") {
@@ -171,7 +176,7 @@ bool applyArrangementCommand(ArrangementModel& model, const std::string& operati
                                int& mutatingStatus) {
                 return patchTrack(next, targetId, body, mutatingError, mutatingStatus);
             },
-            out, error, status);
+            out, error, status, validator);
     }
 
     if (operation == "undo") return model.undo(revision, out, error, status);

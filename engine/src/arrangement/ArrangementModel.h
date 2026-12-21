@@ -10,6 +10,8 @@
 
 namespace ihub::arrangement {
 
+using ArrangementDataValidator = std::function<bool(const ArrangementData&, std::string& error)>;
+
 class ArrangementModel {
 public:
     using Mutation = std::function<bool(ArrangementData& next, std::string& error, int& status)>;
@@ -24,7 +26,7 @@ public:
                      std::string& error);
 
     bool apply(std::int64_t expectedRevision, Mutation mutation, ArrangementSnapshot& out,
-               std::string& error, int& status);
+               std::string& error, int& status, const ArrangementDataValidator& validator = {});
 
     bool undo(std::int64_t expectedRevision, ArrangementSnapshot& out, std::string& error,
               int& status);

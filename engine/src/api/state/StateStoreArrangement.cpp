@@ -61,7 +61,7 @@ void StateStore::setArrangementMutationHandler(ArrangementMutationHandler handle
 }
 
 bool StateStore::applyArrangementMutation(const std::string& operation, const std::string& targetId,
-                                          const juce::var& body,
+                                          const std::string& secondaryId, const juce::var& body,
                                           ihub::arrangement::ArrangementSnapshot& snapshot,
                                           std::string& error, int& status) {
     ArrangementMutationHandler handler;
@@ -80,7 +80,7 @@ bool StateStore::applyArrangementMutation(const std::string& operation, const st
     bool applied = false;
 
     try {
-        applied = handler(operation, targetId, body, snapshot, error, status);
+        applied = handler(operation, targetId, secondaryId, body, snapshot, error, status);
     } catch (...) {
         status = 400;
         error = "the arrangement command failed";

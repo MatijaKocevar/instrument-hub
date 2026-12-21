@@ -9,7 +9,8 @@
 namespace ihub::arrangement {
 
 bool applyArrangementCommand(ArrangementModel& model, const std::string& operation,
-                             const std::string& targetId, const juce::var& body,
-                             ArrangementSnapshot& out, std::string& error, int& status);
+                             const std::string& targetId, const std::string& secondaryId,
+                             const juce::var& body, ArrangementSnapshot& out, std::string& error,
+                             int& status, const ArrangementDataValidator& validator = {});
 
 }  // namespace ihub::arrangement

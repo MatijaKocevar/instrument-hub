@@ -33,71 +33,6 @@ bool rejectUnknown(const juce::var& object, const std::string& context,
     return true;
 }
 
-bool parseNoteArray(const juce::var& value, const std::string& context,
-                    std::vector<MidiNote>& destination, std::string& error,
-                    bool generateMissingIds) {
-    const auto* array = value.getArray();
-
-    if (array == nullptr) {
-        error = context + ": expected an array";
-        return false;
-    }
-
-    if (array->size() > maxNotesPerClip) {
-        error = context + ": at most " + std::to_string(maxNotesPerClip) + " notes are allowed";
-        return false;
-    }
-
-    std::vector<MidiNote> notes;
-    notes.reserve(static_cast<std::size_t>(array->size()));
-
-    for (int index = 0; index < array->size(); ++index) {
-        MidiNote note;
-
-        if (!parseMidiNoteVar(array->getReference(index),
-                              context + "[" + std::to_string(index) + "]", note, error,
-                              generateMissingIds, true))
-            return false;
-
-        notes.push_back(std::move(note));
-    }
-
-    destination = std::move(notes);
-    return true;
-}
-
-bool parseSustainArray(const juce::var& value, const std::string& context,
-                       std::vector<SustainEvent>& destination, std::string& error) {
-    const auto* array = value.getArray();
-
-    if (array == nullptr) {
-        error = context + ": expected an array";
-        return false;
-    }
-
-    if (array->size() > maxSustainEventsPerClip) {
-        error = context + ": at most " + std::to_string(maxSustainEventsPerClip) +
-                " sustain events are allowed";
-        return false;
-    }
-
-    std::vector<SustainEvent> events;
-    events.reserve(static_cast<std::size_t>(array->size()));
-
-    for (int index = 0; index < array->size(); ++index) {
-        SustainEvent event;
-
-        if (!parseSustainEventVar(array->getReference(index),
-                                  context + "[" + std::to_string(index) + "]", event, error, true))
-            return false;
-
-        events.push_back(event);
-    }
-
-    destination = std::move(events);
-    return true;
-}
-
 }  // namespace
 
 juce::var midiNoteToVar(const MidiNote& note) {
@@ -173,6 +108,71 @@ juce::var clipToVar(const Clip& clip) {
     object->setProperty("colour", juce::String(audio.colour));
     object->setProperty("muted", audio.muted);
     return value;
+}
+
+bool parseMidiNoteArray(const juce::var& value, const std::string& context,
+                        std::vector<MidiNote>& destination, std::string& error,
+                        bool generateMissingIds) {
+    const auto* array = value.getArray();
+
+    if (array == nullptr) {
+        error = context + ": expected an array";
+        return false;
+    }
+
+    if (array->size() > maxNotesPerClip) {
+        error = context + ": at most " + std::to_string(maxNotesPerClip) + " notes are allowed";
+        return false;
+    }
+
+    std::vector<MidiNote> notes;
+    notes.reserve(static_cast<std::size_t>(array->size()));
+
+    for (int index = 0; index < array->size(); ++index) {
+        MidiNote note;
+
+        if (!parseMidiNoteVar(array->getReference(index),
+                              context + "[" + std::to_string(index) + "]", note, error,
+                              generateMissingIds, true))
+            return false;
+
+        notes.push_back(std::move(note));
+    }
+
+    destination = std::move(notes);
+    return true;
+}
+
+bool parseSustainEventArray(const juce::var& value, const std::string& context,
+                            std::vector<SustainEvent>& destination, std::string& error) {
+    const auto* array = value.getArray();
+
+    if (array == nullptr) {
+        error = context + ": expected an array";
+        return false;
+    }
+
+    if (array->size() > maxSustainEventsPerClip) {
+        error = context + ": at most " + std::to_string(maxSustainEventsPerClip) +
+                " sustain events are allowed";
+        return false;
+    }
+
+    std::vector<SustainEvent> events;
+    events.reserve(static_cast<std::size_t>(array->size()));
+
+    for (int index = 0; index < array->size(); ++index) {
+        SustainEvent event;
+
+        if (!parseSustainEventVar(array->getReference(index),
+                                  context + "[" + std::to_string(index) + "]", event, error, true))
+            return false;
+
+        events.push_back(std::move(event));
+    }
+
+    destination = std::move(events);
+    return true;
 }
 
 bool parseMidiNoteVar(const juce::var& value, const std::string& context, MidiNote& destination,
@@ -388,13 +388,14 @@ bool parseClipVar(const juce::var& value, const std::string& context, Clip& dest
         }
 
         if (const auto* notesProperty = findProperty(value, "notes")) {
-            if (!parseNoteArray(*notesProperty, context + ".notes", clip.notes, error,
-                                generateMissingIds))
+            if (!parseMidiNoteArray(*notesProperty, context + ".notes", clip.notes, error,
+                                    generateMissingIds))
                 return false;
         }
 
         if (const auto* sustainProperty = findProperty(value, "sustain")) {
-            if (!parseSustainArray(*sustainProperty, context + ".sustain", clip.sustain, error))
+            if (!parseSustainEventArray(*sustainProperty, context + ".sustain", clip.sustain,
+                                        error))
                 return false;
         }
 

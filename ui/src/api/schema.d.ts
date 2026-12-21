@@ -973,8 +973,8 @@ export interface paths {
          *     recording latency offset in milliseconds, 0-1000, added to the
          *     automatic device-output + slot-chain latency). Loop, time signature,
          *     count-in and metronome are transport-owned and are changed through
-         *     `POST /transport`. Changing settings while recording is active returns
-         *     `409`.
+         *     `POST /transport`. Changing settings or any arrangement edit while
+         *     recording is active returns `409`.
          */
         patch: operations["patchArrangement"];
         trace?: never;
@@ -993,7 +993,7 @@ export interface paths {
          * @description Restores the arrangement data from the previous undo entry and
          *     increments the arrangement revision. History is bounded to 100 steps.
          *     Requires the current arrangement `revision`; a stale revision returns
-         *     `409`.
+         *     `409`; undo while recording is active also returns `409`.
          */
         post: operations["undoArrangement"];
         delete?: never;
@@ -1015,7 +1015,7 @@ export interface paths {
          * Redo the last undone arrangement mutation
          * @description Reapplies the next redo entry and increments the arrangement revision.
          *     Requires the current arrangement `revision`; a stale revision returns
-         *     `409`.
+         *     `409`; redo while recording is active also returns `409`.
          */
         post: operations["redoArrangement"];
         delete?: never;
@@ -1042,11 +1042,12 @@ export interface paths {
          * @description Updates the armed flag, record mode (`midi` or `audio`) and overdub
          *     flag for the track with the stable `SessionTrackConfig::id`. Defaults
          *     for a track are `armed: false`, `recordMode: "midi"`, `overdub: true`.
-         *     Requires the current arrangement `revision`; a stale revision returns
-         *     `409`. Setting `armed: true` requires arrangement mode to be active and
-         *     ready (`/arrangement` `active` and `ready` true) and is rejected with
-         *     `409` otherwise; changing track recording fields while recording is
-         *     active also returns `409`.
+         *     The arrangement `recordMode` is also the track type used for clip
+         *     cross-track compatibility. Requires the current arrangement `revision`;
+         *     a stale revision returns `409`. Setting `armed: true` requires
+         *     arrangement mode to be active and ready (`/arrangement` `active` and
+         *     `ready` true) and is rejected with `409` otherwise; changing track
+         *     recording fields while recording is active also returns `409`.
          */
         patch: operations["patchArrangementTrack"];
         trace?: never;
@@ -1072,7 +1073,13 @@ export interface paths {
          *     `audioAssets` error (`decodeStatus: "error"`) and blocks arrangement
          *     playback with a clear `playbackError` until fixed. Overlapping clips
          *     on the same track are allowed and are summed during playback. Stale
-         *     revision returns `409`.
+         *     revision returns `409`; editing while recording is active also returns
+         *     `409`. Cross-track move compatibility uses the arrangement track
+         *     `recordMode` (`midi` clips move to `recordMode: "midi"` tracks, `audio`
+         *     clips to `recordMode: "audio"` tracks). There is no server-side
+         *     clipboard: clients copy a clip from the snapshot and paste by calling
+         *     `POST /arrangement/clips`, or use `POST /arrangement/clips/{id}/duplicate`
+         *     for same-session copies.
          */
         post: operations["createArrangementClip"];
         delete?: never;
@@ -1095,7 +1102,8 @@ export interface paths {
          * Delete a clip
          * @description Deletes the clip and records an undo entry. Requires the current
          *     arrangement `revision` either in the JSON body or as the `revision`
-         *     query parameter; stale revision returns `409`. Deleting a clip never
+         *     query parameter; stale revision returns `409`; editing while recording
+         *     is active also returns `409`. Deleting a clip never
          *     deletes its audio asset or media file: assets may be shared by other
          *     clips and undo/history or later edits may still reference them.
          *     Unreferenced files in `<project>.media/` and the spool are left on
@@ -1113,9 +1121,18 @@ export interface paths {
          *     `startTick`, `lengthTicks`, `assetId`, `sourceOffsetSamples`,
          *     `lengthSamples`, `recordedSampleRate`, `recordedBpm`, `gainDb`,
          *     `fadeInTicks` and `fadeOutTicks`. `id`, `type` and `trackId` cannot be
-         *     changed here; cross-track move is deferred to S12. Requires the current
-         *     arrangement `revision`; stale revision returns `409`. Overlapping
-         *     clips on the same track are allowed.
+         *     changed here; use `POST /arrangement/clips/{id}/move` for cross-track
+         *     moves. Requires the current arrangement `revision`; stale revision
+         *     returns `409`; editing while recording is active also returns `409`.
+         *     Overlapping clips on the same track are allowed. Updating MIDI
+         *     `lengthTicks` without explicit `notes`/`sustain`/`loopLengthTicks`
+         *     trims notes and sustain events to the new clip end and clamps
+         *     `loopLengthTicks` to the new length; explicit out-of-bounds notes,
+         *     sustain ticks or loop lengths are rejected with `400`. Audio trim and
+         *     fade edits are metadata-only (no WAV rewriting); `sourceOffsetSamples +
+         *     lengthSamples` must not exceed the referenced asset length when the
+         *     asset is known, and `fadeInTicks + fadeOutTicks` must fit
+         *     `lengthTicks`.
          */
         patch: operations["updateArrangementClip"];
         trace?: never;
@@ -1130,11 +1147,33 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Split a clip at a timeline tick (deferred to S12)
-         * @description **Deferred to S12 (not implemented in S03).** Splits the clip at the
-         *     absolute timeline tick `splitTick`, which must satisfy
-         *     `startTick < splitTick < startTick + lengthTicks`, producing two
-         *     non-overlapping clips. Requires the current arrangement `revision`.
+         * Split a clip at a timeline tick
+         * @description Splits the clip at the absolute timeline tick `splitTick`, which must
+         *     satisfy `startTick < splitTick < startTick + lengthTicks`, producing
+         *     two non-overlapping clips. The left clip keeps the original id and the
+         *     right clip receives a generated id at `splitTick`; both inherit
+         *     `name`, `colour` and `muted`. Requires the current arrangement
+         *     `revision`; stale revision returns `409`, editing while recording is
+         *     active returns `409`, and missing clips return `404`.
+         *
+         *     MIDI: notes crossing the split are split into two notes (the left part
+         *     is truncated at the split, the right continuation starts at source
+         *     tick 0 with a new note id); notes and sustain/CC64 events after the
+         *     split are shifted into the right clip. If sustain is held at the split
+         *     point, the right clip receives a tick-0 sustain event carrying that
+         *     value. For looping clips the pattern is normalized to
+         *     `loopLengthTicks`: the left clip keeps the loop when it fits, the right
+         *     clip rotates the pattern to preserve phase and keeps the loop when it
+         *     fits (otherwise the loop is cleared and the rotated content is cropped
+         *     to the clip length). Notes are never silently dropped except that
+         *     content beyond a clip's source bounds is cropped as part of trimming.
+         *
+         *     Audio: both clips reference the same `assetId`; the right clip's
+         *     `sourceOffsetSamples` advances and `lengthSamples` shrinks by the
+         *     sample slice corresponding to the tick split. The left keeps
+         *     `fadeInTicks` (clamped), the right keeps `fadeOutTicks` (clamped); no
+         *     WAV data is rewritten. A split that leaves no source samples on either
+         *     side is rejected with `400`.
          */
         post: operations["splitArrangementClip"];
         delete?: never;
@@ -1153,11 +1192,19 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Duplicate a clip (deferred to S12)
-         * @description **Deferred to S12 (not implemented in S03).** Creates a copy of the
-         *     clip with a generated id on `targetTrackId` (default: same track) at
-         *     `startTick` (default: original `startTick + lengthTicks`). Requires the
-         *     current arrangement `revision`.
+         * Duplicate a clip
+         * @description Creates a copy of the clip with a generated id on `targetTrackId`
+         *     (default: same track) at `startTick` (default: original `startTick +
+         *     lengthTicks`). Cross-track duplicates require an existing non-empty
+         *     target track whose arrangement `recordMode` matches the clip type
+         *     (`midi` clips to `midi` tracks, `audio` clips to `audio` tracks);
+         *     `trackId` compatibility is preserved and clip type never changes.
+         *     MIDI notes/sustain/loop metadata and audio asset references/fades/gain
+         *     metadata are copied; audio clips share the same asset without copying
+         *     media. Requires the current arrangement `revision`; stale revision
+         *     returns `409`, editing while recording is active returns `409`, missing
+         *     clips return `404`, and invalid/empty/incompatible target tracks or
+         *     timeline overflow return `400`.
          */
         post: operations["duplicateArrangementClip"];
         delete?: never;
@@ -1176,10 +1223,17 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Move a clip in time or across tracks (deferred to S12)
-         * @description **Deferred to S12 (not implemented in S03).** Moves the clip to the
-         *     optional `trackId` and/or `startTick`. At least one of the two fields
-         *     must be present. Requires the current arrangement `revision`.
+         * Move a clip in time or across tracks
+         * @description Moves the clip to the optional `trackId` and/or `startTick`. At least
+         *     one of the two fields must be present. Requires the current
+         *     arrangement `revision`; stale revision returns `409`, editing while
+         *     recording is active returns `409`, missing clips return `404`. Cross-
+         *     track moves require an existing non-empty target track whose
+         *     arrangement `recordMode` matches the clip type: MIDI clips move only to
+         *     `recordMode: "midi"` tracks and audio clips only to `recordMode:
+         *     "audio"` tracks; the clip type is preserved and `trackId`/`startTick`
+         *     are updated. Empty, unknown or incompatible target tracks and timeline
+         *     overflow return `400`.
          */
         post: operations["moveArrangementClip"];
         delete?: never;
@@ -1197,19 +1251,29 @@ export interface paths {
         };
         get?: never;
         /**
-         * Batch replace MIDI notes and sustain (deferred to S12)
-         * @description **Deferred to S12 (not implemented in S03).** Replaces all notes and
-         *     optionally sustain events of a MIDI clip in one revision-checked
-         *     command. Notes must satisfy the same bounds, pitch, velocity, channel
-         *     and duration validation as clip creation. Requires the current
-         *     arrangement `revision`.
+         * Batch replace MIDI notes and sustain
+         * @description Replaces all notes and optionally sustain events of a MIDI clip in one
+         *     revision-checked command and one undo entry. Notes must satisfy the
+         *     same bounds, pitch, velocity, channel and duration validation as clip
+         *     creation; out-of-bounds notes are rejected with `400` and never
+         *     truncated. When `sustain` is omitted the existing sustain/CC64 events
+         *     are preserved unchanged; `loopLengthTicks`, `lengthTicks`, `startTick`
+         *     and clip metadata are untouched. Requires the current arrangement
+         *     `revision`; stale revision returns `409`, editing while recording is
+         *     active returns `409`, and a missing or non-MIDI clip returns `404`.
          */
         put: operations["replaceArrangementClipNotes"];
         /**
-         * Add a MIDI note (deferred to S12)
-         * @description **Deferred to S12 (not implemented in S03).** Adds one note to a MIDI
-         *     clip. A missing note id is generated; validation matches clip creation.
-         *     Requires the current arrangement `revision`.
+         * Add a MIDI note
+         * @description Adds one note to a MIDI clip and records one undo entry. A missing note
+         *     id is generated; validation matches clip creation. The resulting note
+         *     must remain inside the clip bounds (`0 <= startTick`,
+         *     `startTick + durationTicks <= lengthTicks`); out-of-bounds notes are
+         *     rejected with `400` and never truncated or silently extend the clip.
+         *     Sustain/CC64 events and loop bounds are untouched. Requires the current
+         *     arrangement `revision`; stale revision returns `409`, editing while
+         *     recording is active returns `409`, and a missing or non-MIDI clip
+         *     returns `404`.
          */
         post: operations["addArrangementClipNote"];
         delete?: never;
@@ -1229,18 +1293,27 @@ export interface paths {
         put?: never;
         post?: never;
         /**
-         * Delete one MIDI note (deferred to S12)
-         * @description **Deferred to S12 (not implemented in S03).** Deletes one note from a
-         *     MIDI clip. Requires the current arrangement `revision`.
+         * Delete one MIDI note
+         * @description Deletes one note from a MIDI clip and records one undo entry. Sustain
+         *     events and clip loop bounds are untouched. Requires the current
+         *     arrangement `revision` (in the JSON body or as the `revision` query
+         *     parameter); stale revision returns `409`, editing while recording is
+         *     active returns `409`, and a missing clip, non-MIDI clip or missing note
+         *     returns `404`.
          */
         delete: operations["deleteArrangementClipNote"];
         options?: never;
         head?: never;
         /**
-         * Update one MIDI note (deferred to S12)
-         * @description **Deferred to S12 (not implemented in S03).** Partially updates one
-         *     note's timing, pitch, velocity or channel. Requires the current
-         *     arrangement `revision`.
+         * Update one MIDI note
+         * @description Partially updates one note's timing, pitch, velocity or channel and
+         *     records one undo entry. At least one field besides `revision` must be
+         *     present. The resulting note must stay inside clip bounds; out-of-bounds
+         *     updates are rejected with `400` (never truncated). Sustain/CC64 events
+         *     and clip loop bounds are untouched. Requires the current arrangement
+         *     `revision`; stale revision returns `409`, editing while recording is
+         *     active returns `409`, and a missing clip, non-MIDI clip or missing note
+         *     returns `404`.
          */
         patch: operations["updateArrangementClipNote"];
         trace?: never;
@@ -1255,10 +1328,17 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Quantize MIDI notes (deferred to S12)
-         * @description **Deferred to S12 (not implemented in S03).** Quantizes note starts
-         *     (and optionally durations) to `gridTicks` within clip bounds. Requires
-         *     the current arrangement `revision`.
+         * Quantize MIDI notes
+         * @description Quantizes MIDI note starts to the nearest multiple of `gridTicks`
+         *     within clip bounds, with optional `strength` blending (`0` leaves
+         *     timing unchanged, `1` snaps fully; default `1`) and optional
+         *     `quantizeDurations` snapping note durations to `gridTicks` (minimum one
+         *     grid cell, clamped to fit the clip). All notes are updated in one
+         *     revision-checked command and one undo entry. Sustain/CC64 events,
+         *     `loopLengthTicks` and clip bounds are preserved unchanged. Requires the
+         *     current arrangement `revision`; stale revision returns `409`, editing
+         *     while recording is active returns `409`, and a missing or non-MIDI clip
+         *     returns `404`.
          */
         post: operations["quantizeArrangementClipNotes"];
         delete?: never;
@@ -2496,6 +2576,16 @@ export interface components {
             revision: number;
             /** Format: int64 */
             gridTicks: number;
+            /**
+             * @description Quantize strength; 0 leaves timing unchanged, 1 snaps fully.
+             * @default 1
+             */
+            strength: number;
+            /**
+             * @description Also snap note durations to a positive multiple of `gridTicks`.
+             * @default false
+             */
+            quantizeDurations: boolean;
         };
         ArmRequest: {
             /** @description Slot to arm. `null` or a negative value disarms. */
@@ -5371,6 +5461,15 @@ export interface operations {
                 };
             };
             409: components["responses"]["ArrangementConflict"];
+            /** @description The server has no audio session attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     duplicateArrangementClip: {
@@ -5409,6 +5508,15 @@ export interface operations {
                 };
             };
             409: components["responses"]["ArrangementConflict"];
+            /** @description The server has no audio session attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     moveArrangementClip: {
@@ -5447,6 +5555,15 @@ export interface operations {
                 };
             };
             409: components["responses"]["ArrangementConflict"];
+            /** @description The server has no audio session attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     replaceArrangementClipNotes: {
@@ -5485,6 +5602,15 @@ export interface operations {
                 };
             };
             409: components["responses"]["ArrangementConflict"];
+            /** @description The server has no audio session attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     addArrangementClipNote: {
@@ -5523,11 +5649,23 @@ export interface operations {
                 };
             };
             409: components["responses"]["ArrangementConflict"];
+            /** @description The server has no audio session attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     deleteArrangementClipNote: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Alternative to the JSON `revision` body field. */
+                revision?: number;
+            };
             header?: never;
             path: {
                 id: string;
@@ -5562,6 +5700,15 @@ export interface operations {
                 };
             };
             409: components["responses"]["ArrangementConflict"];
+            /** @description The server has no audio session attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     updateArrangementClipNote: {
@@ -5601,6 +5748,15 @@ export interface operations {
                 };
             };
             409: components["responses"]["ArrangementConflict"];
+            /** @description The server has no audio session attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     quantizeArrangementClipNotes: {
@@ -5639,6 +5795,15 @@ export interface operations {
                 };
             };
             409: components["responses"]["ArrangementConflict"];
+            /** @description The server has no audio session attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     getAudio: {
