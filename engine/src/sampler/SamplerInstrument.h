@@ -99,6 +99,7 @@ private:
         std::uint64_t serial = 0;
 
         PadMode mode = PadMode::oneShot;
+        bool sustained = false;
         bool active = false;
     };
 
@@ -112,6 +113,7 @@ private:
 
     void startVoice(int channel, int note, int velocity) noexcept;
     void releaseVoices(int channel, int note) noexcept;
+    void setSustain(int channel, int value) noexcept;
     void chokeVoices(int group, int excludeVoice) noexcept;
     void stopAllVoicesNow() noexcept;
     void allNotesOffNow() noexcept;
@@ -131,6 +133,7 @@ private:
 
     std::atomic<float> chokeFadeMilliseconds{defaultChokeFadeMilliseconds};
     std::atomic<float> gateReleaseMilliseconds{defaultGateReleaseMilliseconds};
+    std::array<bool, 16> sustainDown{};
 
     double sampleRate = 48000.0;
     int maximumBlockSize = 0;

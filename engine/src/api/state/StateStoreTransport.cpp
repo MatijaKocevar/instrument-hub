@@ -121,7 +121,10 @@ TransportState StateStore::getTransport() const {
     return current;
 }
 
-bool StateStore::updateTransport(const juce::var& patch, std::string& error) {
+bool StateStore::updateTransport(const juce::var& patch, std::string& error, int& status) {
+    status = 400;
+    error.clear();
+
     if (!patch.isObject()) {
         error = "request body must be a JSON object";
         return false;
@@ -186,11 +189,24 @@ bool StateStore::updateTransport(const juce::var& patch, std::string& error) {
             }
         }
 
-        transport = next;
         handler = transportHandler;
     }
 
-    if (handler != nullptr) handler(next, patch);
+    if (handler != nullptr) {
+        std::string handlerError;
+        int handlerStatus = 400;
+
+        if (!handler(next, patch, handlerError, handlerStatus)) {
+            error = handlerError.empty() ? "the transport change was rejected" : handlerError;
+            status = handlerStatus >= 100 ? handlerStatus : 400;
+            return false;
+        }
+    }
+
+    {
+        const std::lock_guard<std::mutex> lock(mutex);
+        transport = next;
+    }
 
     notifyEdited("transport", -1);
     notifyChanged("transport", -1);

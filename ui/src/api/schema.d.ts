@@ -673,6 +673,9 @@ export interface paths {
          *     configured bars. If loop is enabled and the position is at or beyond
          *     `loop.endTick`, the position wraps to `loop.startTick`. `tapTempo: true`
          *     registers a tap tempo event and updates `bpm` once an estimate exists.
+         *     When arrangement mode is active, `playing: true` is rejected with
+         *     `409` while `/arrangement` reports `playbackState` `warming` or
+         *     `error`; once `ready`, it starts multitrack MIDI clip playback.
          */
         post: operations["controlTransport"];
         delete?: never;
@@ -1620,16 +1623,35 @@ export interface components {
             warming: boolean;
             /** @description True when the track rendered in the most recent audio block. */
             processing: boolean;
+            /** @description True when the MIDI scheduler currently holds or triggered clip notes on this track. */
+            sounding: boolean;
+            /**
+             * Format: int64
+             * @description Cumulative number of clip-playback note-on events scheduled for this track since the audio graph was prepared.
+             */
+            debugNoteOns: number;
             /** @description Current linear slot gain. */
             gain: number;
             /** @description Warming or plugin failure for this track, empty when healthy. */
             error: string;
+            /** @description Non-muted MIDI clip ids that overlap the playhead while transport is playing. */
+            activeClipIds: string[];
         };
         ArrangementState: {
             /** @description True while the arrangement render path is active. */
             active: boolean;
             /** @description True when active and all requested track sources are warm without error. */
             ready: boolean;
+            /**
+             * @description Arrangement playback lifecycle: inactive when the render mode is
+             *     off, warming while instruments load, ready when play can start,
+             *     playing while transport advances arrangement clips, and error when
+             *     a track source failed or exceeded the warm pool limit.
+             * @enum {string}
+             */
+            playbackState: "inactive" | "warming" | "ready" | "playing" | "error";
+            /** @description Explanation for the warming or error playback state, empty when playable. */
+            playbackError: string;
             /**
              * Format: int64
              * @description Current arrangement revision; incremented by every accepted mutation, undo and redo.
@@ -1883,6 +1905,13 @@ export interface components {
             active: boolean;
             /** @description True when active and all requested track sources are warm without error. */
             ready: boolean;
+            /**
+             * @description Arrangement playback lifecycle state.
+             * @enum {string}
+             */
+            playbackState: "inactive" | "warming" | "ready" | "playing" | "error";
+            /** @description Explanation for the warming or error playback state, empty when playable. */
+            playbackError: string;
             /**
              * Format: int64
              * @description Authoritative arrangement revision used for optimistic concurrency.
@@ -4218,6 +4247,15 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            /** @description Arrangement mode is active but not ready to play yet */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     getArrangement: {

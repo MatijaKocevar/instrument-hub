@@ -55,6 +55,7 @@ void SamplerInstrument::startVoice(int channel, int note, int velocity) noexcept
     voice.fadeStep = 0.0f;
     voice.serial = nextSerial++;
     voice.mode = getPadMode(clampedNote);
+    voice.sustained = false;
     voice.active = true;
 
     startedVoiceCount.fetch_add(1, std::memory_order_relaxed);
@@ -62,6 +63,8 @@ void SamplerInstrument::startVoice(int channel, int note, int velocity) noexcept
 
 void SamplerInstrument::releaseVoices(int channel, int note) noexcept {
     const auto clampedNote = clampNote(note);
+    const bool sustained =
+        channel >= 1 && channel <= 16 && sustainDown[static_cast<std::size_t>(channel - 1)];
     const auto step =
         fadeStepForMilliseconds(gateReleaseMilliseconds.load(std::memory_order_relaxed));
 
@@ -72,8 +75,35 @@ void SamplerInstrument::releaseVoices(int channel, int note) noexcept {
 
         if (channel > 0 && voice.channel != channel) continue;
 
+        if (sustained) {
+            voice.sustained = true;
+            continue;
+        }
+
         voice.fadeStep = juce::jmax(voice.fadeStep, step);
     }
+}
+
+void SamplerInstrument::setSustain(int channel, int value) noexcept {
+    const int clamped = juce::jlimit(midiChannelMinimum, midiChannelMaximum, channel);
+    const auto index = static_cast<std::size_t>(clamped - 1);
+    const bool down = value >= 64;
+
+    if (sustainDown[index] && !down) {
+        const auto step =
+            fadeStepForMilliseconds(gateReleaseMilliseconds.load(std::memory_order_relaxed));
+
+        for (auto& voice : voices) {
+            if (!voice.active || voice.mode != PadMode::gate || !voice.sustained ||
+                voice.channel != clamped)
+                continue;
+
+            voice.sustained = false;
+            voice.fadeStep = juce::jmax(voice.fadeStep, step);
+        }
+    }
+
+    sustainDown[index] = down;
 }
 
 void SamplerInstrument::chokeVoices(int group, int excludeVoice) noexcept {
@@ -97,12 +127,18 @@ void SamplerInstrument::allNotesOffNow() noexcept {
     const auto step =
         fadeStepForMilliseconds(gateReleaseMilliseconds.load(std::memory_order_relaxed));
 
+    sustainDown.fill(false);
+
     for (auto& voice : voices)
-        if (voice.active && voice.mode == PadMode::gate)
+        if (voice.active && voice.mode == PadMode::gate) {
+            voice.sustained = false;
             voice.fadeStep = juce::jmax(voice.fadeStep, step);
+        }
 }
 
 void SamplerInstrument::stopAllVoicesNow() noexcept {
+    sustainDown.fill(false);
+
     for (auto& voice : voices) {
         voice = {};
         voice.active = false;

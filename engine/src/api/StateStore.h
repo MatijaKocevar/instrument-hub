@@ -58,10 +58,10 @@ public:
     bool persistAccountSettings(bool lanEnabled, const std::string& pairingToken);
 
     TransportState getTransport() const;
-    bool updateTransport(const juce::var& patch, std::string& error);
+    bool updateTransport(const juce::var& patch, std::string& error, int& status);
 
-    using TransportHandler =
-        std::function<void(const TransportState& next, const juce::var& patch)>;
+    using TransportHandler = std::function<bool(const TransportState& next, const juce::var& patch,
+                                                std::string& error, int& status)>;
     void setTransportHandler(TransportHandler handler);
 
     void setTransportProvider(TransportProvider provider);

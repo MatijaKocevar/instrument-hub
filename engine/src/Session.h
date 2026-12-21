@@ -5,7 +5,9 @@
 #include "api/state/AudioState.h"
 #include "api/state/PluginPageState.h"
 #include "arrangement/ArrangementModel.h"
+#include "audio/ArrangementMidiScheduler.h"
 #include "audio/ArrangementMix.h"
+#include "audio/ArrangementPlayback.h"
 #include "audio/AudioEngine.h"
 #include "audio/DeviceManager.h"
 #include "audio/FxRack.h"
@@ -48,10 +50,6 @@ namespace ihub::session {
 class EditorHost;
 class MirrorSync;
 }  // namespace ihub::session
-
-namespace AudioEngine {
-class ArrangementMidiScheduler;
-}
 
 namespace ihub {
 
@@ -275,7 +273,9 @@ public:
 
     bool loadArrangementData(const arrangement::ArrangementData& data, std::string& error);
 
-    void setArrangementMidiScheduler(AudioEngine::ArrangementMidiScheduler* scheduler) noexcept;
+    void refreshArrangementPlayback();
+
+    bool canStartArrangementPlayback(std::string& error) const;
 
     void render(juce::AudioBuffer<float>& output, juce::MidiBuffer& midi, int numSamples) noexcept;
 
@@ -420,10 +420,12 @@ private:
     std::vector<juce::MidiBuffer> liveMidiBuffers;
     std::vector<session::MidiBridge::TaggedEvent> liveMidiEvents;
     session::MidiRouteTable midiRoutes;
-    std::atomic<AudioEngine::ArrangementMidiScheduler*> arrangementMidiScheduler{nullptr};
+    AudioEngine::ArrangementPlayback arrangementPlayback;
+    AudioEngine::ArrangementMidiScheduler arrangementScheduler;
     std::uint64_t renderBlockCounter = 0;
     mutable std::mutex arrangementMutex;
     std::mutex arrangementControlMutex;
+    mutable std::mutex arrangementPlaybackMutex;
     std::atomic<bool> arrangementActiveFlag{false};
     std::vector<int> arrangementRequestedSlots;
     std::vector<int> arrangementWarmSlots;

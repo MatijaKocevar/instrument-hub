@@ -462,14 +462,22 @@ void attachSession(StateStore& state, Server& server, ihub::Session& session) {
 
     session.getTransport().setMetronome(state.getSettings().metronome);
 
-    state.setTransportHandler([&session](const TransportState& next, const juce::var& patch) {
+    state.setTransportHandler([&session](const TransportState& next, const juce::var& patch,
+                                         std::string& error, int& status) {
         auto& transport = session.getTransport();
 
-        if (!patch.isObject()) return;
+        if (!patch.isObject()) return true;
 
         const auto* object = patch.getDynamicObject();
 
-        if (object == nullptr) return;
+        if (object == nullptr) return true;
+
+        if (object->hasProperty("playing") && next.playing) {
+            if (!session.canStartArrangementPlayback(error)) {
+                status = 409;
+                return false;
+            }
+        }
 
         if (object->hasProperty("bpm")) transport.setBpm(next.bpm);
 
@@ -503,6 +511,9 @@ void attachSession(StateStore& state, Server& server, ihub::Session& session) {
         }
 
         session.updateFxTransport();
+        status = 200;
+        error.clear();
+        return true;
     });
 
     state.setSlotRuntimeProvider([&session](int slot) {
@@ -564,6 +575,8 @@ void attachSession(StateStore& state, Server& server, ihub::Session& session) {
         ArrangementState arrangement;
         arrangement.active = status.active;
         arrangement.ready = status.ready;
+        arrangement.playbackState = status.playbackState;
+        arrangement.playbackError = status.playbackError;
         arrangement.revision = domain.revision;
         arrangement.canUndo = domain.canUndo;
         arrangement.canRedo = domain.canRedo;
@@ -580,8 +593,11 @@ void attachSession(StateStore& state, Server& server, ihub::Session& session) {
             track.ready = source.ready;
             track.warming = source.warming;
             track.processing = source.processing;
+            track.sounding = source.sounding;
+            track.debugNoteOns = source.debugNoteOns;
             track.gain = source.gain;
             track.error = source.error;
+            track.activeClipIds = source.activeClipIds;
 
             const auto found =
                 std::find_if(domain.data.tracks.begin(), domain.data.tracks.end(),
@@ -617,6 +633,7 @@ void attachSession(StateStore& state, Server& server, ihub::Session& session) {
                                                             error, status))
                 return false;
 
+            session.refreshArrangementPlayback();
             state.noteArrangementEdit();
             state.notifyChanged("arrangement", -1);
             return true;
