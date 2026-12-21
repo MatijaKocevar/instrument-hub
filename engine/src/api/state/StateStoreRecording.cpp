@@ -64,6 +64,109 @@ bool StateStore::startRecording(std::string& error, int& status) {
     return applied;
 }
 
+void StateStore::setRecordingAssetSummaryProvider(RecordingAssetSummaryProvider provider) {
+    const std::lock_guard<std::mutex> lock(mutex);
+    recordingAssetSummaryProvider = std::move(provider);
+}
+
+std::vector<ihub::recording::AudioAssetSummary> StateStore::getRecordingAssetSummaries() const {
+    RecordingAssetSummaryProvider provider;
+
+    {
+        const std::lock_guard<std::mutex> lock(mutex);
+        provider = recordingAssetSummaryProvider;
+    }
+
+    if (provider != nullptr) {
+        try {
+            return provider();
+        } catch (...) {
+        }
+    }
+
+    return {};
+}
+
+void StateStore::setRecordingAssetProvider(RecordingAssetProvider provider) {
+    const std::lock_guard<std::mutex> lock(mutex);
+    recordingAssetProvider = std::move(provider);
+}
+
+bool StateStore::getRecordingAsset(const std::string& assetId, ihub::recording::AudioAsset& out,
+                                   std::string& error) const {
+    RecordingAssetProvider provider;
+
+    {
+        const std::lock_guard<std::mutex> lock(mutex);
+        provider = recordingAssetProvider;
+    }
+
+    if (provider == nullptr) {
+        error = "no audio session is attached";
+        return false;
+    }
+
+    try {
+        return provider(assetId, out, error);
+    } catch (...) {
+        error = "the audio asset request failed";
+        return false;
+    }
+}
+
+void StateStore::setRecordingSpoolProvider(RecordingSpoolProvider provider) {
+    const std::lock_guard<std::mutex> lock(mutex);
+    recordingSpoolProvider = std::move(provider);
+}
+
+ihub::recording::SpoolState StateStore::getRecordingSpool() const {
+    RecordingSpoolProvider provider;
+
+    {
+        const std::lock_guard<std::mutex> lock(mutex);
+        provider = recordingSpoolProvider;
+    }
+
+    if (provider != nullptr) {
+        try {
+            return provider();
+        } catch (...) {
+        }
+    }
+
+    return {};
+}
+
+void StateStore::setRecordingSpoolReloadHandler(RecordingSpoolReloadHandler handler) {
+    const std::lock_guard<std::mutex> lock(mutex);
+    recordingSpoolReloadHandler = std::move(handler);
+}
+
+bool StateStore::reloadRecordingSpool(ihub::recording::SpoolState& out, std::string& error) {
+    RecordingSpoolReloadHandler handler;
+
+    {
+        const std::lock_guard<std::mutex> lock(mutex);
+        handler = recordingSpoolReloadHandler;
+    }
+
+    if (handler == nullptr) {
+        error = "no audio session is attached";
+        return false;
+    }
+
+    try {
+        if (!handler(out, error)) return false;
+    } catch (...) {
+        error = "the spool reload request failed";
+        return false;
+    }
+
+    notifyChanged("recording", -1);
+    notifyChanged("arrangement", -1);
+    return true;
+}
+
 void StateStore::setRecordingStopHandler(RecordingActionHandler handler) {
     const std::lock_guard<std::mutex> lock(mutex);
     recordingStopHandler = std::move(handler);

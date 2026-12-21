@@ -1,5 +1,6 @@
 #pragma once
 
+#include "AudioAssetTypes.h"
 #include "arrangement/ArrangementTypes.h"
 
 #include <array>
@@ -44,6 +45,13 @@ struct TrackStatus {
     bool overflow = false;
     std::uint64_t droppedEvents = 0;
     arrangement::MidiClip preview;
+    std::int64_t audioFramesCaptured = 0;
+    std::int64_t audioFramesWritten = 0;
+    std::int64_t audioLengthSamples = 0;
+    float audioLevel = 0.0f;
+    std::uint64_t audioDroppedFrames = 0;
+    bool audioGlitch = false;
+    std::string assetId;
 };
 
 struct Status {
@@ -52,6 +60,9 @@ struct Status {
     bool active = false;
     bool recording = false;
     bool countingIn = false;
+    bool finalizing = false;
+    bool glitch = false;
+    std::uint64_t droppedAudioFrames = 0;
     std::int64_t startTick = 0;
     std::int64_t currentTick = 0;
     std::int64_t lengthTicks = 0;
@@ -64,8 +75,12 @@ struct Status {
     LatencyCompensation latency;
     std::vector<std::string> armedTrackIds;
     std::vector<TrackStatus> tracks;
-    std::vector<arrangement::MidiClip> finalizedClips;
+    std::vector<arrangement::Clip> finalizedClips;
+    std::vector<AudioAssetSummary> finalizedAssets;
     std::uint64_t finalizedRevision = 0;
+    std::string spoolDirectory;
+    std::string spoolJournalPath;
+    int recoverableTakes = 0;
 };
 
 }  // namespace ihub::recording

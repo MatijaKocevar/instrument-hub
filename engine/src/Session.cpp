@@ -85,6 +85,7 @@ Session::Session() {
 Session::~Session() {
     beginShutdown();
     closeDevice();
+    resetRecordingState();
 
     if (editorHost != nullptr) editorHost->closeAll();
 

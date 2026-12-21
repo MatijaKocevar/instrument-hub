@@ -13,9 +13,13 @@
 #include "audio/FxRack.h"
 #include "audio/SlotSwitcher.h"
 #include "instruments/Instrument.h"
+#include "recording/AudioAssets.h"
+#include "recording/AudioCaptureRing.h"
+#include "recording/AudioTakeWriter.h"
 #include "recording/RecordingCapture.h"
 #include "recording/RecordingRecorder.h"
 #include "recording/RecordingTypes.h"
+#include "recording/SpoolJournal.h"
 #include "session/ArrangementStatus.h"
 #include "session/DeviceController.h"
 #include "session/FxChainController.h"
@@ -292,6 +296,18 @@ public:
 
     void clearRecordingError();
 
+    void setProjectPath(const std::string& path);
+
+    recording::SpoolState getSpoolState() const;
+
+    recording::SpoolState reloadSpoolState();
+
+    std::vector<recording::AudioAssetSummary> getAudioAssetSummaries() const;
+
+    std::vector<recording::AudioAsset> getAudioAssets() const;
+
+    bool getAudioAsset(const std::string& assetId, recording::AudioAsset& out) const;
+
     void render(juce::AudioBuffer<float>& output, juce::MidiBuffer& midi, int numSamples) noexcept;
 
     SessionSwitchReport measureSwitch(int fromSlot, int toSlot, int settleBlocks = 8,
@@ -338,6 +354,18 @@ private:
     void captureRoutedMidiForRecording(int numSamples) noexcept;
     void drainRecordingCaptureLocked();
     recording::LatencyCompensation makeLatencyCompensation(double configuredMs) const;
+
+    void captureAudioForRecording(int slot, const AudioEngine::Slot& slotObject,
+                                  int numSamples) noexcept;
+    void waitForAudioCaptureQuiesce() noexcept;
+    std::vector<std::string> activeAudioTakeIdsLocked() const;
+    void loadSpoolLocked();
+    void markInterruptedTakesLocked(const std::vector<std::string>& activeTakeIds, bool persist);
+    void updateSpoolAfterStop(
+        const std::vector<std::unique_ptr<recording::AudioTakeWriter>>& writers,
+        const std::string& finalizeError, bool committed);
+    void releaseAudioTakeResources(
+        const std::vector<std::unique_ptr<recording::AudioTakeWriter>>& writers) noexcept;
 
     void initializeMidiRoutes() noexcept;
     void routeLiveMidi() noexcept;
@@ -438,11 +466,15 @@ private:
     arrangement::ArrangementModel arrangementModel;
     recording::CaptureBank recordingCapture;
     recording::Recorder recordingRecorder;
+    recording::AudioCaptureBank audioCaptureBank;
+    std::vector<std::unique_ptr<recording::AudioTakeWriter>> audioWriters;
     mutable std::mutex recordingMutex;
     std::mutex recordingOperationMutex;
     std::atomic<bool> recordingActiveFlag{false};
     std::atomic<bool> recordingCaptureActive{false};
     std::atomic<std::uint64_t> recordingCaptureMask{0};
+    std::atomic<bool> recordingAudioCaptureActive{false};
+    std::atomic<std::uint64_t> recordingAudioCaptureMask{0};
     std::atomic<int> recordingCaptureLatencySamples{0};
     std::atomic<bool> recordingFinalizing{false};
     std::atomic<bool> recordingHasLastCaptureTick{false};
@@ -452,9 +484,17 @@ private:
     recording::RecorderSetup recordingSetup;
     std::vector<recording::RecorderTrack> recordingTracks;
     std::vector<std::string> recordingArmedTrackIds;
-    std::vector<arrangement::MidiClip> recordingFinalizedClips;
+    std::vector<arrangement::Clip> recordingFinalizedClips;
+    std::vector<recording::AudioAssetSummary> recordingFinalizedAssets;
     std::uint64_t recordingFinalizedRevision = 0;
     std::string recordingLastDigest;
+    recording::AudioAssetStore audioAssets;
+    mutable std::mutex spoolMutex;
+    std::string projectPath;
+    std::string spoolDirectoryPath;
+    recording::SpoolJournal spoolJournal;
+    bool spoolJournalExists = false;
+    std::string spoolError;
     std::vector<juce::MidiBuffer> arrangementMidiBuffers;
     std::vector<juce::MidiBuffer> liveMidiBuffers;
     std::vector<session::MidiBridge::TaggedEvent> liveMidiEvents;
@@ -462,6 +502,7 @@ private:
     AudioEngine::ArrangementPlayback arrangementPlayback;
     AudioEngine::ArrangementMidiScheduler arrangementScheduler;
     std::uint64_t renderBlockCounter = 0;
+    std::atomic<std::uint64_t> renderBlockEpoch{0};
     mutable std::mutex arrangementMutex;
     std::mutex arrangementControlMutex;
     mutable std::mutex arrangementPlaybackMutex;

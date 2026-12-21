@@ -5,6 +5,7 @@
 #include "ProjectCapture.h"
 #include "ProjectPaths.h"
 
+#include "Session.h"
 #include "project/Serializer.h"
 #include "settings/ProjectHistory.h"
 #include "settings/SettingsStore.h"
@@ -110,6 +111,15 @@ bool ProjectLifecycle::attach(const juce::File& file, bool remember, juce::Strin
 bool ProjectLifecycle::apply(const Api::ProjectCommand& command, std::string& error) {
     const std::lock_guard<std::mutex> lock(mutex);
 
+    if (command.action == "new" || command.action == "open") {
+        if (session.isRecordingActive()) {
+            error =
+                "cannot open another project while recording is in progress; stop recording "
+                "first";
+            return false;
+        }
+    }
+
     if (command.action == "new")
         return newProject(juce::String(command.path), juce::String(command.name), error);
 
@@ -212,6 +222,8 @@ void ProjectLifecycle::shutdown() {
     }
 
     if (current != nullptr) current->shutdown();
+
+    session.setProjectPath({});
 }
 
 void ProjectLifecycle::setOpenedHandler(OpenedHandler handler) {
@@ -227,6 +239,13 @@ void ProjectLifecycle::installAutosave(const juce::File& file,
     replacement->setCaptureHandler([this, captureBase](project::SetFile& set,
                                                        const std::vector<int>& touchedSlots,
                                                        juce::String& captureError) {
+        if (session.isRecordingActive()) {
+            captureError =
+                "cannot save the project while recording is in progress; stop "
+                "recording first";
+            return false;
+        }
+
         return captureProject(session, state, *captureBase, touchedSlots, set, captureError);
     });
 
@@ -244,6 +263,8 @@ void ProjectLifecycle::installAutosave(const juce::File& file,
     }
 
     if (previous != nullptr) previous->shutdown();
+
+    session.setProjectPath(file.getFullPathName().toStdString());
 }
 
 void ProjectLifecycle::recordProject(const juce::File& file, bool remember) {

@@ -584,6 +584,10 @@ void attachSession(StateStore& state, Server& server, ihub::Session& session) {
         state.setRecordingProvider({});
         state.setRecordingStartHandler({});
         state.setRecordingStopHandler({});
+        state.setRecordingAssetSummaryProvider({});
+        state.setRecordingAssetProvider({});
+        state.setRecordingSpoolProvider({});
+        state.setRecordingSpoolReloadHandler({});
         state.setTrackMidiInputHandler({});
         state.setTrackMidiActivityProvider({});
     });
@@ -719,6 +723,26 @@ void attachSession(StateStore& state, Server& server, ihub::Session& session) {
     });
 
     state.setRecordingProvider([&session] { return session.getRecordingStatus(); });
+
+    state.setRecordingAssetSummaryProvider([&session] { return session.getAudioAssetSummaries(); });
+
+    state.setRecordingAssetProvider([&session](const std::string& assetId,
+                                               ihub::recording::AudioAsset& asset,
+                                               std::string& error) {
+        if (session.getAudioAsset(assetId, asset)) return true;
+
+        error = "unknown audio asset: " + assetId;
+        return false;
+    });
+
+    state.setRecordingSpoolProvider([&session] { return session.getSpoolState(); });
+
+    state.setRecordingSpoolReloadHandler(
+        [&session](ihub::recording::SpoolState& spool, std::string& error) {
+            spool = session.reloadSpoolState();
+            error.clear();
+            return true;
+        });
 
     state.setRecordingStartHandler([&session, &state](std::string& error, int& status) {
         const bool started = session.startRecording(error, status);
