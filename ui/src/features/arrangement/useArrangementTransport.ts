@@ -28,6 +28,15 @@ interface ArrangementTransportOptions {
   readonly onRedo: () => Promise<boolean>;
   readonly onStartRecording: () => Promise<boolean>;
   readonly onStopRecording: () => Promise<boolean>;
+  readonly editingLocked: boolean;
+  readonly hasSelection: boolean;
+  readonly onDeleteSelection: () => void;
+  readonly onDuplicateSelection: () => void;
+  readonly onCopySelection: () => void;
+  readonly onPaste: () => void;
+  readonly onSplitSelection: () => void;
+  readonly onCancelInteraction: () => boolean;
+  readonly onBlockedEdit: () => void;
 }
 
 export function useArrangementTransport({
@@ -44,6 +53,15 @@ export function useArrangementTransport({
   onRedo,
   onStartRecording,
   onStopRecording,
+  editingLocked,
+  hasSelection,
+  onDeleteSelection,
+  onDuplicateSelection,
+  onCopySelection,
+  onPaste,
+  onSplitSelection,
+  onCancelInteraction,
+  onBlockedEdit,
 }: ArrangementTransportOptions) {
   const [recordBusy, setRecordBusy] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
@@ -176,6 +194,15 @@ export function useArrangementTransport({
     },
     canUndo,
     canRedo,
+    editingLocked,
+    hasSelection,
+    onDeleteSelection,
+    onDuplicateSelection,
+    onCopySelection,
+    onPaste,
+    onSplitSelection,
+    onCancelInteraction,
+    onBlockedEdit,
   });
 
   return {

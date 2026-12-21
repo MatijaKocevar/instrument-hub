@@ -1,4 +1,9 @@
-import type { ArrangementTrackPatch } from "../../api/arrangement";
+import type {
+  ArrangementClipCreateInput,
+  ArrangementClipDuplicateInput,
+  ArrangementClipPatch,
+  ArrangementTrackPatch,
+} from "../../api/arrangement";
 import type {
   ControlArrangementClip,
   ControlArrangementSnapshot,
@@ -59,6 +64,21 @@ export interface ArrangementPageProps {
   readonly onRedo: () => Promise<boolean>;
   readonly onStartRecording: () => Promise<boolean>;
   readonly onStopRecording: () => Promise<boolean>;
+  readonly onMoveClip: (
+    clipId: string,
+    move: { startTick?: number; trackId?: string },
+  ) => Promise<boolean>;
+  readonly onUpdateClip: (
+    clipId: string,
+    patch: ArrangementClipPatch,
+  ) => Promise<boolean>;
+  readonly onDeleteClip: (clipId: string) => Promise<boolean>;
+  readonly onSplitClip: (clipId: string, splitTick: number) => Promise<boolean>;
+  readonly onDuplicateClip: (
+    clipId: string,
+    duplicate: ArrangementClipDuplicateInput,
+  ) => Promise<boolean>;
+  readonly onCreateClip: (clip: ArrangementClipCreateInput) => Promise<boolean>;
 }
 
 export type ArrangementClipView = ControlArrangementClip;

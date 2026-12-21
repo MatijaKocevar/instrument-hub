@@ -62,6 +62,18 @@ export function ArrangementRoute({
       onRedo={() => store.redoArrangement()}
       onStartRecording={() => store.startRecording()}
       onStopRecording={() => store.stopRecording()}
+      onMoveClip={(clipId, move) => store.moveArrangementClip(clipId, move)}
+      onUpdateClip={(clipId, patch) =>
+        store.updateArrangementClip(clipId, patch)
+      }
+      onDeleteClip={(clipId) => store.deleteArrangementClip(clipId)}
+      onSplitClip={(clipId, splitTick) =>
+        store.splitArrangementClip(clipId, splitTick)
+      }
+      onDuplicateClip={(clipId, duplicate) =>
+        store.duplicateArrangementClip(clipId, duplicate)
+      }
+      onCreateClip={(clip) => store.createArrangementClip(clip)}
     />
   );
 }

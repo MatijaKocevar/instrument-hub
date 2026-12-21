@@ -1,5 +1,10 @@
 import { useMemo } from "react";
-import type { CSSProperties, ReactElement } from "react";
+import type {
+  CSSProperties,
+  MouseEvent as ReactMouseEvent,
+  PointerEvent as ReactPointerEvent,
+  ReactElement,
+} from "react";
 
 import type {
   ControlArrangementAudioAsset,
@@ -9,6 +14,8 @@ import type {
   ControlWaveformPeak,
 } from "../../api/client";
 import type { ArrangementLaneTrack, TrackClipMap } from "./arrangementTypes";
+import type { DragPreviewState, MarqueeRect } from "./editingTypes";
+import { formatBarBeat } from "./model/tickLabels";
 import { Playhead } from "./Playhead";
 import {
   isRecordingBusyPhase,
@@ -26,6 +33,7 @@ import {
 import { TrackLane } from "./TrackLane";
 import { LoopRegion } from "./transport/LoopRegion";
 import type { LoopRange } from "./transport/transportModel";
+import { useTimelineDragView } from "./useTimelineDragView";
 import type { TimelineViewportModel } from "./useTimelineViewport";
 
 interface TimelineViewportProps {
@@ -40,10 +48,34 @@ interface TimelineViewportProps {
   readonly recordingPreviews: ReadonlyMap<string, RecordingTrackPreview>;
   readonly snapEnabled: boolean;
   readonly snapTicks: number;
-  readonly selectedClipId: string | null;
+  readonly selectedClipIds: readonly string[];
+  readonly editingLocked: boolean;
+  readonly drag: DragPreviewState | null;
+  readonly marquee: MarqueeRect | null;
   readonly audioAssets: readonly ControlArrangementAudioAsset[];
   readonly peaks: Readonly<Record<string, readonly ControlWaveformPeak[]>>;
-  readonly onSelectClip: (clipId: string | null) => void;
+  readonly onClipPointerDown: (
+    event: ReactPointerEvent<HTMLElement>,
+    clip: ControlArrangementClip,
+  ) => void;
+  readonly onTrimPointerDown: (
+    event: ReactPointerEvent<HTMLElement>,
+    clip: ControlArrangementClip,
+    edge: "start" | "end",
+  ) => void;
+  readonly onClipContextMenu: (
+    event: ReactMouseEvent<HTMLElement>,
+    clip: ControlArrangementClip,
+  ) => void;
+  readonly onLanePointerDown: (
+    event: ReactPointerEvent<HTMLElement>,
+    track: ArrangementLaneTrack,
+  ) => void;
+  readonly onLaneContextMenu: (
+    event: ReactMouseEvent<HTMLElement>,
+    track: ArrangementLaneTrack,
+  ) => void;
+  readonly onSelectClipKeyboard: (clipId: string) => void;
   readonly onSeek: (tick: number) => void;
   readonly onLoopCommit: (range: LoopRange) => void;
   readonly onLoadPeaks: (assetId: string) => void;
@@ -61,10 +93,18 @@ export function TimelineViewport({
   recordingPreviews,
   snapEnabled,
   snapTicks,
-  selectedClipId,
+  selectedClipIds,
+  editingLocked,
+  drag,
+  marquee,
   audioAssets,
   peaks,
-  onSelectClip,
+  onClipPointerDown,
+  onTrimPointerDown,
+  onClipContextMenu,
+  onLanePointerDown,
+  onLaneContextMenu,
+  onSelectClipKeyboard,
   onSeek,
   onLoopCommit,
   onLoadPeaks,
@@ -108,9 +148,22 @@ export function TimelineViewport({
     "--beat-px": `${Math.max(1, beatPx)}px`,
     "--bar-px": `${Math.max(1, barPx)}px`,
   } as CSSProperties;
+  const dragView = useTimelineDragView({
+    drag,
+    renderedByTrack: rendered.byTrack,
+    ppq,
+    pixelsPerQuarter,
+  });
 
   return (
-    <div className="arrangement-timeline" data-testid="arrangement-timeline">
+    <div
+      className="arrangement-timeline"
+      data-testid="arrangement-timeline"
+      data-drag-mode={drag?.mode ?? ""}
+      data-drag-clip-id={drag?.clipId ?? ""}
+      data-drag-blocked={drag?.blocked === true ? "true" : "false"}
+      data-marquee={marquee !== null ? "true" : "false"}
+    >
       <div
         ref={viewport.viewportRef}
         className="arrangement-timeline__viewport"
@@ -145,19 +198,54 @@ export function TimelineViewport({
               <TrackLane
                 key={track.id}
                 track={track}
-                clips={rendered.byTrack.get(track.id) ?? []}
+                clips={dragView.clipsForTrack(track.id)}
                 ppq={ppq}
                 pixelsPerQuarter={pixelsPerQuarter}
-                selectedClipId={selectedClipId}
+                selectedClipIds={selectedClipIds}
+                draggingClipIds={dragView.draggingClipIds}
+                trimmingClipId={dragView.trimClipId}
+                editingLocked={editingLocked}
+                dropFeedback={dragView.feedbackForTrack(track)}
+                dragGhost={dragView.ghostForTrack(track.id)}
                 audioAssets={audioAssets}
                 peaks={peaks}
                 recordingPhase={recordingPhase}
                 recordingPreview={recordingPreviews.get(track.id)}
-                onSelectClip={onSelectClip}
+                onClipPointerDown={onClipPointerDown}
+                onTrimPointerDown={onTrimPointerDown}
+                onClipContextMenu={onClipContextMenu}
+                onLanePointerDown={onLanePointerDown}
+                onLaneContextMenu={onLaneContextMenu}
+                onSelectClipKeyboard={onSelectClipKeyboard}
                 onLoadPeaks={onLoadPeaks}
               />
             ))}
           </div>
+          {marquee !== null ? (
+            <div
+              className="arrangement-marquee"
+              data-testid="arrangement-marquee"
+              style={{
+                left: marquee.left,
+                top: marquee.top,
+                width: marquee.width,
+                height: marquee.height,
+              }}
+            />
+          ) : null}
+          {dragView.guideLeft !== null && drag !== null ? (
+            <div
+              className="arrangement-snap-guide"
+              data-testid="arrangement-snap-guide"
+              data-tick={drag.guideTick}
+              data-mode={drag.mode}
+              style={{ left: dragView.guideLeft }}
+            >
+              <span className="arrangement-snap-guide__label">
+                {formatBarBeat(drag.guideTick, ppq, timeSignature)}
+              </span>
+            </div>
+          ) : null}
           {transport !== null ? (
             <LoopRegion
               loop={transport.loop}

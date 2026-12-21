@@ -1,20 +1,25 @@
-import { useEffect, useState } from "react";
 import type { ReactElement } from "react";
 
 import type { ArrangementPageProps } from "./arrangementTypes";
 import { ArrangementHeader } from "./ArrangementHeader";
 import { ArrangementStatus } from "./ArrangementStatus";
+import { ClipContextMenu } from "./ClipContextMenu";
+import { ClipInspector } from "./ClipInspector";
 import { RecordingStatusBanner } from "./RecordingStatusBanner";
 import { TimelineViewport } from "./TimelineViewport";
 import { TrackHeaderColumn } from "./TrackHeaderColumn";
 import { TransportBar } from "./transport/TransportBar";
+import { useArrangementClipCommands } from "./useArrangementClipCommands";
 import { useArrangementData } from "./useArrangementData";
+import { useArrangementEditing } from "./useArrangementEditing";
 import { useArrangementPrefs } from "./useArrangementPrefs";
 import { useArrangementRecording } from "./useArrangementRecording";
 import { useArrangementTransport } from "./useArrangementTransport";
 import { useTimelineViewport } from "./useTimelineViewport";
+import { isRecordingBusyPhase } from "./recordingModel";
 import "./arrangement.css";
 import "./timeline.css";
+import "./editing.css";
 import "./transport/transport.css";
 
 export function ArrangementPage({
@@ -37,8 +42,13 @@ export function ArrangementPage({
   onRedo,
   onStartRecording,
   onStopRecording,
+  onMoveClip,
+  onUpdateClip,
+  onDeleteClip,
+  onSplitClip,
+  onDuplicateClip,
+  onCreateClip,
 }: ArrangementPageProps): ReactElement {
-  const [selectedClipId, setSelectedClipId] = useState<string | null>(null);
   const prefs = useArrangementPrefs();
   const data = useArrangementData(state, arrangement, midi);
   const recording = useArrangementRecording({
@@ -54,6 +64,33 @@ export function ArrangementPage({
     transport: data.transport,
     followEnabled: prefs.followEnabled,
   });
+  const clips = arrangement?.clips ?? [];
+  const editingLocked = isRecordingBusyPhase(recording.phase);
+  const editing = useArrangementEditing({
+    clips,
+    tracks: data.tracks,
+    audioAssets: data.audioAssets,
+    ppq: data.ppq,
+    pixelsPerQuarter: viewport.pixelsPerQuarter,
+    transport: data.transport,
+    snapEnabled: prefs.snapEnabled,
+    snapTicks: data.snapTicks,
+    editingLocked,
+    onUpdateClip,
+    onMoveClip,
+    onCreateClip,
+  });
+  const commands = useArrangementClipCommands({
+    clips,
+    ppq: data.ppq,
+    pixelsPerQuarter: viewport.pixelsPerQuarter,
+    transport: data.transport,
+    editing,
+    onUpdateClip,
+    onDeleteClip,
+    onSplitClip,
+    onDuplicateClip: (clipId) => onDuplicateClip(clipId, {}),
+  });
   const actions = useArrangementTransport({
     transport: data.transport,
     recording: data.recording,
@@ -68,22 +105,20 @@ export function ArrangementPage({
     onRedo,
     onStartRecording,
     onStopRecording,
+    editingLocked,
+    hasSelection: editing.selectedIds.length > 0,
+    onDeleteSelection: commands.deleteSelected,
+    onDuplicateSelection: commands.duplicateSelected,
+    onCopySelection: commands.copySelected,
+    onPaste: commands.pasteAtPlayhead,
+    onSplitSelection: commands.splitSelected,
+    onCancelInteraction: commands.cancelInteraction,
+    onBlockedEdit: editing.handleBlockedEdit,
   });
   const loading =
     (arrangementLoading || state === null) && arrangement === null;
-  const clips = arrangement?.clips ?? [];
-  const selectedClip =
-    selectedClipId === null
-      ? null
-      : (clips.find((clip) => clip.id === selectedClipId) ?? null);
-
-  useEffect(() => {
-    if (
-      selectedClipId !== null &&
-      !clips.some((clip) => clip.id === selectedClipId)
-    )
-      setSelectedClipId(null);
-  }, [clips, selectedClipId]);
+  const selectedClip = editing.selectedClips[0] ?? null;
+  const clipboardCount = editing.clipboard.clipboard?.clips.length ?? 0;
 
   return (
     <section
@@ -93,6 +128,9 @@ export function ArrangementPage({
       data-engine-active={data.engine.active ? "true" : "false"}
       data-engine-ready={data.engine.ready ? "true" : "false"}
       data-clip-count={data.clipMap.total}
+      data-selected-count={editing.selectedClips.length}
+      data-editing-locked={editingLocked ? "true" : "false"}
+      data-clipboard-count={clipboardCount}
       data-recording={recording.recordingActive ? "true" : "false"}
       data-recording-state={recording.phase}
       data-armed-count={recording.armedCount}
@@ -103,6 +141,7 @@ export function ArrangementPage({
         engine={data.engine}
         selectedClipId={selectedClip?.id ?? null}
         selectedClipName={selectedClip?.name ?? null}
+        selectedCount={editing.selectedClips.length}
       />
 
       <TransportBar
@@ -145,6 +184,26 @@ export function ArrangementPage({
         tracks={data.tracks}
         loopEnabled={data.transport?.loop.enabled === true}
       />
+
+      {editing.notice !== null ? (
+        <div
+          className={`arrangement-edit-notice arrangement-edit-notice--${editing.notice.kind}`}
+          data-testid="arrangement-edit-notice"
+          data-kind={editing.notice.kind}
+          role={editing.notice.kind === "error" ? "alert" : "status"}
+        >
+          <span>{editing.notice.text}</span>
+          <button
+            type="button"
+            className="arrangement-edit-notice__dismiss"
+            data-testid="arrangement-edit-notice-dismiss"
+            aria-label="Dismiss editing notice"
+            onClick={editing.dismissNotice}
+          >
+            ×
+          </button>
+        </div>
+      ) : null}
 
       {data.tracks.length === 0 ? (
         loading || state === null ? (
@@ -202,16 +261,65 @@ export function ArrangementPage({
             recordingPreviews={recording.previews}
             snapEnabled={prefs.snapEnabled}
             snapTicks={data.snapTicks}
-            selectedClipId={selectedClip?.id ?? null}
+            selectedClipIds={editing.selectedIds}
+            editingLocked={editingLocked}
+            drag={editing.drag.drag}
+            marquee={editing.marquee.marquee}
             audioAssets={data.audioAssets}
             peaks={arrangementPeaks}
-            onSelectClip={setSelectedClipId}
+            onClipPointerDown={editing.drag.beginMove}
+            onTrimPointerDown={editing.drag.beginTrim}
+            onClipContextMenu={commands.onClipContextMenu}
+            onLanePointerDown={editing.marquee.beginLane}
+            onLaneContextMenu={commands.onLaneContextMenu}
+            onSelectClipKeyboard={editing.selection.selectOnly}
             onSeek={actions.seek}
             onLoopCommit={actions.commitLoop}
             onLoadPeaks={onLoadPeaks}
           />
+          <ClipInspector
+            selectedClips={editing.selectedClips}
+            tracks={data.tracks}
+            ppq={data.ppq}
+            timeSignature={data.timeSignature}
+            editingLocked={editingLocked}
+            clipboardCount={clipboardCount}
+            assetLengthFor={editing.assetLengthFor}
+            onUpdateClip={onUpdateClip}
+            onMoveClip={onMoveClip}
+            onCopySelected={commands.copySelected}
+            onPasteAtPlayhead={commands.pasteAtPlayhead}
+            onDuplicateSelected={commands.duplicateSelected}
+            onSplitSelected={commands.splitSelected}
+            onDeleteSelected={commands.deleteSelected}
+          />
         </div>
       )}
+
+      {commands.menu !== null ? (
+        <ClipContextMenu
+          menu={commands.menu}
+          selectedCount={editing.selectedClips.length}
+          editingLocked={editingLocked}
+          hasClipboard={editing.clipboard.clipboard !== null}
+          clipMuted={commands.menuClip?.muted ?? null}
+          onSplitAtPlayhead={commands.splitSelected}
+          onDuplicate={commands.duplicateSelected}
+          onCopy={commands.copySelected}
+          onPasteHere={() => {
+            const menu = commands.menu;
+
+            if (menu !== null) commands.pasteHere(menu.tick, menu.trackId);
+          }}
+          onPasteAtPlayhead={commands.pasteAtPlayhead}
+          onDelete={commands.deleteSelected}
+          onToggleMute={() => {
+            if (commands.menu?.clipId != null)
+              commands.toggleMuteForClip(commands.menu.clipId);
+          }}
+          onClose={commands.closeMenu}
+        />
+      ) : null}
     </section>
   );
 }

@@ -1,4 +1,9 @@
-import type { CSSProperties, ReactElement } from "react";
+import type {
+  CSSProperties,
+  MouseEvent as ReactMouseEvent,
+  PointerEvent as ReactPointerEvent,
+  ReactElement,
+} from "react";
 
 import type {
   ControlArrangementAudioAsset,
@@ -7,6 +12,8 @@ import type {
 } from "../../api/client";
 import type { ArrangementLaneTrack } from "./arrangementTypes";
 import { ClipBlock } from "./ClipBlock";
+import { ClipDragGhost } from "./ClipDragGhost";
+import type { DropFeedback } from "./model/clipDrag";
 import {
   liveRecordingClipFor,
   type RecordingPhase,
@@ -14,17 +21,50 @@ import {
 } from "./recordingModel";
 import { RecordingLiveClip } from "./RecordingLiveClip";
 
+export interface LaneDragGhost {
+  readonly clip: ControlArrangementClip;
+  readonly startTick: number;
+  readonly lengthTicks: number;
+  readonly incompatible: boolean;
+}
+
 interface TrackLaneProps {
   readonly track: ArrangementLaneTrack;
   readonly clips: readonly ControlArrangementClip[];
   readonly ppq: number;
   readonly pixelsPerQuarter: number;
-  readonly selectedClipId: string | null;
+  readonly selectedClipIds: readonly string[];
+  readonly draggingClipIds: ReadonlySet<string>;
+  readonly trimmingClipId: string | null;
+  readonly editingLocked: boolean;
+  readonly dropFeedback: DropFeedback;
+  readonly dragGhost: LaneDragGhost | null;
   readonly audioAssets: readonly ControlArrangementAudioAsset[];
   readonly peaks: Readonly<Record<string, readonly ControlWaveformPeak[]>>;
   readonly recordingPhase: RecordingPhase;
   readonly recordingPreview: RecordingTrackPreview | undefined;
-  readonly onSelectClip: (clipId: string | null) => void;
+  readonly onClipPointerDown: (
+    event: ReactPointerEvent<HTMLElement>,
+    clip: ControlArrangementClip,
+  ) => void;
+  readonly onTrimPointerDown: (
+    event: ReactPointerEvent<HTMLElement>,
+    clip: ControlArrangementClip,
+    edge: "start" | "end",
+  ) => void;
+  readonly onClipContextMenu: (
+    event: ReactMouseEvent<HTMLElement>,
+    clip: ControlArrangementClip,
+  ) => void;
+  readonly onLanePointerDown: (
+    event: ReactPointerEvent<HTMLElement>,
+    track: ArrangementLaneTrack,
+  ) => void;
+  readonly onLaneContextMenu: (
+    event: ReactMouseEvent<HTMLElement>,
+    track: ArrangementLaneTrack,
+  ) => void;
+  readonly onSelectClipKeyboard: (clipId: string) => void;
   readonly onLoadPeaks: (assetId: string) => void;
 }
 
@@ -33,12 +73,22 @@ export function TrackLane({
   clips,
   ppq,
   pixelsPerQuarter,
-  selectedClipId,
+  selectedClipIds,
+  draggingClipIds,
+  trimmingClipId,
+  editingLocked,
+  dropFeedback,
+  dragGhost,
   audioAssets,
   peaks,
   recordingPhase,
   recordingPreview,
-  onSelectClip,
+  onClipPointerDown,
+  onTrimPointerDown,
+  onClipContextMenu,
+  onLanePointerDown,
+  onLaneContextMenu,
+  onSelectClipKeyboard,
   onLoadPeaks,
 }: TrackLaneProps): ReactElement {
   const liveClip = liveRecordingClipFor(
@@ -46,10 +96,19 @@ export function TrackLane({
     recordingPreview,
     recordingPhase,
   );
+  const classes = [
+    "arrangement-lane",
+    track.empty ? "arrangement-lane--empty" : "",
+    track.armed ? "arrangement-lane--armed" : "",
+    liveClip !== null ? "arrangement-lane--recording" : "",
+    dropFeedback !== "neutral" ? `arrangement-lane--drop-${dropFeedback}` : "",
+  ]
+    .filter((entry) => entry.length > 0)
+    .join(" ");
 
   return (
     <div
-      className={`arrangement-lane${track.empty ? " arrangement-lane--empty" : ""}${track.armed ? " arrangement-lane--armed" : ""}${liveClip !== null ? " arrangement-lane--recording" : ""}`}
+      className={classes}
       data-testid="arrangement-lane"
       data-track-index={track.index}
       data-track-id={track.id}
@@ -57,9 +116,19 @@ export function TrackLane({
       data-clip-count={clips.length}
       data-armed={track.armed ? "true" : "false"}
       data-recording={liveClip !== null ? "true" : "false"}
+      data-drop-state={dropFeedback}
+      data-drop-disabled={
+        dropFeedback === "disabled" || dropFeedback === "incompatible"
+          ? "true"
+          : "false"
+      }
       style={{ "--track-colour": track.colour } as CSSProperties}
-      onClick={() => {
-        onSelectClip(null);
+      onPointerDown={(event) => {
+        if (event.button !== 0) return;
+        onLanePointerDown(event, track);
+      }}
+      onContextMenu={(event) => {
+        onLaneContextMenu(event, track);
       }}
     >
       {track.empty ? (
@@ -74,13 +143,29 @@ export function TrackLane({
           trackColour={track.colour}
           ppq={ppq}
           pixelsPerQuarter={pixelsPerQuarter}
-          selected={selectedClipId === clip.id}
+          selected={selectedClipIds.includes(clip.id)}
+          dragging={draggingClipIds.has(clip.id)}
+          trimming={trimmingClipId === clip.id}
+          editingLocked={editingLocked}
           audioAssets={audioAssets}
           peaks={clip.type === "audio" ? peaks[clip.assetId] : undefined}
-          onSelect={onSelectClip}
+          onPointerDown={onClipPointerDown}
+          onTrimPointerDown={onTrimPointerDown}
+          onContextMenu={onClipContextMenu}
+          onKeyboardSelect={onSelectClipKeyboard}
           onLoadPeaks={onLoadPeaks}
         />
       ))}
+      {dragGhost !== null ? (
+        <ClipDragGhost
+          clip={dragGhost.clip}
+          trackColour={track.colour}
+          ppq={ppq}
+          pixelsPerQuarter={pixelsPerQuarter}
+          startTick={dragGhost.startTick}
+          incompatible={dragGhost.incompatible}
+        />
+      ) : null}
       {liveClip !== null ? (
         <RecordingLiveClip
           clip={liveClip}

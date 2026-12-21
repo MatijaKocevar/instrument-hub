@@ -1,5 +1,10 @@
-import { memo } from "react";
-import type { CSSProperties, KeyboardEvent, ReactElement } from "react";
+import type {
+  CSSProperties,
+  KeyboardEvent,
+  PointerEvent as ReactPointerEvent,
+  MouseEvent as ReactMouseEvent,
+  ReactElement,
+} from "react";
 
 import type {
   ControlArrangementAudioAsset,
@@ -17,21 +22,43 @@ interface ClipBlockProps {
   readonly ppq: number;
   readonly pixelsPerQuarter: number;
   readonly selected: boolean;
+  readonly dragging: boolean;
+  readonly trimming: boolean;
+  readonly editingLocked: boolean;
   readonly audioAssets: readonly ControlArrangementAudioAsset[];
   readonly peaks: readonly ControlWaveformPeak[] | undefined;
-  readonly onSelect: (clipId: string) => void;
+  readonly onPointerDown: (
+    event: ReactPointerEvent<HTMLElement>,
+    clip: ControlArrangementClip,
+  ) => void;
+  readonly onTrimPointerDown: (
+    event: ReactPointerEvent<HTMLElement>,
+    clip: ControlArrangementClip,
+    edge: "start" | "end",
+  ) => void;
+  readonly onContextMenu: (
+    event: ReactMouseEvent<HTMLElement>,
+    clip: ControlArrangementClip,
+  ) => void;
+  readonly onKeyboardSelect: (clipId: string) => void;
   readonly onLoadPeaks: (assetId: string) => void;
 }
 
-function ClipBlockImpl({
+export function ClipBlock({
   clip,
   trackColour,
   ppq,
   pixelsPerQuarter,
   selected,
+  dragging,
+  trimming,
+  editingLocked,
   audioAssets,
   peaks,
-  onSelect,
+  onPointerDown,
+  onTrimPointerDown,
+  onContextMenu,
+  onKeyboardSelect,
   onLoadPeaks,
 }: ClipBlockProps): ReactElement {
   const colour = safeClipColour(clip.colour, trackColour);
@@ -46,6 +73,9 @@ function ClipBlockImpl({
     `arrangement-clip--${clip.type}`,
     clip.muted ? "arrangement-clip--muted" : "",
     selected ? "arrangement-clip--selected" : "",
+    dragging ? "arrangement-clip--dragging" : "",
+    trimming ? "arrangement-clip--trimming" : "",
+    editingLocked ? "arrangement-clip--locked" : "",
   ]
     .filter((entry) => entry.length > 0)
     .join(" ");
@@ -57,11 +87,16 @@ function ClipBlockImpl({
     "--clip-bg-strong": withAlpha(colour, 0.42),
     "--clip-border": withAlpha(colour, 0.8),
   } as CSSProperties;
+  const loopLength = clip.type === "midi" ? clip.loopLengthTicks : undefined;
+  const gain = clip.type === "audio" ? clip.gainDb : undefined;
+  const fadeIn = clip.type === "audio" ? clip.fadeInTicks : undefined;
+  const fadeOut = clip.type === "audio" ? clip.fadeOutTicks : undefined;
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
-      onSelect(clip.id);
+      event.stopPropagation();
+      onKeyboardSelect(clip.id);
     }
   };
 
@@ -72,23 +107,59 @@ function ClipBlockImpl({
       data-testid="arrangement-clip"
       data-clip-id={clip.id}
       data-clip-type={clip.type}
+      data-clip-name={clip.name}
       data-track-id={clip.trackId}
       data-start-tick={clip.startTick}
       data-length-ticks={clip.lengthTicks}
+      data-colour={colour}
       data-muted={clip.muted ? "true" : "false"}
       data-selected={selected ? "true" : "false"}
+      data-loop-length-ticks={loopLength === undefined ? "" : loopLength}
+      data-gain-db={gain === undefined ? "" : gain}
+      data-fade-in-ticks={fadeIn === undefined ? "" : fadeIn}
+      data-fade-out-ticks={fadeOut === undefined ? "" : fadeOut}
       role="button"
       tabIndex={0}
       aria-label={`${clip.name} ${clip.type} clip${clip.muted ? ", muted" : ""}`}
       title={`${clip.name} · ${clip.type.toUpperCase()} · bar ${String(
         Math.floor(clip.startTick / (ppq * 4)) + 1,
       )}`}
-      onClick={(event) => {
-        event.stopPropagation();
-        onSelect(clip.id);
+      onPointerDown={(event) => {
+        onPointerDown(event, clip);
+      }}
+      onContextMenu={(event) => {
+        onContextMenu(event, clip);
       }}
       onKeyDown={onKeyDown}
     >
+      <span
+        className="arrangement-clip__trim arrangement-clip__trim--start"
+        data-testid="clip-trim-start"
+        data-clip-id={clip.id}
+        data-disabled={editingLocked ? "true" : "false"}
+        title={
+          editingLocked
+            ? "Stop recording to trim clips"
+            : "Drag to trim clip start"
+        }
+        onPointerDown={(event) => {
+          onTrimPointerDown(event, clip, "start");
+        }}
+      />
+      <span
+        className="arrangement-clip__trim arrangement-clip__trim--end"
+        data-testid="clip-trim-end"
+        data-clip-id={clip.id}
+        data-disabled={editingLocked ? "true" : "false"}
+        title={
+          editingLocked
+            ? "Stop recording to trim clips"
+            : "Drag to trim clip end"
+        }
+        onPointerDown={(event) => {
+          onTrimPointerDown(event, clip, "end");
+        }}
+      />
       <div className="arrangement-clip__head">
         <span className="arrangement-clip__icon" aria-hidden="true">
           {clip.type === "midi" ? "M" : "A"}
@@ -114,5 +185,3 @@ function ClipBlockImpl({
     </div>
   );
 }
-
-export const ClipBlock = memo(ClipBlockImpl);

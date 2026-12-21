@@ -6,6 +6,7 @@ interface ArrangementHeaderProps {
   readonly engine: ArrangementEngineSummary;
   readonly selectedClipId: string | null;
   readonly selectedClipName: string | null;
+  readonly selectedCount: number;
 }
 
 function engineLabel(engine: ArrangementEngineSummary): string {
@@ -30,6 +31,7 @@ export function ArrangementHeader({
   engine,
   selectedClipId,
   selectedClipName,
+  selectedCount,
 }: ArrangementHeaderProps): ReactElement {
   return (
     <header className="arrangement-header" data-testid="arrangement-header">
@@ -71,10 +73,13 @@ export function ArrangementHeader({
           className="arrangement-selection"
           data-testid="arrangement-selection"
           data-selected-clip-id={selectedClipId ?? ""}
+          data-selected-count={selectedCount}
         >
-          {selectedClipName !== null
-            ? `Selected: ${selectedClipName}`
-            : "No clip selected"}
+          {selectedCount > 1
+            ? `${String(selectedCount)} clips selected`
+            : selectedClipName !== null
+              ? `Selected: ${selectedClipName}`
+              : "No clip selected"}
         </span>
       </div>
     </header>
