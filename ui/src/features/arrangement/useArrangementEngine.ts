@@ -15,13 +15,18 @@ export function useArrangementEngine(
     !state.transport.playing &&
     !state.transport.recording &&
     state.recording?.active !== true;
+  const projectPath = state?.project?.path ?? "";
+  const arrangementActive = state?.arrangement?.active === true;
 
   useEffect(() => {
     if (route !== "arrangement") return;
 
     pendingLeave.current = true;
+
+    if (projectPath.length === 0 || arrangementActive) return;
+
     void store.enterArrangement();
-  }, [route, store]);
+  }, [arrangementActive, projectPath, route, store]);
 
   useEffect(() => {
     if (route === "arrangement" || !pendingLeave.current || !safe) return;
