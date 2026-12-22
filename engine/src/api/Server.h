@@ -23,7 +23,7 @@ public:
 
         bool lanMode = false;
 
-        int meterHz = 30;
+        int meterHz = 60;
 
         int tlsPort = 8443;
         std::string tlsDirectory;

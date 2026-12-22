@@ -1,5 +1,5 @@
 import { utilityClasses } from "../../../class-variants";
-import { useMemo } from "react";
+import { memo, useMemo } from "react";
 import type {
   CSSProperties,
   MouseEvent as ReactMouseEvent,
@@ -15,6 +15,17 @@ import type {
 import type { ArrangementLaneTrack } from "../types/arrangement-types";
 import { ClipBlock } from "./clip-block";
 import { ClipDragGhost } from "./clip-drag-ghost";
+import {
+  sameAudioAssets,
+  sameClip,
+  sameClipList,
+  sameLaneTrack,
+  samePeakRecord,
+  sameRecordingPreview,
+  sameStringArray,
+  sameStringRecord,
+  sameStringSet,
+} from "./prop-equality";
 import type { DropFeedback } from "../utils/clip-drag";
 import {
   liveRecordingClipFor,
@@ -76,7 +87,7 @@ interface TrackLaneProps {
   readonly onLoadPeaks: (assetId: string) => void;
 }
 
-export function TrackLane({
+function TrackLaneComponent({
   track,
   clips,
   ppq,
@@ -230,3 +241,55 @@ export function TrackLane({
     </div>
   );
 }
+
+function sameDragGhost(
+  previous: LaneDragGhost | null,
+  next: LaneDragGhost | null,
+): boolean {
+  if (previous === next) return true;
+  if (previous === null || next === null) return false;
+
+  return (
+    previous.startTick === next.startTick &&
+    previous.lengthTicks === next.lengthTicks &&
+    previous.incompatible === next.incompatible &&
+    sameClip(previous.clip, next.clip)
+  );
+}
+
+function areTrackLanePropsEqual(
+  previous: TrackLaneProps,
+  next: TrackLaneProps,
+): boolean {
+  return (
+    sameLaneTrack(previous.track, next.track) &&
+    sameClipList(previous.clips, next.clips) &&
+    previous.ppq === next.ppq &&
+    previous.pixelsPerQuarter === next.pixelsPerQuarter &&
+    sameStringArray(previous.selectedClipIds, next.selectedClipIds) &&
+    sameStringSet(previous.draggingClipIds, next.draggingClipIds) &&
+    previous.trimmingClipId === next.trimmingClipId &&
+    previous.editingLocked === next.editingLocked &&
+    previous.collapsed === next.collapsed &&
+    previous.dropFeedback === next.dropFeedback &&
+    sameDragGhost(previous.dragGhost, next.dragGhost) &&
+    sameAudioAssets(previous.audioAssets, next.audioAssets) &&
+    samePeakRecord(previous.peaks, next.peaks) &&
+    sameStringRecord(previous.peakErrors, next.peakErrors) &&
+    previous.recordingPhase === next.recordingPhase &&
+    (previous.recordingPhase === "recording" ||
+    previous.recordingPhase === "finalizing"
+      ? sameRecordingPreview(previous.recordingPreview, next.recordingPreview)
+      : true) &&
+    previous.onClipPointerDown === next.onClipPointerDown &&
+    previous.onTrimPointerDown === next.onTrimPointerDown &&
+    previous.onClipContextMenu === next.onClipContextMenu &&
+    previous.onLanePointerDown === next.onLanePointerDown &&
+    previous.onLaneContextMenu === next.onLaneContextMenu &&
+    previous.onSelectClipKeyboard === next.onSelectClipKeyboard &&
+    previous.onClipDoubleClick === next.onClipDoubleClick &&
+    previous.onLoadPeaks === next.onLoadPeaks
+  );
+}
+
+export const TrackLane = memo(TrackLaneComponent, areTrackLanePropsEqual);

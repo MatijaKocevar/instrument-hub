@@ -4,7 +4,7 @@ import type { ReactElement } from "react";
 import { projectStatusOf } from "../../../state/utils/project-status";
 import { ArrangementPage } from "../../arrangement";
 import { InstrumentPanel } from "./instrument-panel";
-import { insertRequestForEffect, metersUrlFor, TrackMeterProvider, type EffectDragPayload } from "../../grid";
+import { insertRequestForEffect, type EffectDragPayload } from "../../grid";
 import type { ShellData } from "../hooks/use-shell-data";
 import * as actions from "../../../state/actions";
 
@@ -61,8 +61,7 @@ export function ArrangementRoute({
   const project = projectStatusOf(state, app.projectBusy);
 
   return (
-    <TrackMeterProvider url={metersUrlFor(actions.baseUrl(), actions.token())}>
-      <ArrangementPage
+    <ArrangementPage
       state={state}
       connectionPhase={app.phase}
       live={app.live}
@@ -160,6 +159,5 @@ export function ArrangementRoute({
         </div>
       )}
       />
-    </TrackMeterProvider>
   );
 }

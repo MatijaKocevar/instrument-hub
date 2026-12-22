@@ -1,8 +1,10 @@
+import { memo } from "react";
 import type { ReactElement } from "react";
 
 import { formatPan, TRACK_MAX_GAIN } from "../../grid";
 import type { ArrangementLaneTrack } from "../types/arrangement-types";
 import { ArrangementTrackMeter } from "./arrangement-track-meter";
+import { sameMixTrack } from "./prop-equality";
 
 interface TrackMixControlsProps {
   readonly track: ArrangementLaneTrack;
@@ -16,7 +18,7 @@ function gainLabel(track: ArrangementLaneTrack): string {
   return track.gain <= 0 ? "−∞ dB" : `${track.volumeDb.toFixed(1)} dB`;
 }
 
-export function TrackMixControls({
+function TrackMixControlsComponent({
   track,
   onSetTrackMute,
   onSetTrackSolo,
@@ -163,3 +165,21 @@ export function TrackMixControls({
     </div>
   );
 }
+
+function areTrackMixControlsPropsEqual(
+  previous: TrackMixControlsProps,
+  next: TrackMixControlsProps,
+): boolean {
+  return (
+    sameMixTrack(previous.track, next.track) &&
+    previous.onSetTrackMute === next.onSetTrackMute &&
+    previous.onSetTrackSolo === next.onSetTrackSolo &&
+    previous.onSetTrackVolume === next.onSetTrackVolume &&
+    previous.onPanChange === next.onPanChange
+  );
+}
+
+export const TrackMixControls = memo(
+  TrackMixControlsComponent,
+  areTrackMixControlsPropsEqual,
+);

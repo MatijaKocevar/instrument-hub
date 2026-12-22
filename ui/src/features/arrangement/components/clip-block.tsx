@@ -17,6 +17,7 @@ import type {
 import { safeClipColour, withAlpha } from "../utils/arrangement-model";
 import { AudioClipPreview } from "./audio-clip-preview";
 import { MidiClipPreview } from "./midi-clip-preview";
+import { sameAudioAsset, sameClip } from "./prop-equality";
 import { tickToPx } from "../utils/timeline-model";
 
 interface ClipBlockProps {
@@ -208,4 +209,49 @@ function ClipBlockComponent({
   );
 }
 
-export const ClipBlock = memo(ClipBlockComponent);
+function sameClipAudioAssets(
+  clip: ControlArrangementClip,
+  previous: readonly ControlArrangementAudioAsset[],
+  next: readonly ControlArrangementAudioAsset[],
+): boolean {
+  if (clip.type !== "audio" || previous === next) return true;
+
+  const previousAsset = previous.find((asset) => asset.id === clip.assetId);
+  const nextAsset = next.find((asset) => asset.id === clip.assetId);
+
+  if (previousAsset === nextAsset) return true;
+  if (previousAsset === undefined || nextAsset === undefined) return false;
+
+  return sameAudioAsset(previousAsset, nextAsset);
+}
+
+function areClipBlockPropsEqual(
+  previous: ClipBlockProps,
+  next: ClipBlockProps,
+): boolean {
+  return (
+    sameClip(previous.clip, next.clip) &&
+    previous.trackColour === next.trackColour &&
+    previous.ppq === next.ppq &&
+    previous.pixelsPerQuarter === next.pixelsPerQuarter &&
+    previous.selected === next.selected &&
+    previous.dragging === next.dragging &&
+    previous.trimming === next.trimming &&
+    previous.editingLocked === next.editingLocked &&
+    sameClipAudioAssets(
+      previous.clip,
+      previous.audioAssets,
+      next.audioAssets,
+    ) &&
+    previous.peaks === next.peaks &&
+    previous.peakError === next.peakError &&
+    previous.onPointerDown === next.onPointerDown &&
+    previous.onTrimPointerDown === next.onTrimPointerDown &&
+    previous.onContextMenu === next.onContextMenu &&
+    previous.onKeyboardSelect === next.onKeyboardSelect &&
+    previous.onDoubleClick === next.onDoubleClick &&
+    previous.onLoadPeaks === next.onLoadPeaks
+  );
+}
+
+export const ClipBlock = memo(ClipBlockComponent, areClipBlockPropsEqual);

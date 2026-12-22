@@ -1,11 +1,14 @@
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import type { RefObject } from "react";
 
 import type { ControlTransport } from "../../../api/client";
+import { useMeterStore, type MeterTransportReading } from "../../grid";
 import {
   anchorFor,
+  anchorForLive,
   interpolateTick,
   nowMs,
+  resolveLiveTransport,
   type PlayheadAnchor,
 } from "../utils/playhead-model";
 
@@ -17,7 +20,7 @@ export interface PlayheadRenderState {
 }
 
 const META_INTERVAL_MS = 200;
-const RESYNC_THRESHOLD_TICKS = 960;
+const RESYNC_THRESHOLD_TICKS = 48;
 
 export function shouldResyncPlayhead(
   previous: PlayheadAnchor,
@@ -49,8 +52,10 @@ export function useImperativePlayhead<T extends HTMLElement>(
   const ref = useRef<T | null>(null);
   const computeRef = useRef(compute);
   const ppqRef = useRef(ppq);
+  const store = useMeterStore();
   const anchorRef = useRef<PlayheadAnchor>(anchorFor(transport, ppq, nowMs()));
   const lastMetaRef = useRef(0);
+  const syncRef = useRef<(forceMeta?: boolean) => void>(() => {});
   const position = transport?.positionTicks ?? 0;
   const playing = transport?.playing === true;
   const bpm = transport?.bpm ?? 120;
@@ -61,7 +66,7 @@ export function useImperativePlayhead<T extends HTMLElement>(
   computeRef.current = compute;
   ppqRef.current = ppq;
 
-  const apply = (tick: number, forceMeta = false): void => {
+  const apply = useCallback((tick: number, forceMeta = false): void => {
     const element = ref.current;
 
     if (element === null) return;
@@ -86,7 +91,93 @@ export function useImperativePlayhead<T extends HTMLElement>(
 
     if (render.absoluteTick !== undefined)
       element.dataset.absoluteTick = String(Math.round(render.absoluteTick));
-  };
+  }, []);
+
+  useEffect(() => {
+    let frame = 0;
+
+    const readLive = (): MeterTransportReading | null =>
+      resolveLiveTransport(store.getSnapshot());
+
+    const isPlaying = (): boolean => {
+      const live = readLive();
+      return live !== null ? live.playing === true : anchorRef.current.playing;
+    };
+
+    const draw = (forceMeta: boolean): void => {
+      const now = nowMs();
+      const ppqNow = ppqRef.current;
+      const live = readLive();
+
+      if (live !== null) {
+        const anchor = anchorForLive(live, ppqNow);
+        const pauseRequested = anchor.playing && !anchorRef.current.playing;
+
+        apply(
+          pauseRequested ? anchor.tick : interpolateTick(anchor, now, ppqNow),
+          forceMeta || !anchor.playing || pauseRequested,
+        );
+        return;
+      }
+
+      const anchor = anchorRef.current;
+      apply(interpolateTick(anchor, now, ppqNow), forceMeta || !anchor.playing);
+    };
+
+    const loop = (): void => {
+      frame = 0;
+      const playingNow = isPlaying();
+      draw(!playingNow);
+      if (playingNow && isPlaying()) frame = requestAnimationFrame(loop);
+    };
+
+    const sync = (forceMeta = false): void => {
+      const playingNow = isPlaying();
+
+      if (!playingNow) {
+        if (frame !== 0) {
+          cancelAnimationFrame(frame);
+          frame = 0;
+        }
+        draw(true);
+        return;
+      }
+
+      if (frame === 0) frame = requestAnimationFrame(loop);
+      draw(forceMeta);
+    };
+
+    const liveKey = (live: MeterTransportReading | null): string =>
+      live === null
+        ? "none"
+        : `${String(live.playing)}|${String(live.positionTicks)}|${String(live.bpm)}|${String(live.loopEnabled)}|${String(live.loopStartTick)}|${String(live.loopEndTick)}`;
+
+    let lastLiveKey = liveKey(readLive());
+
+    const unsubscribe = store.subscribe(() => {
+      const live = readLive();
+      const key = liveKey(live);
+
+      if (key === lastLiveKey) return;
+
+      lastLiveKey = key;
+      const playingNow =
+        live !== null ? live.playing === true : anchorRef.current.playing;
+
+      if (playingNow && frame !== 0) return;
+
+      sync(true);
+    });
+
+    syncRef.current = sync;
+    sync();
+
+    return () => {
+      unsubscribe();
+      if (frame !== 0) cancelAnimationFrame(frame);
+      syncRef.current = () => {};
+    };
+  }, [apply, store]);
 
   useEffect(() => {
     const now = nowMs();
@@ -102,35 +193,16 @@ export function useImperativePlayhead<T extends HTMLElement>(
         time: now,
         playing: false,
       };
-      apply(frozenTick, true);
-      return;
+    } else if (shouldResyncPlayhead(previous, next, now)) {
+      anchorRef.current = next;
     }
 
-    if (!shouldResyncPlayhead(previous, next, now)) {
-      apply(interpolateTick(previous, now, ppq));
-      return;
-    }
-
-    anchorRef.current = next;
-    apply(next.tick, true);
+    syncRef.current(true);
   }, [bpm, loopEnabled, loopEnd, loopStart, playing, position, ppq]);
 
   useEffect(() => {
-    if (!playing) return undefined;
-
-    let frame = 0;
-
-    const update = (): void => {
-      apply(interpolateTick(anchorRef.current, nowMs(), ppqRef.current));
-      frame = requestAnimationFrame(update);
-    };
-
-    frame = requestAnimationFrame(update);
-
-    return () => {
-      cancelAnimationFrame(frame);
-    };
-  }, [playing, ppq]);
+    syncRef.current();
+  });
 
   return ref;
 }

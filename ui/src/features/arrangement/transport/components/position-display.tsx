@@ -1,9 +1,18 @@
-import { variantClass } from "../../../../class-variants";
-import type { ReactElement } from "react";
+import { useCallback, useEffect, useRef, type ReactElement } from "react";
 
+import { variantClass } from "../../../../class-variants";
 import type { ControlTransport } from "../../../../api/client";
+import { useMeterStore, type MeterTransportReading } from "../../../grid";
+import {
+  anchorFor,
+  anchorForLive,
+  interpolateTick,
+  nowMs,
+  resolveLiveTransport,
+  type PlayheadAnchor,
+} from "../../utils/playhead-model";
 import type { TimeSignature } from "../../utils/timeline-model";
-import { usePlayheadTick } from "../../hooks/use-playhead-tick";
+import { shouldResyncPlayhead } from "../../hooks/use-imperative-playhead";
 import { formatLoopSummary, positionAtTick } from "../utils/transport-model";
 
 interface PositionDisplayProps {
@@ -19,9 +28,173 @@ export function PositionDisplay({
   timeSignature,
   recordingState,
 }: PositionDisplayProps): ReactElement {
-  const tick = usePlayheadTick(transport, ppq, 50);
-  const position = positionAtTick(tick, ppq, timeSignature);
+  const store = useMeterStore();
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const labelRef = useRef<HTMLSpanElement | null>(null);
+  const ppqRef = useRef(ppq);
+  const signatureRef = useRef(timeSignature);
+  const fallbackAnchorRef = useRef<PlayheadAnchor>(
+    anchorFor(transport, ppq, nowMs()),
+  );
+  const syncRef = useRef<() => void>(() => {});
+  const initialRef = useRef({
+    tick: Math.round(transport?.positionTicks ?? 0),
+    playing: transport?.playing === true ? "true" : "false",
+    label: positionAtTick(transport?.positionTicks ?? 0, ppq, timeSignature)
+      .label,
+  });
+
+  ppqRef.current = ppq;
+  signatureRef.current = timeSignature;
+
+  const position = transport?.positionTicks ?? 0;
   const playing = transport?.playing === true;
+  const bpm = transport?.bpm ?? 120;
+  const loopEnabled = transport?.loop.enabled === true;
+  const loopStart = transport?.loop.startTick ?? 0;
+  const loopEnd = transport?.loop.endTick ?? 0;
+
+  const apply = useCallback((tick: number, playingNow: boolean): void => {
+    const root = rootRef.current;
+
+    if (root === null) return;
+
+    const tickText = String(Math.round(tick));
+
+    if (root.dataset.tick !== tickText) root.dataset.tick = tickText;
+
+    const playingText = playingNow ? "true" : "false";
+
+    if (root.dataset.playing !== playingText)
+      root.dataset.playing = playingText;
+
+    const label = labelRef.current;
+
+    if (label !== null) {
+      const nextLabel = positionAtTick(
+        tick,
+        ppqRef.current,
+        signatureRef.current,
+      ).label;
+
+      if (label.textContent !== nextLabel) label.textContent = nextLabel;
+    }
+  }, []);
+
+  useEffect(() => {
+    let frame = 0;
+
+    const readLive = (): MeterTransportReading | null =>
+      resolveLiveTransport(store.getSnapshot());
+
+    const isPlaying = (): boolean => {
+      const live = readLive();
+      return live !== null
+        ? live.playing === true
+        : fallbackAnchorRef.current.playing;
+    };
+
+    const draw = (): void => {
+      const now = nowMs();
+      const ppqNow = ppqRef.current;
+      const live = readLive();
+
+      if (live !== null) {
+        const anchor = anchorForLive(live, ppqNow);
+        const pauseRequested =
+          anchor.playing && !fallbackAnchorRef.current.playing;
+
+        apply(
+          pauseRequested ? anchor.tick : interpolateTick(anchor, now, ppqNow),
+          anchor.playing,
+        );
+        return;
+      }
+
+      const anchor = fallbackAnchorRef.current;
+      apply(interpolateTick(anchor, now, ppqNow), anchor.playing);
+    };
+
+    const loop = (): void => {
+      frame = 0;
+      const playingNow = isPlaying();
+      draw();
+      if (playingNow && isPlaying()) frame = requestAnimationFrame(loop);
+    };
+
+    const sync = (): void => {
+      if (!isPlaying()) {
+        if (frame !== 0) {
+          cancelAnimationFrame(frame);
+          frame = 0;
+        }
+        draw();
+        return;
+      }
+
+      if (frame === 0) frame = requestAnimationFrame(loop);
+      draw();
+    };
+
+    const liveKey = (live: MeterTransportReading | null): string =>
+      live === null
+        ? "none"
+        : `${String(live.playing)}|${String(live.positionTicks)}|${String(live.bpm)}|${String(live.loopEnabled)}|${String(live.loopStartTick)}|${String(live.loopEndTick)}`;
+
+    let lastLiveKey = liveKey(readLive());
+
+    const unsubscribe = store.subscribe(() => {
+      const live = readLive();
+      const key = liveKey(live);
+
+      if (key === lastLiveKey) return;
+
+      lastLiveKey = key;
+      const playingNow =
+        live !== null
+          ? live.playing === true
+          : fallbackAnchorRef.current.playing;
+
+      if (playingNow && frame !== 0) return;
+
+      sync();
+    });
+
+    syncRef.current = sync;
+    sync();
+
+    return () => {
+      unsubscribe();
+      if (frame !== 0) cancelAnimationFrame(frame);
+      syncRef.current = () => {};
+    };
+  }, [apply, store]);
+
+  useEffect(() => {
+    const now = nowMs();
+    const next = anchorFor(transport, ppq, now);
+    const previous = fallbackAnchorRef.current;
+
+    if (previous.playing && !next.playing) {
+      const frozenTick = interpolateTick(previous, now, ppq);
+
+      fallbackAnchorRef.current = {
+        ...next,
+        tick: frozenTick,
+        time: now,
+        playing: false,
+      };
+    } else if (shouldResyncPlayhead(previous, next, now)) {
+      fallbackAnchorRef.current = next;
+    }
+
+    syncRef.current();
+  }, [bpm, loopEnabled, loopEnd, loopStart, playing, position, ppq]);
+
+  useEffect(() => {
+    syncRef.current();
+  });
+
   const countingIn = transport?.countingIn === true;
   const recordingActive = transport?.recording === true;
   const finalizing = recordingState === "finalizing";
@@ -55,19 +228,21 @@ export function PositionDisplay({
 
   return (
     <div
+      ref={rootRef}
       className="flex flex-col gap-[2px] min-w-[148px] p-[2px_8px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] [background:var(--ih-inset)] [font-family:var(--ih-mono)] [font-variant-numeric:tabular-nums] max-[900px]:min-w-[128px] arrangement-position"
       data-testid="arrangement-position"
-      data-tick={Math.round(tick)}
-      data-playing={playing ? "true" : "false"}
+      data-tick={initialRef.current.tick}
+      data-playing={initialRef.current.playing}
       data-state={stateKey}
     >
       <div className="flex items-baseline gap-[7px] arrangement-position__top">
         <span
+          ref={labelRef}
           className="text-[var(--ih-text-bright)] text-[16px] font-bold tracking-[0.02em] leading-[1.1] arrangement-position__value"
           data-testid="arrangement-position-label"
           title="Bar . Beat . Sixteenth"
         >
-          {position.label}
+          {initialRef.current.label}
         </span>
         <span
           className={`overflow-hidden text-[var(--ih-muted)] [font-family:var(--ih-font)] text-[10px] font-semibold text-ellipsis whitespace-nowrap arrangement-position__state ${variantClass("arrangement-position__state--", stateKey)} arrangement-position__state--${stateKey}`}

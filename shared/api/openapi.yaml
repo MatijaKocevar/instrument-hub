@@ -23,7 +23,7 @@ info:
 
     `/meters` is a WebSocket upgrade endpoint, not a normal JSON response. The
     server coalesces meter values and broadcasts one frame per tick
-    (30 Hz by default, at least 10 Hz by contract). Slow clients skip frames
+    (60 Hz by default, at least 10 Hz by contract). Slow clients skip frames
     instead of queuing them: `sequence` is monotonic and can have gaps.
 
     ### Live state
@@ -3105,9 +3105,10 @@ paths:
       summary: Meter stream (WebSocket upgrade)
       description: |
         Upgrade to a WebSocket. The server immediately sends the latest frame,
-        then one frame per broadcast tick (30 Hz by default, at least 10 Hz by
+        then one frame per broadcast tick (60 Hz by default, at least 10 Hz by
         contract). Frames are coalesced: slow clients skip sequence numbers
-        rather than receiving a backlog.
+        rather than receiving a backlog. Each frame carries a transport snapshot
+        timestamped with `timestampMs`.
 
         Frame shape (`application/json` text message):
 
@@ -3117,6 +3118,13 @@ paths:
           "sequence": 42,
           "timestampMs": 1400.5,
           "master": { "peak": 0.31 },
+          "transport": {
+            "playing": true,
+            "countingIn": false,
+            "bpm": 120.0,
+            "positionTicks": 1920.5,
+            "loop": { "enabled": false, "startTick": 0, "endTick": 15360 }
+          },
           "slots": [
             { "slot": 0, "peak": 0.0, "gain": 0.0, "armed": false },
             { "slot": 1, "peak": 0.24, "gain": 1.0, "armed": true }
@@ -6459,7 +6467,7 @@ components:
 
     MeterFrame:
       type: object
-      required: [type, sequence, timestampMs, master, slots]
+      required: [type, sequence, timestampMs, master, transport, slots]
       additionalProperties: false
       properties:
         type:
@@ -6481,6 +6489,33 @@ components:
               type: number
               minimum: 0.0
               maximum: 1.0
+              description: Smoothed master peak envelope.
+        transport:
+          type: object
+          required: [playing, countingIn, bpm, positionTicks, loop]
+          additionalProperties: false
+          properties:
+            playing:
+              type: boolean
+            countingIn:
+              type: boolean
+            bpm:
+              type: number
+              minimum: 0.0
+            positionTicks:
+              type: number
+              description: Transport position in PPQ ticks (960 per quarter note).
+            loop:
+              type: object
+              required: [enabled, startTick, endTick]
+              additionalProperties: false
+              properties:
+                enabled:
+                  type: boolean
+                startTick:
+                  type: number
+                endTick:
+                  type: number
         slots:
           type: array
           items:
@@ -6498,7 +6533,7 @@ components:
           type: number
           minimum: 0.0
           maximum: 1.0
-          description: Peak level of the most recent broadcast window.
+          description: Smoothed peak envelope with instantaneous attack and about 180 ms exponential release.
         gain:
           type: number
           minimum: 0.0

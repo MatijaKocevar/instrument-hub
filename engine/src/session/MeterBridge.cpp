@@ -6,7 +6,7 @@
 namespace ihub::session {
 
 namespace {
-constexpr float meterDecay = 0.85f;
+constexpr double meterReleaseSeconds = 0.180;
 }
 
 void MeterBridge::prepare(int slotCount) {
@@ -36,6 +36,13 @@ void MeterBridge::update(const AudioEngine::AudioEngine& engine,
     const int slots = std::min(meterSlotCount, engine.getNumSlots());
     const float arrangementPhase = arrangement.getPhase();
     const float stagePhase = 1.0f - arrangementPhase;
+    const double sampleRate = engine.getSampleRate();
+    const double decay =
+        sampleRate > 0.0
+            ? std::exp(-static_cast<double>(std::max(0, numSamples)) /
+                       (sampleRate * meterReleaseSeconds))
+            : 0.0;
+    const float decayFactor = static_cast<float>(decay);
 
     for (int index = 0; index < slots; ++index) {
         float peak = 0.0f;
@@ -66,7 +73,7 @@ void MeterBridge::update(const AudioEngine::AudioEngine& engine,
         }
 
         auto& meter = slotMeterPeaks[static_cast<std::size_t>(index)];
-        const float decayed = meter.load(std::memory_order_relaxed) * meterDecay;
+        const float decayed = meter.load(std::memory_order_relaxed) * decayFactor;
         meter.store(std::max(peak, decayed), std::memory_order_relaxed);
     }
 
@@ -81,7 +88,7 @@ void MeterBridge::update(const AudioEngine::AudioEngine& engine,
             masterPeak = std::max(masterPeak, std::abs(samples[frame]));
     }
 
-    const float decayed = masterMeterPeak.load(std::memory_order_relaxed) * meterDecay;
+    const float decayed = masterMeterPeak.load(std::memory_order_relaxed) * decayFactor;
     masterMeterPeak.store(std::max(masterPeak, decayed), std::memory_order_relaxed);
 }
 

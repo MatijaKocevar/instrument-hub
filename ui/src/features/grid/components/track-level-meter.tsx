@@ -1,5 +1,4 @@
 import {
-  useContext,
   useEffect,
   useRef,
   useState,
@@ -7,11 +6,17 @@ import {
   type ReactElement,
 } from "react";
 
+import { subscribeFrame } from "../../../state/runtime/frame-loop";
+import { useMeterStore } from "../hooks/use-meter-store";
+import { approachMeterPercent } from "../utils/meter-animation";
+import type { MeterSnapshot } from "../utils/meter-frame";
 import { meterLevelForPeak } from "../utils/meter-level";
-import { TrackMetersContext } from "../utils/track-meters-context";
 
 const PEAK_HOLD_MS = 1200;
 const SILENCE_PEAK = 1.0e-6;
+const ATTACK_MS = 8;
+const RELEASE_MS = 18;
+const HOLD_MS = 24;
 
 export interface TrackLevelMeterProps {
   readonly slot: number;
@@ -26,73 +31,194 @@ function peakText(live: boolean, peak: number, db: number): string {
   return `${db.toFixed(1)} dB`;
 }
 
+function peakForSnapshot(
+  snapshot: MeterSnapshot,
+  slot: number,
+  source: "slot" | "master",
+  active: boolean,
+): { readonly live: boolean; readonly peak: number } {
+  const live = active && snapshot.connected;
+
+  if (!live) return { live, peak: 0 };
+
+  const peak =
+    source === "master"
+      ? snapshot.masterPeak
+      : (snapshot.slots[slot]?.peak ?? 0);
+
+  return { live, peak };
+}
+
 export function TrackLevelMeter({
   slot,
   index,
   active,
   source = "slot",
 }: TrackLevelMeterProps): ReactElement {
-  const meters = useContext(TrackMetersContext);
-  const live = active && meters.connected;
-  const peak =
-    live && source === "master"
-      ? meters.masterPeak
-      : live
-        ? (meters.slots[slot]?.peak ?? 0)
-        : 0;
-  const level = meterLevelForPeak(peak);
-  const prefix = source === "master" ? "master" : "track";
-  const [hold, setHold] = useState(0);
-  const lastPeakAt = useRef(0);
+  const store = useMeterStore();
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const fillRef = useRef<HTMLSpanElement | null>(null);
+  const coverRef = useRef<HTMLSpanElement | null>(null);
+  const holdRef = useRef<HTMLSpanElement | null>(null);
+  const peakRef = useRef<HTMLSpanElement | null>(null);
+  const liveRef = useRef(false);
+  const targetPeakRef = useRef(0);
+  const targetPercentRef = useRef(0);
+  const displayPercentRef = useRef(0);
+  const holdTargetRef = useRef(0);
+  const displayHoldRef = useRef(0);
+  const lastPeakAtRef = useRef(0);
+  const clippedRef = useRef(false);
+  const rearmRef = useRef(true);
   const [clipped, setClipped] = useState(false);
 
   useEffect(() => {
-    if (!live) {
-      if (hold !== 0) setHold(0);
-      lastPeakAt.current = 0;
-      return;
-    }
+    const readSnapshot = (): void => {
+      const snapshot = store.getSnapshot();
+      const { live, peak } = peakForSnapshot(snapshot, slot, source, active);
 
-    const now = Date.now();
+      liveRef.current = live;
+      targetPeakRef.current = peak;
+      targetPercentRef.current = live ? meterLevelForPeak(peak).percent : 0;
 
-    if (level.percent >= hold) {
-      lastPeakAt.current = now;
+      if (!live) {
+        holdTargetRef.current = 0;
+        lastPeakAtRef.current = 0;
+        rearmRef.current = true;
 
-      if (level.percent > hold) setHold(level.percent);
+        if (clippedRef.current) {
+          clippedRef.current = false;
+          setClipped(false);
+        }
 
-      return;
-    }
+        return;
+      }
 
-    if (now - lastPeakAt.current >= PEAK_HOLD_MS && level.percent !== hold)
-      setHold(level.percent);
-  });
+      if (peak < 1) rearmRef.current = true;
+      else if (rearmRef.current && !clippedRef.current) {
+        clippedRef.current = true;
+        setClipped(true);
+      }
+    };
 
-  useEffect(() => {
-    if (!live || peak < 1) return;
+    const applyFrame = (now: number, deltaMs: number): void => {
+      const live = liveRef.current;
+      const targetPercent = live ? targetPercentRef.current : 0;
+      const percent = approachMeterPercent(
+        displayPercentRef.current,
+        targetPercent,
+        deltaMs,
+        ATTACK_MS,
+        RELEASE_MS,
+      );
 
-    setClipped(true);
-  }, [live, peak]);
+      displayPercentRef.current = percent;
 
-  useEffect(() => {
-    if (!live) setClipped(false);
-  }, [live]);
+      let holdTarget = live ? holdTargetRef.current : 0;
 
+      if (!live) {
+        lastPeakAtRef.current = 0;
+      } else if (targetPercent >= holdTarget) {
+        lastPeakAtRef.current = now;
+
+        if (targetPercent > holdTarget) holdTarget = targetPercent;
+      } else if (now - lastPeakAtRef.current >= PEAK_HOLD_MS) {
+        holdTarget = targetPercent;
+      }
+
+      holdTargetRef.current = holdTarget;
+
+      const hold = approachMeterPercent(
+        displayHoldRef.current,
+        live ? holdTarget : 0,
+        deltaMs,
+        HOLD_MS,
+        HOLD_MS,
+      );
+
+      displayHoldRef.current = hold;
+
+      const container = containerRef.current;
+
+      if (container !== null) {
+        const connected = live ? "true" : "false";
+
+        if (container.dataset.connected !== connected)
+          container.dataset.connected = connected;
+      }
+
+      const percentText = percent.toFixed(1);
+      const fill = fillRef.current;
+
+      if (fill !== null && fill.dataset.percent !== percentText)
+        fill.dataset.percent = percentText;
+
+      const cover = coverRef.current;
+
+      if (cover !== null)
+        cover.style.transform = `scaleY(${(1 - percent / 100).toFixed(4)})`;
+
+      const holdLine = holdRef.current;
+
+      if (holdLine !== null) {
+        const holdText = hold.toFixed(1);
+        const visible = live && hold > 0 ? "true" : "false";
+
+        if (holdLine.dataset.percent !== holdText) {
+          holdLine.dataset.percent = holdText;
+          holdLine.style.bottom = `${holdText}%`;
+        }
+
+        if (holdLine.dataset.visible !== visible)
+          holdLine.dataset.visible = visible;
+      }
+
+      const peakLabel = peakRef.current;
+
+      if (peakLabel !== null) {
+        const liveText = live ? "true" : "false";
+        const peak = targetPeakRef.current;
+        const db = -60 + percent * 0.6;
+        const dbText = live && peak > SILENCE_PEAK ? db.toFixed(1) : "-inf";
+        const labelText = peakText(live, peak, db);
+
+        if (peakLabel.dataset.db !== dbText) peakLabel.dataset.db = dbText;
+        if (peakLabel.dataset.live !== liveText)
+          peakLabel.dataset.live = liveText;
+        if (peakLabel.textContent !== labelText)
+          peakLabel.textContent = labelText;
+      }
+    };
+
+    readSnapshot();
+
+    const unsubscribeStore = store.subscribe(readSnapshot);
+    const unsubscribeFrame = active ? subscribeFrame(applyFrame) : () => {};
+
+    return () => {
+      unsubscribeStore();
+      unsubscribeFrame();
+    };
+  }, [active, slot, source, store]);
+
+  const snapshot = store.getSnapshot();
+  const current = peakForSnapshot(snapshot, slot, source, active);
+  const level = meterLevelForPeak(current.peak);
   const percent = level.percent.toFixed(1);
-  const showClip = live && clipped;
-  const fillStyle = {
-    clipPath: `inset(${(100 - level.percent).toFixed(1)}% 0 0 0)`,
-  } satisfies CSSProperties;
-  const holdStyle = {
-    bottom: `${hold.toFixed(1)}%`,
+  const showClip = current.live && clipped;
+  const prefix = source === "master" ? "master" : "track";
+  const coverStyle = {
+    transform: `scaleY(${(1 - level.percent / 100).toFixed(4)})`,
   } satisfies CSSProperties;
 
   return (
     <div
+      ref={containerRef}
       className="absolute inset-[0] z-[3] pointer-events-none track-grid__meter-layer"
       data-testid={`${prefix}-meter`}
       data-source={source}
       data-slot={source === "master" ? -1 : slot}
-      data-connected={live ? "true" : "false"}
+      data-connected={current.live ? "true" : "false"}
     >
       <span
         className="absolute top-[42px] bottom-[18px] left-[38%] w-[6px] overflow-hidden [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] [background:var(--ih-inset)] [transform:translateX(-50%)] [.track-grid\_\_volume--inactive_&]:[border-color:var(--ih-border)] [.track-grid\_\_volume--inactive_&]:[background:var(--ih-inset)] [.stage\_\_mixer_&]:top-[30px] [.stage\_\_mixer_&]:bottom-[14px] track-grid__fader-rail"
@@ -100,28 +226,36 @@ export function TrackLevelMeter({
         aria-hidden="true"
       >
         <span
-          className="absolute inset-[0] [background:linear-gradient(_0deg,_#4f9e4f_0%,_#79bc79_72%,_#d6a63c_86%,_#d67f3c_96%,_#d96161_100%_)] [transition:clip-path_40ms_linear] motion-reduce:[transition:none] track-grid__meter-fill"
+          ref={fillRef}
+          className="absolute inset-[0] [background:linear-gradient(_0deg,_#4f9e4f_0%,_#79bc79_72%,_#d6a63c_86%,_#d67f3c_96%,_#d96161_100%_)] track-grid__meter-fill"
           data-testid={`${prefix}-meter-fill`}
           data-percent={percent}
-          style={fillStyle}
         />
         <span
-          className="absolute right-[0] left-[0] h-[2px] [background:var(--ih-text-bright)] opacity-[0] [transform:translateY(50%)] [transition:bottom_40ms_linear,_opacity_80ms_linear] [&[data-visible=true]]:opacity-[1] motion-reduce:[transition:none] track-grid__meter-hold"
+          ref={coverRef}
+          className="absolute inset-[0] [background:var(--ih-inset)] [transform-origin:top] [will-change:transform] track-grid__meter-cover"
+          style={coverStyle}
+          aria-hidden="true"
+        />
+        <span
+          ref={holdRef}
+          className="absolute right-[0] left-[0] h-[2px] [background:var(--ih-text-bright)] opacity-[0] [transform:translateY(50%)] [&[data-visible=true]]:opacity-[1] track-grid__meter-hold"
           data-testid={`${prefix}-meter-hold`}
-          data-percent={hold.toFixed(1)}
-          data-visible={live && hold > 0 ? "true" : "false"}
-          style={holdStyle}
+          data-percent="0.0"
+          data-visible="false"
+          style={{ bottom: "0%" }}
         />
       </span>
 
       <span
+        ref={peakRef}
         className="[.track-grid\_\_volume--inactive_&]:[background:transparent] [.track-grid\_\_volume--inactive_&]:text-[var(--ih-dim)] absolute top-[18px] left-[4px] p-[1px_3px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] [background:var(--ih-inset)] text-[var(--ih-muted)] [font-family:var(--ih-mono)] text-[10px] [font-variant-numeric:tabular-nums] leading-[1] [&[data-live=true]]:text-[var(--ih-text)] [.stage\_\_mixer_&]:hidden track-grid__fader-peak"
         data-testid={`${prefix}-fader-peak`}
-        data-db={live && peak > SILENCE_PEAK ? level.db.toFixed(1) : "-inf"}
-        data-live={live ? "true" : "false"}
+        data-db="-inf"
+        data-live={current.live ? "true" : "false"}
         aria-hidden="true"
       >
-        {peakText(live, peak, level.db)}
+        {peakText(current.live, current.peak, level.db)}
       </span>
 
       {showClip ? (
@@ -135,6 +269,10 @@ export function TrackLevelMeter({
               : `Clear track ${String(index + 1)} clip`
           }
           onClick={() => {
+            if (!clippedRef.current) return;
+
+            clippedRef.current = false;
+            rearmRef.current = targetPeakRef.current < 1;
             setClipped(false);
           }}
         >

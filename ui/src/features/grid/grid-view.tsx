@@ -8,11 +8,9 @@ import {
   TrackGridSkeleton,
 } from "./components/track-grid-skeleton";
 import { TrackGridTable } from "./components/track-grid-table";
-import { TrackMeterProvider } from "./components/track-meter-provider";
 
 export interface GridViewProps {
   readonly model: GridModel;
-  readonly metersUrl?: string;
   readonly loading?: boolean;
   readonly masterGain?: number;
   readonly masterBalance?: number;
@@ -31,7 +29,6 @@ export interface GridViewProps {
 
 export function GridView({
   model,
-  metersUrl = "",
   loading = false,
   masterGain = 1,
   masterBalance = 0,
@@ -63,8 +60,7 @@ export function GridView({
           <MasterTrackSkeleton />
         </div>
       ) : (
-        <TrackMeterProvider url={metersUrl}>
-          <div className="flex flex-auto gap-[var(--ih-space-1)] min-w-[0] min-h-[0] grid__stage">
+        <div className="flex flex-auto gap-[var(--ih-space-1)] min-w-[0] min-h-[0] grid__stage">
             {model.tracks.length === 0 ? (
               <div className="overflow-x-auto pb-[1px] [overscroll-behavior-x:contain] [scrollbar-width:thin] [-webkit-overflow-scrolling:touch] [.grid\_\_stage_>&]:flex-auto [.grid\_\_stage_>&]:min-w-[0] [.grid\_\_stage_>&]:h-[100%] [.app[data-route=grid]_&]:min-h-[0] [.app[data-route=grid]_&]:flex-auto [.app[data-route=grid]_&]:overflow-auto max-[900px]:[.app[data-route=grid]_&]:[scroll-snap-type:x_proximity] [.stage\_\_mixer_&]:flex-auto [.stage\_\_mixer_&]:min-w-[0] [.stage\_\_mixer_&]:overflow-auto grid__scroll">
                 <div
@@ -99,7 +95,6 @@ export function GridView({
               {...(onDropEffect !== undefined ? { onDropEffect } : {})}
             />
           </div>
-        </TrackMeterProvider>
       )}
     </section>
   );

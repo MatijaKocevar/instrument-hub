@@ -5,12 +5,24 @@ export interface MeterSlotReading {
   readonly armed: boolean;
 }
 
+export interface MeterTransportReading {
+  readonly playing: boolean;
+  readonly countingIn: boolean;
+  readonly bpm: number;
+  readonly positionTicks: number;
+  readonly loopEnabled: boolean;
+  readonly loopStartTick: number;
+  readonly loopEndTick: number;
+  readonly anchorTimeMs: number;
+}
+
 export interface MeterSnapshot {
   readonly connected: boolean;
   readonly sequence: number;
   readonly timestampMs: number;
   readonly masterPeak: number;
   readonly slots: Readonly<Record<number, MeterSlotReading>>;
+  readonly transport: MeterTransportReading | null;
 }
 
 export const EMPTY_METERS: MeterSnapshot = {
@@ -19,10 +31,21 @@ export const EMPTY_METERS: MeterSnapshot = {
   timestampMs: 0,
   masterPeak: 0,
   slots: {},
+  transport: null,
 };
 
 function finiteOrZero(value: unknown): number {
   return typeof value === "number" && Number.isFinite(value) ? value : 0;
+}
+
+export interface MeterTransportFrame {
+  readonly playing: boolean;
+  readonly countingIn: boolean;
+  readonly bpm: number;
+  readonly positionTicks: number;
+  readonly loopEnabled: boolean;
+  readonly loopStartTick: number;
+  readonly loopEndTick: number;
 }
 
 export interface ParsedMeterFrame {
@@ -30,6 +53,7 @@ export interface ParsedMeterFrame {
   timestampMs: number;
   masterPeak: number;
   slots: MeterSlotReading[];
+  transport: MeterTransportFrame | null;
 }
 
 export function parseMeterFrame(value: unknown): ParsedMeterFrame | null {
@@ -51,6 +75,7 @@ export function parseMeterFrame(value: unknown): ParsedMeterFrame | null {
     timestampMs?: unknown;
     master?: { peak?: unknown };
     slots?: unknown;
+    transport?: unknown;
   };
 
   if (frame.type !== "meters" || !Array.isArray(frame.slots)) return null;
@@ -78,10 +103,47 @@ export function parseMeterFrame(value: unknown): ParsedMeterFrame | null {
     });
   }
 
+  let transport: MeterTransportFrame | null = null;
+  const rawTransport = frame.transport;
+
+  if (
+    rawTransport !== null &&
+    typeof rawTransport === "object" &&
+    !Array.isArray(rawTransport)
+  ) {
+    const reading = rawTransport as {
+      playing?: unknown;
+      countingIn?: unknown;
+      bpm?: unknown;
+      positionTicks?: unknown;
+      loop?: unknown;
+    };
+    const rawLoop = reading.loop;
+    const loop =
+      rawLoop !== null && typeof rawLoop === "object" && !Array.isArray(rawLoop)
+        ? (rawLoop as {
+            enabled?: unknown;
+            startTick?: unknown;
+            endTick?: unknown;
+          })
+        : null;
+
+    transport = {
+      playing: reading.playing === true,
+      countingIn: reading.countingIn === true,
+      bpm: finiteOrZero(reading.bpm),
+      positionTicks: finiteOrZero(reading.positionTicks),
+      loopEnabled: loop?.enabled === true,
+      loopStartTick: finiteOrZero(loop?.startTick),
+      loopEndTick: finiteOrZero(loop?.endTick),
+    };
+  }
+
   return {
     sequence: finiteOrZero(frame.sequence),
     timestampMs: finiteOrZero(frame.timestampMs),
     masterPeak: finiteOrZero(frame.master?.peak),
     slots,
+    transport,
   };
 }

@@ -1,5 +1,7 @@
 import { createContext } from "react";
 
-import { EMPTY_METERS, type MeterSnapshot } from "./meter-frame";
+import { createMeterStore, type MeterStore } from "./meter-store";
 
-export const TrackMetersContext = createContext<MeterSnapshot>(EMPTY_METERS);
+export const fallbackMeterStore = createMeterStore({ url: "" });
+
+export const TrackMetersContext = createContext<MeterStore>(fallbackMeterStore);

@@ -1,7 +1,8 @@
-import { useContext, useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactElement } from "react";
 
-import { TrackMetersContext } from "../../grid";
+import { useMeterStore } from "../../grid";
+import type { MeterSnapshot } from "../../grid";
 
 import type { ControlTrack } from "../../../api/client";
 
@@ -11,16 +12,42 @@ interface MidiActivityIndicatorProps {
 }
 
 const ACTIVE_WINDOW_MS = 1200;
+const PEAK_ACTIVE_THRESHOLD = 0.0001;
+
+function hasActivePeak(
+  snapshot: MeterSnapshot,
+  slot: number | undefined,
+): boolean {
+  if (slot === undefined || !snapshot.connected) return false;
+
+  return (snapshot.slots[slot]?.peak ?? 0) > PEAK_ACTIVE_THRESHOLD;
+}
 
 export function MidiActivityIndicator({
   activity,
   slot,
 }: MidiActivityIndicatorProps): ReactElement {
-  const meters = useContext(TrackMetersContext);
-  const peak =
-    slot !== undefined && meters.connected
-      ? (meters.slots[slot]?.peak ?? 0)
-      : 0;
+  const meters = useMeterStore();
+  const [peakActive, setPeakActive] = useState(() =>
+    hasActivePeak(meters.getSnapshot(), slot),
+  );
+  const peakActiveRef = useRef(peakActive);
+
+  useEffect(() => {
+    const apply = (): void => {
+      const next = hasActivePeak(meters.getSnapshot(), slot);
+
+      if (next === peakActiveRef.current) return;
+
+      peakActiveRef.current = next;
+      setPeakActive(next);
+    };
+
+    apply();
+
+    return meters.subscribe(apply);
+  }, [meters, slot]);
+
   const [now, setNow] = useState(() => Date.now());
   const lastActivityMs = activity.lastActivityMs;
 
@@ -45,7 +72,7 @@ export function MidiActivityIndicator({
   }, [lastActivityMs]);
 
   const active =
-    peak > 0.0001 ||
+    peakActive ||
     (lastActivityMs > 0 && now - lastActivityMs < ACTIVE_WINDOW_MS);
 
   return (

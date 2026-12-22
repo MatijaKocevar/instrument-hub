@@ -65,7 +65,7 @@ MeterFrame MeterSampler::makeDefaultFrame() const {
 }
 
 void MeterSampler::run() {
-    const auto interval = std::chrono::milliseconds(1000 / meterHz);
+    const auto interval = std::chrono::microseconds(1000000 / meterHz);
     auto next = std::chrono::steady_clock::now();
     std::uint64_t sequence = 0;
 

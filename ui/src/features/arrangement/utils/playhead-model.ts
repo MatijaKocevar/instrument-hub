@@ -1,4 +1,5 @@
 import type { ControlTransport } from "../../../api/client";
+import type { MeterTransportReading } from "../../grid";
 import { PPQ_TICKS_PER_QUARTER } from "./timeline-model";
 
 export interface PlayheadAnchor {
@@ -10,6 +11,11 @@ export interface PlayheadAnchor {
   readonly loopEnabled: boolean;
   readonly loopStartTick: number;
   readonly loopEndTick: number;
+}
+
+export interface LiveTransportSnapshot {
+  readonly connected: boolean;
+  readonly transport?: MeterTransportReading | null;
 }
 
 export function nowMs(): number {
@@ -31,6 +37,41 @@ export function anchorFor(
     loopStartTick: transport?.loop.startTick ?? 0,
     loopEndTick: transport?.loop.endTick ?? 0,
   };
+}
+
+export function anchorForLive(
+  transport: MeterTransportReading,
+  ppq: number,
+): PlayheadAnchor {
+  return {
+    tick: transport.positionTicks,
+    time: transport.anchorTimeMs,
+    bpm: transport.bpm,
+    ppq,
+    playing: transport.playing === true,
+    loopEnabled: transport.loopEnabled === true,
+    loopStartTick: transport.loopStartTick,
+    loopEndTick: transport.loopEndTick,
+  };
+}
+
+export function resolveLiveTransport(
+  snapshot: LiveTransportSnapshot,
+): MeterTransportReading | null {
+  return snapshot.connected && snapshot.transport != null
+    ? snapshot.transport
+    : null;
+}
+
+export function resolvePlayheadAnchor(
+  transport: ControlTransport | null,
+  live: MeterTransportReading | null,
+  ppq: number,
+  now = nowMs(),
+): PlayheadAnchor {
+  return live !== null
+    ? anchorForLive(live, ppq)
+    : anchorFor(transport, ppq, now);
 }
 
 export function interpolateTick(

@@ -44,13 +44,6 @@ function isInside(target: EventTarget | null, selector: string): boolean {
   return target instanceof Element && target.closest(selector) !== null;
 }
 
-function isInteractiveTarget(target: EventTarget | null): boolean {
-  return isInside(
-    target,
-    "button, a[href], summary, [role='button'], [role='menuitem'], [role='slider'], [role='checkbox'], [role='radio'], [role='tab']",
-  );
-}
-
 const EDITOR_SELECTOR =
   '[data-testid="piano-roll"], [data-testid="audio-waveform-editor"]';
 const MENU_OR_DIALOG_SELECTOR =
@@ -179,15 +172,7 @@ export function useArrangementShortcuts(
       if (inEditor && (event.key === "Delete" || event.key === "Backspace"))
         return;
 
-      if (event.key === " " && isInteractiveTarget(event.target)) return;
-
       switch (event.key) {
-        case " ":
-          if (!state.transportPresent) return;
-
-          event.preventDefault();
-          state.onTogglePlay();
-          return;
         case "Home":
           if (!state.transportPresent) return;
 

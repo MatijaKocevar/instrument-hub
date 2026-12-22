@@ -16,6 +16,22 @@ juce::var meterFrameToVar(const MeterFrame& frame) {
     master.getDynamicObject()->setProperty("peak", static_cast<double>(frame.masterPeak));
     object->setProperty("master", master);
 
+    auto transport = Routes::makeObject();
+    auto* transportObject = transport.getDynamicObject();
+    transportObject->setProperty("playing", frame.transport.playing);
+    transportObject->setProperty("countingIn", frame.transport.countingIn);
+    transportObject->setProperty("bpm", frame.transport.bpm);
+    transportObject->setProperty("positionTicks", frame.transport.positionTicks);
+
+    auto loop = Routes::makeObject();
+    auto* loopObject = loop.getDynamicObject();
+    loopObject->setProperty("enabled", frame.transport.loopEnabled);
+    loopObject->setProperty("startTick", frame.transport.loopStartTick);
+    loopObject->setProperty("endTick", frame.transport.loopEndTick);
+    transportObject->setProperty("loop", loop);
+
+    object->setProperty("transport", transport);
+
     juce::Array<juce::var> slots;
 
     for (const auto& slot : frame.slots) {

@@ -3,6 +3,7 @@ import {
   parseMeterFrame,
   type MeterSnapshot,
   type MeterSlotReading,
+  type MeterTransportReading,
 } from "./meter-frame";
 import { defaultSocketFactory, type MeterSocketFactory } from "./meter-socket";
 import { createMeterTransport } from "./meter-transport";
@@ -21,9 +22,21 @@ export interface MeterStore {
   stop(): void;
 }
 
+function localNow(): number {
+  if (
+    typeof performance !== "undefined" &&
+    typeof performance.now === "function"
+  )
+    return performance.now();
+
+  return Date.now();
+}
+
 export function createMeterStore(options: MeterStoreOptions): MeterStore {
   const listeners = new Set<() => void>();
   let snapshot: MeterSnapshot = EMPTY_METERS;
+  let clockOffsetMs: number | null = null;
+  let offsetFrames = 0;
 
   const patch = (change: Partial<MeterSnapshot>): void => {
     snapshot = { ...snapshot, ...change };
@@ -32,9 +45,31 @@ export function createMeterStore(options: MeterStoreOptions): MeterStore {
   };
 
   const ingest = (value: unknown): boolean => {
+    const receivedAt = localNow();
     const frame = parseMeterFrame(value);
 
     if (frame === null) return false;
+
+    const observed = receivedAt - frame.timestampMs;
+
+    if (clockOffsetMs === null) {
+      clockOffsetMs = observed;
+      offsetFrames = 1;
+    } else if (offsetFrames < 30) {
+      clockOffsetMs = Math.min(clockOffsetMs, observed);
+      offsetFrames += 1;
+    } else if (observed < clockOffsetMs) {
+      clockOffsetMs = Math.max(observed, clockOffsetMs - 0.05);
+    }
+
+    let transport: MeterTransportReading | null = null;
+
+    if (frame.transport !== null) {
+      transport = {
+        ...frame.transport,
+        anchorTimeMs: frame.timestampMs + clockOffsetMs,
+      };
+    }
 
     const slots: Record<number, MeterSlotReading> = {};
 
@@ -45,24 +80,34 @@ export function createMeterStore(options: MeterStoreOptions): MeterStore {
       timestampMs: frame.timestampMs,
       masterPeak: frame.masterPeak,
       slots,
+      transport,
     });
 
     return true;
   };
 
-  const transport = createMeterTransport({
+  const meterTransport = createMeterTransport({
     url: options.url,
     socketFactory: options.socketFactory ?? defaultSocketFactory,
     reconnectBaseMs: options.reconnectBaseMs ?? 250,
     reconnectMaxMs: options.reconnectMaxMs ?? 5000,
     onOpen: () => {
+      clockOffsetMs = null;
+      offsetFrames = 0;
       patch({ connected: true });
     },
     onMessage: (data) => {
       ingest(data);
     },
     onDisconnect: () => {
-      patch({ connected: false, slots: {}, masterPeak: 0 });
+      clockOffsetMs = null;
+      offsetFrames = 0;
+      patch({
+        connected: false,
+        slots: {},
+        masterPeak: 0,
+        transport: null,
+      });
     },
   });
 
@@ -78,13 +123,22 @@ export function createMeterStore(options: MeterStoreOptions): MeterStore {
       };
     },
     start(): void {
-      transport.start();
+      clockOffsetMs = null;
+      offsetFrames = 0;
+      meterTransport.start();
     },
     stop(): void {
-      transport.stop();
+      clockOffsetMs = null;
+      offsetFrames = 0;
+      meterTransport.stop();
 
       if (snapshot !== EMPTY_METERS)
-        patch({ connected: false, slots: {}, masterPeak: 0 });
+        patch({
+          connected: false,
+          slots: {},
+          masterPeak: 0,
+          transport: null,
+        });
     },
   };
 }

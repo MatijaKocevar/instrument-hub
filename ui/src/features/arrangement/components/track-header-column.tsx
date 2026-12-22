@@ -65,14 +65,10 @@ export function TrackHeaderColumn({
           phase={phase}
           preview={previews.get(track.id)}
           collapsed={collapsedTrackIds.has(track.id)}
-          onToggleCollapse={() => {
-            onToggleCollapse(track.id);
-          }}
+          onToggleCollapse={onToggleCollapse}
           onToggleArm={onToggleArm}
           onToggleMonitor={onToggleMonitor}
-          {...(onDropEffect !== undefined
-            ? { onDropEffect: (payload: EffectDragPayload) => onDropEffect(track.slot, payload) }
-            : {})}
+          {...(onDropEffect !== undefined ? { onDropEffect } : {})}
           onSelectTrack={onSelectTrack}
           onRenameTrack={onRenameTrack}
           onSetTrackMute={onSetTrackMute}

@@ -3,7 +3,6 @@ import type { ReactElement } from "react";
 import {
   GridView,
   insertRequestForEffect,
-  metersUrlFor,
   type EffectDragPayload,
 } from "../../grid";
 import { masterStagePath, type RouterState } from "../../../state/utils/router";
@@ -52,7 +51,6 @@ export function GridRoute({
       <div className="flex flex-auto min-w-[0] min-h-[140px] max-[900px]:flex-none max-[900px]:h-[24rem] stage__mixer">
         <GridView
           model={grid}
-          metersUrl={metersUrlFor(actions.baseUrl(), actions.token())}
           loading={state === null}
           masterGain={state?.settings.masterGain ?? 1}
           masterBalance={state?.settings.masterBalance ?? 0}

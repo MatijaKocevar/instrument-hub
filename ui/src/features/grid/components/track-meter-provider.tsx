@@ -1,6 +1,6 @@
-import type { ReactElement, ReactNode } from "react";
+import { useEffect, useState, type ReactElement, type ReactNode } from "react";
 
-import { useMeters } from "../hooks/use-meters";
+import { createMeterStore } from "../utils/meter-store";
 import { TrackMetersContext } from "../utils/track-meters-context";
 
 export interface TrackMeterProviderProps {
@@ -12,14 +12,24 @@ export function TrackMeterProvider({
   url,
   children,
 }: TrackMeterProviderProps): ReactElement {
-  const meters = useMeters({
-    url,
-    reconnectBaseMs: 250,
-    reconnectMaxMs: 2000,
-  });
+  const [store] = useState(() =>
+    createMeterStore({
+      url,
+      reconnectBaseMs: 250,
+      reconnectMaxMs: 2000,
+    }),
+  );
+
+  useEffect(() => {
+    store.start();
+
+    return () => {
+      store.stop();
+    };
+  }, [store]);
 
   return (
-    <TrackMetersContext.Provider value={meters}>
+    <TrackMetersContext.Provider value={store}>
       {children}
     </TrackMetersContext.Provider>
   );

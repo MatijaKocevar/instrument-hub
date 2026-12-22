@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactElement } from "react";
 
 import type { RouterState } from "../../state/utils/router";
 import { useArrangementEngine } from "../arrangement";
+import { metersUrlFor, TrackMeterProvider } from "../grid";
 import {
   useConnectionToasts,
   useGridStatusToasts,
@@ -19,6 +20,7 @@ import { LatencyIndicator } from "./components/latency-indicator";
 import { ViewSwitchButton } from "./components/view-switch-button";
 import { Sidebar } from "./components/sidebar";
 import type { ShellNavProps } from "./utils/navigation";
+import { usePlaybackShortcut } from "./hooks/use-playback-shortcut";
 import { useShellData } from "./hooks/use-shell-data";
 import {
   NARROW_BREAKPOINT,
@@ -60,7 +62,10 @@ export function AppShell({
   const narrow = width < NARROW_BREAKPOINT;
   const { app, state, grid, instrumentPatch } = shell;
 
-  useArrangementEngine(router.route, state);
+  const { route: currentRoute, navigate } = router;
+
+  useArrangementEngine(currentRoute, state);
+  usePlaybackShortcut({ state, phase: app.phase });
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -84,7 +89,7 @@ export function AppShell({
         return;
 
       event.preventDefault();
-      router.navigate(router.route === "grid" ? "/arrangement" : "/grid");
+      navigate(currentRoute === "grid" ? "/arrangement" : "/grid");
     };
 
     window.addEventListener("keydown", onKeyDown);
@@ -92,7 +97,7 @@ export function AppShell({
     return () => {
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [router]);
+  }, [currentRoute, navigate]);
 
   useConnectionToasts(app.phase, app.error);
   useGridStatusToasts(grid.pluginPage);
@@ -112,13 +117,14 @@ export function AppShell({
   };
 
   return (
-    <div
-      className={`flex flex-col min-h-[100%] [--app-menubar-height:28px] app-shell ${variantClass("app-shell--", narrow ? "narrow" : "wide")} app-shell--${narrow ? "narrow" : "wide"}`}
-      data-testid="app-shell"
-      data-layout={narrow ? "narrow" : "wide"}
-      data-viewport-width={width}
-    >
-      <AppMenuBar
+    <TrackMeterProvider url={metersUrlFor(actions.baseUrl(), actions.token())}>
+      <div
+        className={`flex flex-col min-h-[100%] [--app-menubar-height:28px] app-shell ${variantClass("app-shell--", narrow ? "narrow" : "wide")} app-shell--${narrow ? "narrow" : "wide"}`}
+        data-testid="app-shell"
+        data-layout={narrow ? "narrow" : "wide"}
+        data-viewport-width={width}
+      >
+        <AppMenuBar
         shell={shell}
         route={router.route}
         navigate={router.navigate}
@@ -170,6 +176,7 @@ export function AppShell({
 
         {narrow ? <BottomTabs {...navProps} /> : null}
       </div>
-    </div>
+      </div>
+    </TrackMeterProvider>
   );
 }

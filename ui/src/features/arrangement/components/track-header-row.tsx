@@ -1,10 +1,12 @@
 import { utilityClasses } from "../../../class-variants";
+import { memo } from "react";
 import type { CSSProperties, ReactElement } from "react";
 
 import { InlineRenameInput, useInlineRename } from "../../rename";
 import { useEffectDropTarget, type EffectDragPayload } from "../../grid";
 import type { ArrangementLaneTrack } from "../types/arrangement-types";
 import { MidiActivityIndicator } from "./midi-activity-indicator";
+import { sameTrack } from "./prop-equality";
 import type {
   RecordingPhase,
   RecordingTrackPreview,
@@ -16,10 +18,10 @@ interface TrackHeaderRowProps {
   readonly phase: RecordingPhase;
   readonly preview: RecordingTrackPreview | undefined;
   readonly collapsed: boolean;
-  readonly onToggleCollapse: () => void;
+  readonly onToggleCollapse: (trackId: string) => void;
   readonly onToggleArm: (trackId: string, armed: boolean) => void;
   readonly onToggleMonitor: (trackId: string, monitored: boolean) => void;
-  readonly onDropEffect?: (payload: EffectDragPayload) => void;
+  readonly onDropEffect?: (slot: number, payload: EffectDragPayload) => void;
   readonly onSelectTrack: (index: number) => void;
   readonly onRenameTrack: (index: number, name: string) => void;
   readonly onSetTrackMute: (slot: number, muted: boolean) => void;
@@ -28,7 +30,7 @@ interface TrackHeaderRowProps {
   readonly onPanChange?: (slot: number, pan: number) => void;
 }
 
-export function TrackHeaderRow({
+function TrackHeaderRowComponent({
   track,
   phase,
   collapsed,
@@ -50,7 +52,7 @@ export function TrackHeaderRow({
     onRenameTrack(track.index, name);
   });
   const dropRef = useEffectDropTarget<HTMLDivElement>((payload) => {
-    onDropEffect?.(payload);
+    onDropEffect?.(track.slot, payload);
   });
   const classes = [
     "arrangement-track-header",
@@ -68,7 +70,10 @@ export function TrackHeaderRow({
   const style = {
     "--track-colour": track.colour,
     ...(collapsed
-      ? { height: "var(--arrangement-collapsed-height, 32px)", flexBasis: "var(--arrangement-collapsed-height, 32px)" }
+      ? {
+          height: "var(--arrangement-collapsed-height, 32px)",
+          flexBasis: "var(--arrangement-collapsed-height, 32px)",
+        }
       : {}),
   } as CSSProperties;
 
@@ -152,7 +157,10 @@ export function TrackHeaderRow({
             </span>
           )}
         </div>
-        <MidiActivityIndicator activity={track.midiActivity} slot={track.slot} />
+        <MidiActivityIndicator
+          activity={track.midiActivity}
+          slot={track.slot}
+        />
         <button
           type="button"
           className={`grid [place-items:center] h-[18px] min-w-[26px] flex-none p-[0_4px] rounded-[3px] [border:1px_solid_var(--ih-border-strong)] [background:var(--ih-panel-raised)] [font-family:var(--ih-mono)] text-[8px] font-bold leading-[1] cursor-pointer [&:hover:not(:disabled)]:[border-color:var(--ih-accent)] [&:disabled]:cursor-not-allowed [&:disabled]:opacity-[0.35] arrangement-track-header__monitor${track.monitored ? " [border-color:var(--ih-success)] text-[var(--ih-success)]" : " text-[var(--ih-dim)]"}`}
@@ -160,9 +168,15 @@ export function TrackHeaderRow({
           data-track-index={track.index}
           data-track-id={track.id}
           data-monitored={track.monitored ? "true" : "false"}
-          aria-label={track.monitored ? `Disable monitoring for ${track.name}` : `Enable monitoring for ${track.name}`}
+          aria-label={
+            track.monitored
+              ? `Disable monitoring for ${track.name}`
+              : `Enable monitoring for ${track.name}`
+          }
           aria-pressed={track.monitored}
-          title={track.monitored ? "Input monitoring on" : "Input monitoring off"}
+          title={
+            track.monitored ? "Input monitoring on" : "Input monitoring off"
+          }
           disabled={track.empty}
           onClick={(event) => {
             event.stopPropagation();
@@ -178,9 +192,15 @@ export function TrackHeaderRow({
           data-track-index={track.index}
           data-track-id={track.id}
           data-armed={track.armed ? "true" : "false"}
-          aria-label={track.armed ? `Disarm ${track.name}` : `Arm ${track.name}`}
+          aria-label={
+            track.armed ? `Disarm ${track.name}` : `Arm ${track.name}`
+          }
           aria-pressed={track.armed}
-          title={track.armed ? `Disarm ${track.name}` : `Arm ${track.name} for recording`}
+          title={
+            track.armed
+              ? `Disarm ${track.name}`
+              : `Arm ${track.name} for recording`
+          }
           disabled={track.empty}
           onClick={(event) => {
             event.stopPropagation();
@@ -194,12 +214,14 @@ export function TrackHeaderRow({
           className="inline-grid [place-items:center] w-[18px] h-[18px] flex-none p-[0] [border:1px_solid_var(--ih-border)] rounded-[3px] [background:var(--ih-panel-raised)] text-[var(--ih-muted)] [font:inherit] leading-[0] cursor-pointer [&:hover]:[border-color:var(--ih-border-strong)] [&:hover]:[color:var(--ih-text-bright)] arrangement-track-header__collapse"
           data-testid="arrangement-collapse-track"
           data-track-index={track.index}
-          aria-label={collapsed ? `Expand ${track.name}` : `Collapse ${track.name}`}
+          aria-label={
+            collapsed ? `Expand ${track.name}` : `Collapse ${track.name}`
+          }
           aria-expanded={!collapsed}
           title={collapsed ? "Expand track" : "Collapse track"}
           onClick={(event) => {
             event.stopPropagation();
-            onToggleCollapse();
+            onToggleCollapse(track.id);
           }}
         >
           <svg
@@ -235,3 +257,29 @@ export function TrackHeaderRow({
     </div>
   );
 }
+
+function areTrackHeaderRowPropsEqual(
+  previous: TrackHeaderRowProps,
+  next: TrackHeaderRowProps,
+): boolean {
+  return (
+    previous.phase === next.phase &&
+    previous.collapsed === next.collapsed &&
+    sameTrack(previous.track, next.track) &&
+    previous.onToggleCollapse === next.onToggleCollapse &&
+    previous.onToggleArm === next.onToggleArm &&
+    previous.onToggleMonitor === next.onToggleMonitor &&
+    previous.onDropEffect === next.onDropEffect &&
+    previous.onSelectTrack === next.onSelectTrack &&
+    previous.onRenameTrack === next.onRenameTrack &&
+    previous.onSetTrackMute === next.onSetTrackMute &&
+    previous.onSetTrackSolo === next.onSetTrackSolo &&
+    previous.onSetTrackVolume === next.onSetTrackVolume &&
+    previous.onPanChange === next.onPanChange
+  );
+}
+
+export const TrackHeaderRow = memo(
+  TrackHeaderRowComponent,
+  areTrackHeaderRowPropsEqual,
+);

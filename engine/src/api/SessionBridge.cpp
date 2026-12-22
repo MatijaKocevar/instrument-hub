@@ -894,6 +894,16 @@ void attachSession(StateStore& state, Server& server, ihub::Session& session) {
         frame.timestampMs = state.getUptimeMs();
         frame.masterPeak = session.getMasterMeterPeak();
 
+        const auto transport = session.getTransport().snapshot();
+        frame.transport.playing = transport.playing;
+        frame.transport.countingIn = transport.countingIn;
+        frame.transport.bpm = transport.bpm;
+        frame.transport.positionTicks =
+            transport.ppq * static_cast<double>(AudioEngine::Transport::ppqTicksPerQuarterNote);
+        frame.transport.loopEnabled = transport.loop.enabled;
+        frame.transport.loopStartTick = static_cast<double>(transport.loop.startTick);
+        frame.transport.loopEndTick = static_cast<double>(transport.loop.endTick);
+
         const int slots = session.getNumSlots();
         const int armed = session.getArmedSlot();
 

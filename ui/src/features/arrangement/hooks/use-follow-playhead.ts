@@ -1,7 +1,15 @@
 import { useEffect, useRef } from "react";
 
 import type { ControlTransport } from "../../../api/client";
-import { anchorFor, interpolateTick, nowMs } from "../utils/playhead-model";
+import { useMeterStore, type MeterTransportReading } from "../../grid";
+import {
+  anchorFor,
+  anchorForLive,
+  interpolateTick,
+  nowMs,
+  resolveLiveTransport,
+  type PlayheadAnchor,
+} from "../utils/playhead-model";
 import { shouldResyncPlayhead } from "./use-imperative-playhead";
 import { tickToPx } from "../utils/timeline-model";
 
@@ -30,20 +38,24 @@ export function useFollowPlayhead({
   manualScrollUntilRef,
   lastProgrammaticScrollRef,
 }: FollowPlayheadOptions): void {
+  const store = useMeterStore();
+  const transportRef = useRef(transport);
+  const ppqRef = useRef(ppq);
+  const zoomRef = useRef(pixelsPerQuarter);
+  const enabledRef = useRef(enabled);
+  const anchorRef = useRef<PlayheadAnchor>(anchorFor(transport, ppq, nowMs()));
+  const syncRef = useRef<() => void>(() => {});
   const playing = transport?.playing === true;
   const position = transport?.positionTicks ?? 0;
   const bpm = transport?.bpm ?? 120;
   const loopEnabled = transport?.loop.enabled === true;
   const loopStart = transport?.loop.startTick ?? 0;
   const loopEnd = transport?.loop.endTick ?? 0;
-  const transportRef = useRef(transport);
-  const ppqRef = useRef(ppq);
-  const zoomRef = useRef(pixelsPerQuarter);
-  const anchorRef = useRef(anchorFor(transport, ppq, nowMs()));
 
   transportRef.current = transport;
   ppqRef.current = ppq;
   zoomRef.current = pixelsPerQuarter;
+  enabledRef.current = enabled;
 
   useEffect(() => {
     const now = nowMs();
@@ -51,11 +63,17 @@ export function useFollowPlayhead({
 
     if (shouldResyncPlayhead(anchorRef.current, next, now))
       anchorRef.current = next;
+
+    syncRef.current();
   }, [bpm, loopEnabled, loopEnd, loopStart, playing, position, ppq]);
 
   useEffect(() => {
-    if (enabled && playing) manualScrollUntilRef.current = 0;
-  }, [enabled, manualScrollUntilRef, playing]);
+    if (!enabled) return;
+
+    const live = resolveLiveTransport(store.getSnapshot());
+
+    if (live === null && playing) manualScrollUntilRef.current = 0;
+  }, [enabled, manualScrollUntilRef, playing, store]);
 
   useEffect(() => {
     if (element === null) return undefined;
@@ -81,15 +99,38 @@ export function useFollowPlayhead({
   }, [element, lastProgrammaticScrollRef, manualScrollUntilRef]);
 
   useEffect(() => {
-    if (element === null || !enabled || !playing) return undefined;
+    if (element === null) return undefined;
 
     let frame = 0;
 
-    const step = (): void => {
-      const now = nowMs();
+    const readLive = (): MeterTransportReading | null =>
+      resolveLiveTransport(store.getSnapshot());
 
-      if (now >= manualScrollUntilRef.current) {
-        const anchor = anchorRef.current;
+    const isPlaying = (): boolean => {
+      const live = readLive();
+      return live !== null
+        ? live.playing === true && anchorRef.current.playing
+        : anchorRef.current.playing;
+    };
+
+    const currentAnchor = (): PlayheadAnchor => {
+      const live = readLive();
+      return live !== null
+        ? anchorForLive(live, ppqRef.current)
+        : anchorRef.current;
+    };
+
+    const step = (): void => {
+      frame = 0;
+      const now = nowMs();
+      const playingNow = isPlaying();
+
+      if (
+        playingNow &&
+        enabledRef.current &&
+        now >= manualScrollUntilRef.current
+      ) {
+        const anchor = currentAnchor();
 
         if (anchor.playing) {
           const tick = interpolateTick(anchor, now, ppqRef.current);
@@ -109,19 +150,64 @@ export function useFollowPlayhead({
         }
       }
 
-      frame = requestAnimationFrame(step);
+      if (playingNow && enabledRef.current && isPlaying())
+        frame = requestAnimationFrame(step);
     };
 
-    frame = requestAnimationFrame(step);
+    const sync = (): void => {
+      if (!enabledRef.current) {
+        if (frame !== 0) {
+          cancelAnimationFrame(frame);
+          frame = 0;
+        }
+        return;
+      }
+
+      if (isPlaying()) {
+        if (frame === 0) frame = requestAnimationFrame(step);
+      } else if (frame !== 0) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+      }
+    };
+
+    const initialLive = readLive();
+    let lastLivePresent = initialLive !== null;
+    let lastLivePlaying = initialLive !== null && initialLive.playing === true;
+
+    const unsubscribe = store.subscribe(() => {
+      const live = readLive();
+      const present = live !== null;
+      const livePlaying = present && live.playing === true;
+
+      if (present === lastLivePresent && livePlaying === lastLivePlaying)
+        return;
+
+      const started = livePlaying && !(lastLivePresent && lastLivePlaying);
+
+      lastLivePresent = present;
+      lastLivePlaying = livePlaying;
+
+      if (started && enabledRef.current) manualScrollUntilRef.current = 0;
+
+      sync();
+    });
+
+    if (enabledRef.current && isPlaying()) manualScrollUntilRef.current = 0;
+
+    syncRef.current = sync;
+    sync();
 
     return () => {
-      cancelAnimationFrame(frame);
+      unsubscribe();
+      if (frame !== 0) cancelAnimationFrame(frame);
+      syncRef.current = () => {};
     };
   }, [
     element,
     enabled,
     lastProgrammaticScrollRef,
     manualScrollUntilRef,
-    playing,
+    store,
   ]);
 }

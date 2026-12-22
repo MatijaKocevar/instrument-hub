@@ -63,14 +63,20 @@ export { TrackSelectCell } from "./components/track-select-cell";
 export { TrackVolumeFader } from "./components/track-volume-fader";
 export { TrackMeterProvider } from "./components/track-meter-provider";
 export { TrackMetersContext } from "./utils/track-meters-context";
+export { useMeterStore } from "./hooks/use-meter-store";
 export { meterLevelForPeak, type MeterLevel } from "./utils/meter-level";
+export { approachMeterPercent } from "./utils/meter-animation";
 export {
   TrackGridTable,
   type TrackGridActions,
   type TrackGridTableProps,
 } from "./components/track-grid-table";
 export { EMPTY_METERS, parseMeterFrame } from "./utils/meter-frame";
-export type { MeterSnapshot, MeterSlotReading } from "./utils/meter-frame";
+export type {
+  MeterSnapshot,
+  MeterSlotReading,
+  MeterTransportReading,
+} from "./utils/meter-frame";
 export { createMeterStore, type MeterStore } from "./utils/meter-store";
 export type { MeterStoreOptions } from "./utils/meter-store";
 export type {

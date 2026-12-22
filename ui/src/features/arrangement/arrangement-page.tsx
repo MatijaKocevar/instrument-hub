@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { ReactElement } from "react";
 
 import type { ControlArrangementClip } from "../../api/client";
+import type { EffectDragPayload } from "../grid";
 import type { ArrangementPageProps } from "./types/arrangement-types";
 import { ArrangementTrackControls } from "./components/arrangement-track-controls";
 import { ClipContextMenu } from "./components/clip-context-menu";
@@ -18,10 +19,12 @@ import { useArrangementEditing } from "./hooks/use-arrangement-editing";
 import { useArrangementPrefs } from "./hooks/use-arrangement-prefs";
 import { useArrangementRecording } from "./hooks/use-arrangement-recording";
 import { useArrangementTransport } from "./hooks/use-arrangement-transport";
+import { useStableCallback } from "./hooks/use-stable-callback";
 import { useTimelineViewport } from "./hooks/use-timeline-viewport";
 import { isRecordingBusyPhase } from "./utils/recording-model";
 
 const COLLAPSED_TRACKS_KEY = "instrument-hub.arrangement.collapsed.v1";
+const EMPTY_PEAK_ERRORS: Readonly<Record<string, string>> = {};
 
 function readCollapsedTracks(): ReadonlySet<string> {
   if (typeof localStorage === "undefined") return new Set();
@@ -102,6 +105,9 @@ export function ArrangementPage({
   });
   const clips = arrangement?.clips ?? [];
   const editingLocked = isRecordingBusyPhase(recording.phase);
+  const duplicateClip = useStableCallback(
+    (clipId: string): Promise<boolean> => onDuplicateClip(clipId, {}),
+  );
   const editing = useArrangementEditing({
     clips,
     tracks: data.tracks,
@@ -125,7 +131,7 @@ export function ArrangementPage({
     onUpdateClip,
     onDeleteClip,
     onSplitClip,
-    onDuplicateClip: (clipId) => onDuplicateClip(clipId, {}),
+    onDuplicateClip: duplicateClip,
   });
   const actions = useArrangementTransport({
     transport: data.transport,
@@ -177,12 +183,54 @@ export function ArrangementPage({
       return next;
     });
   }, []);
-  const selectTrack = useCallback(
-    (index: number): void => {
-      onSelectTrack?.(index);
+  const selectTrack = useStableCallback((index: number): void => {
+    onSelectTrack?.(index);
+  });
+  const toggleTrackArm = useStableCallback(
+    (trackId: string, armed: boolean): void => {
+      void recording.patchTrack(trackId, { armed });
     },
-    [onSelectTrack],
   );
+  const toggleTrackMonitor = useStableCallback(
+    (trackId: string, monitored: boolean): void => {
+      void recording.patchTrack(trackId, { monitored });
+    },
+  );
+  const dropEffect = useStableCallback(
+    (slot: number, payload: EffectDragPayload): void => {
+      onDropEffect?.(slot, payload);
+    },
+  );
+  const renameTrack = useStableCallback((index: number, name: string): void => {
+    onRenameTrack(index, name);
+  });
+  const setTrackMute = useStableCallback(
+    (slot: number, muted: boolean): void => {
+      onSetTrackMute(slot, muted);
+    },
+  );
+  const setTrackSolo = useStableCallback((slot: number, solo: boolean): void => {
+    onSetTrackSolo(slot, solo);
+  });
+  const setTrackVolume = useStableCallback(
+    (index: number, gain: number): void => {
+      onSetTrackVolume?.(index, gain);
+    },
+  );
+  const panChange = useStableCallback((slot: number, pan: number): void => {
+    onPanChange?.(slot, pan);
+  });
+  const onClipPointerDown = useStableCallback(editing.drag.beginMove);
+  const onTrimPointerDown = useStableCallback(editing.drag.beginTrim);
+  const onClipContextMenu = useStableCallback(commands.onClipContextMenu);
+  const onLanePointerDown = useStableCallback(editing.marquee.beginLane);
+  const onLaneContextMenu = useStableCallback(commands.onLaneContextMenu);
+  const onSelectClipKeyboard = useStableCallback(editing.selection.selectOnly);
+  const onSeekTimeline = useStableCallback(actions.seek);
+  const onCommitLoop = useStableCallback(actions.commitLoop);
+  const loadPeaks = useStableCallback((assetId: string): void => {
+    onLoadPeaks(assetId);
+  });
   const activeTrack =
     data.tracks.find((track) => track.selected) ?? data.tracks[0] ?? null;
   const activeTrackControls =
@@ -219,7 +267,7 @@ export function ArrangementPage({
     singleSelected.type === "audio"
       ? singleSelected
       : null;
-  const peakErrors = arrangementPeakErrors ?? {};
+  const peakErrors = arrangementPeakErrors ?? EMPTY_PEAK_ERRORS;
   const hasSelection = editing.selectedClips.length > 0;
 
   useEffect(() => {
@@ -246,38 +294,31 @@ export function ArrangementPage({
       setAudioEditorOpen(false);
   }, [audioEditorOpen, editing.selectedClips.length, singleSelected]);
 
-  const openMidiEditor = useCallback(
-    (clipId: string): void => {
-      const target = clips.find((clip) => clip.id === clipId);
+  const openMidiEditor = useStableCallback((clipId: string): void => {
+    const target = clips.find((clip) => clip.id === clipId);
 
-      if (target === undefined || target.type !== "midi") return;
+    if (target === undefined || target.type !== "midi") return;
 
-      editing.selection.selectOnly(clipId);
-      setAudioEditorOpen(false);
-      setMidiEditorOpen(true);
-    },
-    [clips, editing.selection],
-  );
+    editing.selection.selectOnly(clipId);
+    setAudioEditorOpen(false);
+    setMidiEditorOpen(true);
+  });
 
-  const openAudioEditor = useCallback(
-    (clipId: string): void => {
-      const target = clips.find((clip) => clip.id === clipId);
+  const openAudioEditor = useStableCallback((clipId: string): void => {
+    const target = clips.find((clip) => clip.id === clipId);
 
-      if (target === undefined || target.type !== "audio") return;
+    if (target === undefined || target.type !== "audio") return;
 
-      editing.selection.selectOnly(clipId);
-      setMidiEditorOpen(false);
-      setAudioEditorOpen(true);
-    },
-    [clips, editing.selection],
-  );
+    editing.selection.selectOnly(clipId);
+    setMidiEditorOpen(false);
+    setAudioEditorOpen(true);
+  });
 
-  const onClipDoubleClick = useCallback(
+  const onClipDoubleClick = useStableCallback(
     (_event: unknown, clip: ControlArrangementClip): void => {
       if (clip.type === "midi") openMidiEditor(clip.id);
       else openAudioEditor(clip.id);
     },
-    [openAudioEditor, openMidiEditor],
   );
 
   return (
@@ -375,19 +416,17 @@ export function ArrangementPage({
             previews={recording.previews}
             collapsedTrackIds={collapsedTrackIds}
             onToggleCollapse={toggleTrackCollapsed}
-            onToggleArm={(trackId, armed) => {
-              void recording.patchTrack(trackId, { armed });
-            }}
-            onToggleMonitor={(trackId, monitored) => {
-              void recording.patchTrack(trackId, { monitored });
-            }}
+            onToggleArm={toggleTrackArm}
+            onToggleMonitor={toggleTrackMonitor}
             onSelectTrack={selectTrack}
-            {...(onDropEffect !== undefined ? { onDropEffect } : {})}
-            onRenameTrack={onRenameTrack}
-            onSetTrackMute={onSetTrackMute}
-            onSetTrackSolo={onSetTrackSolo}
-            {...(onSetTrackVolume !== undefined ? { onSetTrackVolume } : {})}
-            {...(onPanChange !== undefined ? { onPanChange } : {})}
+            {...(onDropEffect !== undefined ? { onDropEffect: dropEffect } : {})}
+            onRenameTrack={renameTrack}
+            onSetTrackMute={setTrackMute}
+            onSetTrackSolo={setTrackSolo}
+            {...(onSetTrackVolume !== undefined
+              ? { onSetTrackVolume: setTrackVolume }
+              : {})}
+            {...(onPanChange !== undefined ? { onPanChange: panChange } : {})}
           />
           <TimelineViewport
             viewport={viewport}
@@ -409,16 +448,16 @@ export function ArrangementPage({
             audioAssets={data.audioAssets}
             peaks={arrangementPeaks}
             peakErrors={peakErrors}
-            onClipPointerDown={editing.drag.beginMove}
-            onTrimPointerDown={editing.drag.beginTrim}
-            onClipContextMenu={commands.onClipContextMenu}
-            onLanePointerDown={editing.marquee.beginLane}
-            onLaneContextMenu={commands.onLaneContextMenu}
-            onSelectClipKeyboard={editing.selection.selectOnly}
+            onClipPointerDown={onClipPointerDown}
+            onTrimPointerDown={onTrimPointerDown}
+            onClipContextMenu={onClipContextMenu}
+            onLanePointerDown={onLanePointerDown}
+            onLaneContextMenu={onLaneContextMenu}
+            onSelectClipKeyboard={onSelectClipKeyboard}
             onClipDoubleClick={onClipDoubleClick}
-            onSeek={actions.seek}
-            onLoopCommit={actions.commitLoop}
-            onLoadPeaks={onLoadPeaks}
+            onSeek={onSeekTimeline}
+            onLoopCommit={onCommitLoop}
+            onLoadPeaks={loadPeaks}
           />
           {hasSelection ? (
             <ClipInspector

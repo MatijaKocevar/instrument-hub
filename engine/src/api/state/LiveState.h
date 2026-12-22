@@ -60,11 +60,22 @@ struct SlotMeter {
     bool armed = false;
 };
 
+struct MeterTransport {
+    bool playing = false;
+    bool countingIn = false;
+    double bpm = 120.0;
+    double positionTicks = 0.0;
+    bool loopEnabled = false;
+    double loopStartTick = 0.0;
+    double loopEndTick = 0.0;
+};
+
 struct MeterFrame {
     std::uint64_t sequence = 0;
     double timestampMs = 0.0;
     float masterPeak = 0.0f;
     std::vector<SlotMeter> slots;
+    MeterTransport transport;
 };
 
 using MeterProvider = std::function<MeterFrame()>;

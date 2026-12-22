@@ -11,6 +11,13 @@ import "./styles.css";
 
 function defaultApiBaseUrl(): string {
   const protocol = window.location.protocol;
+  const localhost =
+    window.location.hostname === "localhost" ||
+    window.location.hostname === "127.0.0.1";
+
+  if (localhost && window.location.port === "5173") {
+    return "http://127.0.0.1:8080";
+  }
 
   return protocol === "http:" || protocol === "https:"
     ? window.location.origin

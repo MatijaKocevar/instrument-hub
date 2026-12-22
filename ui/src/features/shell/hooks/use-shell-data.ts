@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useShallow } from "zustand/react/shallow";
 
 import { gridFromState } from "../../grid";
 import {
@@ -16,7 +17,12 @@ import {
 } from "../../../state/utils/router";
 
 export function useShellData(router: RouterState) {
-  const app = useAppSelector((snapshot) => snapshot);
+  const app = useAppSelector(
+    useShallow((snapshot) => {
+      const { toasts: _toasts, ...appState } = snapshot;
+      return appState;
+    }),
+  );
   const state = app.state;
   const grid = useMemo(() => gridFromState(state), [state]);
   const pluginAssignments = useMemo(
@@ -26,17 +32,23 @@ export function useShellData(router: RouterState) {
   const armedSlot = state?.armedSlot ?? -1;
   const master = masterFromSearch(router.search);
   const instrumentSlot = master ? null : armedSlot >= 0 ? armedSlot : null;
-  const track =
-    state?.layout === "tracks"
-      ? trackForSlot(state.tracks, instrumentSlot)
-      : null;
-  const instrumentPatch =
-    state !== null && track !== null
-      ? patchForTrack(state, track)
-      : patchForInstrumentSlot(
-          state?.families.flatMap((family) => family.patches) ?? [],
-          instrumentSlot,
-        );
+  const track = useMemo(
+    () =>
+      state?.layout === "tracks"
+        ? trackForSlot(state.tracks, instrumentSlot)
+        : null,
+    [state?.layout, state?.tracks, instrumentSlot],
+  );
+  const instrumentPatch = useMemo(
+    () =>
+      state !== null && track !== null
+        ? patchForTrack(state, track)
+        : patchForInstrumentSlot(
+            state?.families.flatMap((family) => family.patches) ?? [],
+            instrumentSlot,
+          ),
+    [instrumentSlot, state, track],
+  );
   const prefetched = useRef(false);
   const hasState = state !== null;
 
@@ -91,7 +103,8 @@ export function useShellData(router: RouterState) {
   useEffect(() => {
     if (!hasState || state === null) return;
 
-    for (const track of state.tracks ?? []) void actions.prefetchFxChain(track.slot);
+    for (const track of state.tracks ?? [])
+      void actions.prefetchFxChain(track.slot);
   }, [hasState, state]);
 
   useEffect(() => {
@@ -102,20 +115,34 @@ export function useShellData(router: RouterState) {
     if (snapshot.midi === null && !snapshot.midiBusy) void actions.loadMidi();
   }, [router.route]);
 
-  return {
-    app,
-    state,
-    live: app.live,
-    grid,
-    pluginAssignments,
-    armedSlot,
-    master,
-    instrumentSlot,
-    instrumentPatch,
-    track,
-    prefetchRoute,
-    version: state?.application.version ?? "0.1.0",
-  };
+  return useMemo(
+    () => ({
+      app,
+      state,
+      live: app.live,
+      grid,
+      pluginAssignments,
+      armedSlot,
+      master,
+      instrumentSlot,
+      instrumentPatch,
+      track,
+      prefetchRoute,
+      version: state?.application.version ?? "0.1.0",
+    }),
+    [
+      app,
+      armedSlot,
+      grid,
+      instrumentPatch,
+      instrumentSlot,
+      master,
+      pluginAssignments,
+      prefetchRoute,
+      state,
+      track,
+    ],
+  );
 }
 
 export type ShellData = ReturnType<typeof useShellData>;

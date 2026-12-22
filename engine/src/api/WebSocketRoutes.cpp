@@ -168,7 +168,7 @@ void WebSocketRoutes::registerRoutes(httplib::Server& server) {
 
             activeConnections.fetch_add(1, std::memory_order_acq_rel);
 
-            websocket.set_read_timeout(0, 10000);
+            websocket.set_read_timeout(0, 2000);
 
             std::uint64_t sentVersion = 0;
             std::string incoming;
