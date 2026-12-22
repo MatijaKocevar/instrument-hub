@@ -249,22 +249,6 @@ export function TempoControl({
       >
         Tap
       </button>
-      <span
-        className="text-[var(--ih-dim)] text-[9px] font-bold tracking-[0.04em] arrangement-tempo__unit"
-        aria-hidden="true"
-      >
-        BPM
-      </span>
-      {locked ? (
-        <span
-          className="max-w-[180px] overflow-hidden text-[var(--ih-warning-text)] text-[10px] text-ellipsis whitespace-nowrap max-[900px]:max-w-[110px] arrangement-tempo__lock"
-          data-testid="arrangement-tempo-locked"
-          role="status"
-          title={TEMPO_LOCKED_MESSAGE}
-        >
-          Tempo locked · audio clips
-        </span>
-      ) : null}
     </div>
   );
 }

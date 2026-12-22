@@ -1,66 +1,45 @@
 import type { ReactElement } from "react";
 
-import type { ControlMidiState, ControlTrack } from "../../../api/client";
-import type {
-  ArrangementEngineSummary,
-  ArrangementLaneTrack,
-} from "../types/arrangement-types";
+import type { ArrangementLaneTrack } from "../types/arrangement-types";
+import type { EffectDragPayload } from "../../grid";
 import type {
   RecordingPhase,
   RecordingTrackPreview,
 } from "../utils/recording-model";
 import { TrackHeaderRow } from "./track-header-row";
 
-type RoutingSource = ControlMidiState["routingSources"][number];
-
 interface TrackHeaderColumnProps {
   readonly tracks: readonly ArrangementLaneTrack[];
-  readonly sharedRoutes: ReadonlyMap<string, readonly string[]>;
-  readonly sources: readonly RoutingSource[];
-  readonly engine: ArrangementEngineSummary;
   readonly phase: RecordingPhase;
-  readonly ppq: number;
-  readonly bpm: number;
   readonly previews: ReadonlyMap<string, RecordingTrackPreview>;
-  readonly busyTrackIds: ReadonlySet<string>;
-  readonly midiError: string | null;
-  readonly midiBusy: boolean;
-  readonly onReloadMidi: () => void;
-  readonly onSetMidiInput: (
-    index: number,
-    midiInput: NonNullable<ControlTrack["midiInput"]>,
-  ) => Promise<boolean>;
+  readonly collapsedTrackIds: ReadonlySet<string>;
+  readonly onToggleCollapse: (trackId: string) => void;
+  readonly onToggleArm: (trackId: string, armed: boolean) => void;
+  readonly onToggleMonitor: (trackId: string, monitored: boolean) => void;
+  readonly onSelectTrack: (index: number) => void;
+  readonly onDropEffect?: (slot: number, payload: EffectDragPayload) => void;
   readonly onRenameTrack: (index: number, name: string) => void;
   readonly onSetTrackMute: (slot: number, muted: boolean) => void;
   readonly onSetTrackSolo: (slot: number, solo: boolean) => void;
-  readonly onPatchTrack: (
-    trackId: string,
-    patch: {
-      armed?: boolean;
-      recordMode?: "midi" | "audio";
-      overdub?: boolean;
-    },
-  ) => void;
+  readonly onSetTrackVolume?: (index: number, gain: number) => void;
+  readonly onPanChange?: (slot: number, pan: number) => void;
 }
 
 export function TrackHeaderColumn({
   tracks,
-  sharedRoutes,
-  sources,
-  engine,
   phase,
-  ppq,
-  bpm,
   previews,
-  busyTrackIds,
-  midiError,
-  midiBusy,
-  onReloadMidi,
-  onSetMidiInput,
+  collapsedTrackIds,
+  onToggleCollapse,
+  onToggleArm,
+  onToggleMonitor,
+  onSelectTrack,
+  onDropEffect,
   onRenameTrack,
   onSetTrackMute,
   onSetTrackSolo,
-  onPatchTrack,
+  onSetTrackVolume,
+  onPanChange,
 }: TrackHeaderColumnProps): ReactElement {
   return (
     <div
@@ -74,46 +53,32 @@ export function TrackHeaderColumn({
         <span className="text-[var(--ih-muted)] text-[10px] font-bold tracking-[0.1em] uppercase whitespace-nowrap arrangement-corner__title">
           Tracks
         </span>
-        {midiError !== null ? (
-          <span
-            className="inline-flex items-center gap-[4px] min-w-[0] text-[var(--ih-danger-text)] text-[9px] whitespace-nowrap arrangement-corner__error"
-            data-testid="arrangement-midi-error"
-          >
-            <span>MIDI list unavailable</span>
-            <button
-              type="button"
-              className="p-[1px_5px] [border:1px_solid_var(--ih-border-strong)] rounded-[3px] [background:var(--ih-panel-raised)] text-[var(--ih-text)] [font:inherit] text-[9px] cursor-pointer arrangement-corner__retry"
-              data-testid="arrangement-midi-retry"
-              disabled={midiBusy}
-              onClick={onReloadMidi}
-            >
-              Retry
-            </button>
-          </span>
-        ) : (
-          <span className="text-[var(--ih-dim)] text-[10px] whitespace-nowrap overflow-hidden text-ellipsis max-[900px]:hidden arrangement-corner__hint">
-            MIDI In · Arm · Mode
-          </span>
-        )}
+        <span className="text-[var(--ih-dim)] text-[10px] whitespace-nowrap overflow-hidden text-ellipsis max-[900px]:hidden arrangement-corner__hint">
+          Mix · Level
+        </span>
       </div>
 
       {tracks.map((track) => (
         <TrackHeaderRow
           key={track.id}
           track={track}
-          sources={sources}
-          sharedWith={sharedRoutes.get(track.id) ?? []}
-          engine={engine}
           phase={phase}
-          ppq={ppq}
-          bpm={bpm}
           preview={previews.get(track.id)}
-          busy={busyTrackIds.has(track.id)}
-          onSetMidiInput={onSetMidiInput}
+          collapsed={collapsedTrackIds.has(track.id)}
+          onToggleCollapse={() => {
+            onToggleCollapse(track.id);
+          }}
+          onToggleArm={onToggleArm}
+          onToggleMonitor={onToggleMonitor}
+          {...(onDropEffect !== undefined
+            ? { onDropEffect: (payload: EffectDragPayload) => onDropEffect(track.slot, payload) }
+            : {})}
+          onSelectTrack={onSelectTrack}
           onRenameTrack={onRenameTrack}
           onSetTrackMute={onSetTrackMute}
           onSetTrackSolo={onSetTrackSolo}
-          onPatchTrack={onPatchTrack}
+          {...(onSetTrackVolume !== undefined ? { onSetTrackVolume } : {})}
+          {...(onPanChange !== undefined ? { onPanChange } : {})}
         />
       ))}
     </div>

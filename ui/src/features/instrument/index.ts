@@ -48,4 +48,5 @@ export {
   sourceRequestForInitTone,
   sourceRequestForPlugin,
 } from "./utils/source";
-export { hotFxName, patchForTrack, trackForSlot } from "./utils/tracks";
+export { insertRequestForTuner } from "./utils/tuner";
+export { patchForTrack, trackForSlot } from "./utils/tracks";

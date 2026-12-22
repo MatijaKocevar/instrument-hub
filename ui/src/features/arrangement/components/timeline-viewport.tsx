@@ -53,6 +53,7 @@ interface TimelineViewportProps {
   readonly snapTicks: number;
   readonly selectedClipIds: readonly string[];
   readonly editingLocked: boolean;
+  readonly collapsedTrackIds: ReadonlySet<string>;
   readonly drag: DragPreviewState | null;
   readonly marquee: MarqueeRect | null;
   readonly audioAssets: readonly ControlArrangementAudioAsset[];
@@ -103,6 +104,7 @@ export function TimelineViewport({
   snapTicks,
   selectedClipIds,
   editingLocked,
+  collapsedTrackIds,
   drag,
   marquee,
   audioAssets,
@@ -218,6 +220,7 @@ export function TimelineViewport({
                 draggingClipIds={dragView.draggingClipIds}
                 trimmingClipId={dragView.trimClipId}
                 editingLocked={editingLocked}
+                collapsed={collapsedTrackIds.has(track.id)}
                 dropFeedback={dragView.feedbackForTrack(track)}
                 dragGhost={dragView.ghostForTrack(track.id)}
                 audioAssets={audioAssets}

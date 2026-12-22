@@ -1,11 +1,10 @@
 # Instrument Hub blank track set
 #
 # Eight empty performance tracks on slots 0-7. Every track starts with no
-# instrument and no FX; assign a source and mark up to two inserts as hot
-# from the Instrument page.
+# instrument and no FX; assign a source and add inserts to its chain.
 #
-# Rows, bottom to top: 0-4 volume steps (0/50/75/100%/+3 dB), 5-6 hot FX
-# toggles, 7 track selector. Each column is one track.
+# Rows, bottom to top: 0-4 volume steps (0/50/75/100%/+3 dB), 7 track
+# selector. Each column is one track.
 
 schemaVersion: 2
 layout: tracks
@@ -62,72 +61,6 @@ pads:
   - pad: 63
     role: track
     track: track-8
-
-  - pad: 48
-    role: fx
-    track: track-1
-    hot: 0
-  - pad: 49
-    role: fx
-    track: track-2
-    hot: 0
-  - pad: 50
-    role: fx
-    track: track-3
-    hot: 0
-  - pad: 51
-    role: fx
-    track: track-4
-    hot: 0
-  - pad: 52
-    role: fx
-    track: track-5
-    hot: 0
-  - pad: 53
-    role: fx
-    track: track-6
-    hot: 0
-  - pad: 54
-    role: fx
-    track: track-7
-    hot: 0
-  - pad: 55
-    role: fx
-    track: track-8
-    hot: 0
-
-  - pad: 40
-    role: fx
-    track: track-1
-    hot: 1
-  - pad: 41
-    role: fx
-    track: track-2
-    hot: 1
-  - pad: 42
-    role: fx
-    track: track-3
-    hot: 1
-  - pad: 43
-    role: fx
-    track: track-4
-    hot: 1
-  - pad: 44
-    role: fx
-    track: track-5
-    hot: 1
-  - pad: 45
-    role: fx
-    track: track-6
-    hot: 1
-  - pad: 46
-    role: fx
-    track: track-7
-    hot: 1
-  - pad: 47
-    role: fx
-    track: track-8
-    hot: 1
 
   - pad: 0
     role: volume

@@ -62,6 +62,7 @@ export function buildLaneTracks(
         solo: patch?.solo === true,
         audible: true,
         armed: recorded?.armed ?? false,
+        monitored: recorded?.monitored ?? true,
         recordMode: recorded?.recordMode === "audio" ? "audio" : "midi",
         overdub: recorded?.overdub ?? true,
         midiInput: {

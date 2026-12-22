@@ -1,7 +1,6 @@
 import type {
   ControlState,
   ControlTrack,
-  ControlTrackHotFx,
   ControlTrackMidiInput,
 } from "../../api/client";
 import {
@@ -35,28 +34,6 @@ function withSelectedTrack(state: ControlState, index: number): ControlState {
       ...candidate,
       selected: candidate.index === index,
     })),
-  };
-}
-
-function withToggledHotFx(
-  state: ControlState,
-  index: number,
-  hot: number,
-): ControlState {
-  return {
-    ...state,
-    tracks: (state.tracks ?? []).map((track) =>
-      track.index !== index
-        ? track
-        : {
-            ...track,
-            hotFx: track.hotFx.map((entry) =>
-              entry.index === hot
-                ? { ...entry, bypassed: !entry.bypassed }
-                : entry,
-            ),
-          },
-    ),
   };
 }
 
@@ -115,39 +92,6 @@ function withTrackGain(
   };
 }
 
-function withHotFxAssignment(
-  state: ControlState,
-  index: number,
-  hot: number,
-  insertId: string,
-  name: string,
-  bypassed: boolean,
-): ControlState {
-  return {
-    ...state,
-    tracks: (state.tracks ?? []).map((track) => {
-      if (track.index !== index) return track;
-
-      const cleared = insertId.length
-        ? track.hotFx.map((entry): ControlTrackHotFx =>
-            entry.index !== hot && entry.id === insertId
-              ? { ...entry, id: "", name: "", bypassed: false }
-              : entry,
-          )
-        : track.hotFx;
-
-      return {
-        ...track,
-        hotFx: cleared.map((entry) =>
-          entry.index === hot
-            ? { ...entry, id: insertId, name, bypassed }
-            : entry,
-        ),
-      };
-    }),
-  };
-}
-
 interface PendingTrackChange {
   readonly id: number;
   readonly apply: (state: ControlState) => ControlState;
@@ -192,25 +136,6 @@ export async function renameTrack(
   );
 }
 
-export async function toggleTrackFx(
-  index: number,
-  hot: number,
-): Promise<boolean> {
-  const track = trackAt(ctx().getSnapshot().state, index);
-  const assigned =
-    track?.hotFx.some((entry) => entry.index === hot && entry.id.length > 0) ??
-    false;
-
-  if (!assigned) return false;
-
-  return run(
-    "track:toggle-fx",
-    "Could not toggle Hot FX",
-    (state) => withToggledHotFx(state, index, hot),
-    () => ctx().api.toggleTrackFx(index, hot),
-  );
-}
-
 export async function setTrackMidiInput(
   index: number,
   midiInput: ControlTrackMidiInput,
@@ -249,39 +174,6 @@ export async function setTrackVolume(
     "Could not set track volume",
     (state) => withTrackGain(state, index, clamped),
     () => ctx().api.setTrackVolume(index, clamped),
-  );
-}
-
-export async function assignTrackHotFx(
-  index: number,
-  hot: number,
-  insertId: string | null,
-): Promise<boolean> {
-  const track = trackAt(ctx().getSnapshot().state, index);
-
-  if (track === null || hot < 0 || hot > 1) return false;
-
-  const id = insertId ?? "";
-  const chain =
-    ctx().getSnapshot().fxSlot === track.slot
-      ? ctx().getSnapshot().fxChain
-      : null;
-  const insert = chain?.inserts.find((candidate) => candidate.id === id);
-  const name = insert?.name ?? "";
-
-  return run(
-    "track:assign-fx",
-    "Could not assign Hot FX",
-    (state) =>
-      withHotFxAssignment(
-        state,
-        index,
-        hot,
-        id,
-        name,
-        insert?.bypassed ?? false,
-      ),
-    () => ctx().api.assignTrackFx(index, hot, id),
   );
 }
 

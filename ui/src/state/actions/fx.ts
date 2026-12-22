@@ -15,6 +15,42 @@ import { ctx } from "../runtime/action-context";
 import { failureToast, messageOf } from "../utils/errors";
 
 let _fxSequence = 0;
+const _fxPrefetching = new Set<number>();
+
+function cacheChain(
+  cache: Readonly<Record<number, ControlFxChain>>,
+  slot: number,
+  chain: ControlFxChain,
+): Readonly<Record<number, ControlFxChain>> {
+  return { ...cache, [slot]: chain };
+}
+
+export async function prefetchFxChain(slot: number): Promise<void> {
+  if (!Number.isInteger(slot) || slot < 0) return;
+
+  const snapshot = ctx().getSnapshot();
+
+  if (snapshot.fxSlot === slot && snapshot.fxChain !== null) return;
+  if (snapshot.fxCache[slot] !== undefined) return;
+  if (_fxPrefetching.has(slot)) return;
+
+  _fxPrefetching.add(slot);
+
+  try {
+    const chain = await ctx().api.getFxChain(slot);
+    const current = ctx().getSnapshot();
+
+    ctx().patch({
+      fxCache: cacheChain(current.fxCache, slot, chain),
+      ...(current.fxSlot === slot
+        ? { fxChain: chain, fxBusy: false, fxError: null }
+        : {}),
+    });
+  } catch {
+  } finally {
+    _fxPrefetching.delete(slot);
+  }
+}
 
 export async function loadFxChain(
   slot: number,
@@ -34,9 +70,12 @@ export async function loadFxChain(
   try {
     const chain = await ctx().api.getFxChain(slot);
 
+    const current = ctx().getSnapshot();
+
     ctx().patch({
       fxChain: chain,
       fxSlot: slot,
+      fxCache: cacheChain(current.fxCache, slot, chain),
       fxBusy: false,
       fxError: null,
     });
@@ -86,6 +125,29 @@ export async function addFxInsert(
     () => ctx().api.addFxInsert(slot, insert),
     null,
   );
+}
+
+export async function addEffectToSlot(
+  slot: number,
+  build: (
+    existingIds: readonly string[],
+  ) => ControlFxInsertRequest | null,
+): Promise<boolean> {
+  const snapshot = ctx().getSnapshot();
+  let chain = snapshot.fxSlot === slot ? snapshot.fxChain : null;
+
+  if (chain === null) {
+    try {
+      chain = await ctx().api.getFxChain(slot);
+    } catch {
+      chain = null;
+    }
+  }
+
+  const existing = chain?.inserts.map((insert) => insert.id) ?? [];
+  const insert = build(existing);
+
+  return insert === null ? false : addFxInsert(slot, insert);
 }
 
 export async function updateFxInsert(
@@ -168,30 +230,49 @@ async function runFx(
   const sequence = _fxSequence + 1;
   _fxSequence = sequence;
 
+  const optimisticCache =
+    optimistic !== null
+      ? cacheChain(ctx().getSnapshot().fxCache, slot, optimistic)
+      : ctx().getSnapshot().fxCache;
+
   ctx().patch({
     fxBusy: true,
     fxError: null,
-    ...(optimistic !== null ? { fxChain: optimistic, fxSlot: slot } : {}),
+    ...(optimistic !== null
+      ? { fxChain: optimistic, fxSlot: slot, fxCache: optimisticCache }
+      : {}),
   });
 
   try {
     const chain = await request();
 
-    if (sequence === _fxSequence)
+    if (sequence === _fxSequence) {
+      const current = ctx().getSnapshot();
+
       ctx().patch({
         fxChain: chain,
         fxSlot: slot,
+        fxCache: cacheChain(current.fxCache, slot, chain),
         fxBusy: false,
         fxError: null,
       });
+    }
 
     return true;
   } catch (error) {
     if (sequence === _fxSequence) {
+      const current = ctx().getSnapshot();
+
       ctx().patch({
         fxBusy: false,
         fxError: messageOf(error),
-        ...(previous !== null ? { fxChain: previous, fxSlot: slot } : {}),
+        ...(previous !== null
+          ? {
+              fxChain: previous,
+              fxSlot: slot,
+              fxCache: cacheChain(current.fxCache, slot, previous),
+            }
+          : {}),
       });
     }
 

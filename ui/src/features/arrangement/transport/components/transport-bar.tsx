@@ -1,4 +1,5 @@
-import type { ReactElement } from "react";
+import { useLayoutEffect, useState, type ReactElement } from "react";
+import { createPortal } from "react-dom";
 
 import type {
   ControlRecordingState,
@@ -7,7 +8,6 @@ import type {
 } from "../../../../api/client";
 import type { ArrangementEngineSummary } from "../../types/arrangement-types";
 import { recordingPhaseOf } from "../../utils/recording-model";
-import { RecordingReadout } from "../../components/recording-readout";
 import type { TimeSignature } from "../../utils/timeline-model";
 import type { TimelineViewportModel } from "../../hooks/use-timeline-viewport";
 import { PositionDisplay } from "./position-display";
@@ -116,17 +116,14 @@ export function TransportBar({
   };
 
   const historyDisabled = transportDisabled || recordingActive || finalizing;
+  const [topbarSlot, setTopbarSlot] = useState<HTMLElement | null>(null);
 
-  return (
-    <div
-      className="sticky top-[0] z-[20] flex flex-none flex-wrap items-center justify-between gap-[6px_10px] p-[6px_8px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius)] [background:var(--ih-panel-gradient)] shadow-[0_2px_8px_rgb(0_0_0_/_28%)] max-[900px]:p-[5px_6px] max-[640px]:flex-nowrap max-[640px]:overflow-x-auto max-[640px]:overflow-y-hidden max-[640px]:[scrollbar-width:thin] arrangement-transport-bar"
-      data-testid="arrangement-transport-bar"
-      data-playing={playing ? "true" : "false"}
-      data-recording={recordingActive ? "true" : "false"}
-      data-tempo-locked={tempoLocked ? "true" : "false"}
-      data-offline={offline ? "true" : "false"}
-    >
-      <div className="flex flex-wrap items-center gap-[6px_8px] min-w-[0] max-[640px]:flex-none max-[640px]:flex-nowrap arrangement-transport-bar__main">
+  useLayoutEffect(() => {
+    setTopbarSlot(document.querySelector<HTMLElement>('[data-testid="app-topbar-slot"]'));
+  }, []);
+
+  const mainControls = (
+      <div className="flex flex-none flex-nowrap items-center gap-[5px] min-w-[0] arrangement-transport-bar__main">
         <TransportButtons
           playing={playing}
           countingIn={countingIn}
@@ -173,13 +170,6 @@ export function TransportBar({
           ppq={ppq}
           timeSignature={timeSignature}
           recordingState={recordingState}
-        />
-
-        <RecordingReadout
-          recording={recording}
-          transport={transport}
-          ppq={ppq}
-          bpm={transport?.bpm ?? 120}
         />
 
         <TempoControl
@@ -244,7 +234,18 @@ export function TransportBar({
           </button>
         </div>
       </div>
+  );
 
+  const controls = (
+    <div
+      className="flex w-full min-w-0 flex-nowrap items-center gap-[6px] arrangement-transport-bar"
+      data-testid="arrangement-transport-bar"
+      data-playing={playing ? "true" : "false"}
+      data-recording={recordingActive ? "true" : "false"}
+      data-tempo-locked={tempoLocked ? "true" : "false"}
+      data-offline={offline ? "true" : "false"}
+    >
+      {mainControls}
       <TransportViewControls
         viewport={viewport}
         ppq={ppq}
@@ -260,8 +261,20 @@ export function TransportBar({
         }}
         onToggleShortcuts={onToggleShortcuts}
       />
+    </div>
+  );
+
+  return (
+    <>
+      {topbarSlot !== null ? (
+        createPortal(controls, topbarSlot)
+      ) : (
+        <div className="sticky top-[0] z-[20] flex-none p-[6px_8px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius)] [background:var(--ih-panel-gradient)]">
+          {controls}
+        </div>
+      )}
 
       <ShortcutsHelp open={shortcutsOpen} onClose={onToggleShortcuts} />
-    </div>
+    </>
   );
 }

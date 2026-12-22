@@ -32,12 +32,6 @@ Controller::TrackLedSnapshot trackLedSnapshotFor(const Api::StateSnapshot& snaps
         track.volumeStep = source.volumeStep;
         track.colorIndex = static_cast<int>(index);
 
-        for (std::size_t hot = 0; hot < track.hotFx.size() && hot < source.hotFx.size(); ++hot) {
-            const auto& entry = source.hotFx[hot];
-            track.hotFx[hot].assigned = !entry.id.empty();
-            track.hotFx[hot].enabled = !entry.bypassed;
-        }
-
         result.tracks.push_back(track);
     }
 
@@ -45,8 +39,7 @@ Controller::TrackLedSnapshot trackLedSnapshotFor(const Api::StateSnapshot& snaps
 }
 
 void applyTrackPadAction(Api::StateStore& state, const Controller::PadBinding& binding) {
-    if (binding.role != Controller::PadRole::fx && binding.role != Controller::PadRole::volume)
-        return;
+    if (binding.role != Controller::PadRole::volume) return;
 
     const auto snapshot = state.snapshot();
     const int index = trackIndexForSlot(snapshot, binding.slot);
@@ -56,11 +49,6 @@ void applyTrackPadAction(Api::StateStore& state, const Controller::PadBinding& b
     if (snapshot.tracks[static_cast<std::size_t>(index)].instrument.kind == "empty") return;
 
     std::string error;
-
-    if (binding.role == Controller::PadRole::fx) {
-        (void)state.toggleTrackFx(index, binding.hot, error);
-        return;
-    }
 
     const auto action = Controller::trackPadActionFor(binding);
 

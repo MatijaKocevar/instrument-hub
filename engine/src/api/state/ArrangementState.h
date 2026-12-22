@@ -15,6 +15,7 @@ struct ArrangementTrackState {
     std::string name;
     int slot = -1;
     bool armed = false;
+    bool monitored = true;
     std::string recordMode = "midi";
     bool overdub = true;
     bool active = false;

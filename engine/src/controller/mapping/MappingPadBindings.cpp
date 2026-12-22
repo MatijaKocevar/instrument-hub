@@ -43,13 +43,11 @@ bool readRole(const YamlValue& padValue, PadRole& role, MappingError& error) {
 
     if (roleName == "track")
         role = PadRole::track;
-    else if (roleName == "fx")
-        role = PadRole::fx;
     else if (roleName == "volume")
         role = PadRole::volume;
     else
         return fail(error, *roleValue,
-                    "unknown pad role '" + roleName + "' (expected track, fx or volume)");
+                    "unknown pad role '" + roleName + "' (expected track or volume)");
 
     return true;
 }
@@ -61,8 +59,6 @@ bool decodeTrackPad(const YamlValue& padValue, SetMapping& out, MappingError& er
 
     if (role == PadRole::track) {
         if (!checkKeys(padValue, {"pad", "role", "track"}, error)) return false;
-    } else if (role == PadRole::fx) {
-        if (!checkKeys(padValue, {"pad", "role", "track", "hot"}, error)) return false;
     } else if (!checkKeys(padValue, {"pad", "role", "track", "step"}, error)) {
         return false;
     }
@@ -98,21 +94,10 @@ bool decodeTrackPad(const YamlValue& padValue, SetMapping& out, MappingError& er
     if (role == PadRole::track && row != 7)
         return fail(error, *padNumber, "track pads belong on row 7");
 
-    if (role == PadRole::fx && row != 5 && row != 6)
-        return fail(error, *padNumber, "fx pads belong on rows 5 and 6");
-
     if (role == PadRole::volume && row > 4)
         return fail(error, *padNumber, "volume pads belong on rows 0..4");
 
-    if (role == PadRole::fx) {
-        const auto* hot = padValue.find("hot");
-
-        if (hot == nullptr) return fail(error, padValue, "an fx pad entry needs hot");
-
-        if (!readInt(*hot, binding.hot, error, "fx hot")) return false;
-
-        if (binding.hot < 0 || binding.hot > 1) return fail(error, *hot, "fx hot must be 0 or 1");
-    } else if (role == PadRole::volume) {
+    if (role == PadRole::volume) {
         const auto* step = padValue.find("step");
 
         if (step == nullptr) return fail(error, padValue, "a volume pad entry needs step");
@@ -141,6 +126,12 @@ bool decodePads(const YamlValue& root, SetMapping& out, MappingError& error) {
     for (const auto& padValue : pads->sequence) {
         if (padValue.kind != YamlKind::mapping)
             return fail(error, padValue, "a pad entry must be a mapping");
+
+        const auto* roleValue = padValue.find("role");
+
+        if (roleValue != nullptr && roleValue->kind == YamlKind::scalar &&
+            roleValue->scalar == "fx")
+            continue;
 
         if (!decodeTrackPad(padValue, out, error)) return false;
     }

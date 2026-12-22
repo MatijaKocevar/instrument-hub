@@ -535,6 +535,7 @@ private:
     std::mutex arrangementControlMutex;
     mutable std::mutex arrangementPlaybackMutex;
     std::atomic<bool> arrangementActiveFlag{false};
+    std::atomic<std::uint64_t> arrangementMonitorMask{0};
     std::vector<int> arrangementRequestedSlots;
     std::vector<int> arrangementWarmSlots;
     std::vector<std::string> arrangementLimitErrors;

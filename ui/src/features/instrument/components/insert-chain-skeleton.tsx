@@ -12,7 +12,7 @@ export function InsertChainSkeleton(): ReactElement {
       >
         {[0, 1].map((index) => (
           <li
-            className="flex flex-[0_0_264px] w-[264px] min-h-[172px] flex-col gap-[var(--ih-space-1)] p-[10px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius)] [background:var(--ih-panel-raised)] shadow-[var(--ih-shadow)] max-[720px]:basis-[240px] max-[720px]:w-[240px] [.stage\_\_instrument_&]:min-h-[150px] max-[900px]:[.stage\_\_instrument_&]:min-h-[172px] instrument__insert pointer-events-none instrument__insert--skeleton"
+            className="flex flex-none w-[288px] h-full min-h-0 flex-col gap-[var(--ih-space-1)] p-[10px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius)] [background:var(--ih-panel-raised)] shadow-[var(--ih-shadow)] max-[720px]:basis-[240px] max-[720px]:w-[240px]  instrument__insert pointer-events-none instrument__insert--skeleton"
             key={index}
             aria-hidden="true"
           >

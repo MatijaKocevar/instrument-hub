@@ -2,7 +2,6 @@
 
 #include "controller/mapping/MappingDiagnostics.h"
 
-#include <algorithm>
 #include <array>
 #include <set>
 #include <string>
@@ -56,32 +55,6 @@ bool decodeTracks(const YamlValue& root, SetMapping& out, MappingError& error) {
 
         if (slots[static_cast<std::size_t>(track.slot)].has_value())
             return fail(error, *slot, "duplicate track slot " + std::to_string(track.slot));
-
-        if (const auto* hotFx = trackValue.find("hotFx")) {
-            if (hotFx->kind != YamlKind::sequence)
-                return fail(error, *hotFx, "track hotFx must be a sequence");
-
-            if (static_cast<int>(hotFx->sequence.size()) > SetMapping::maximumHotFx)
-                return fail(error, *hotFx,
-                            "track hotFx takes at most " +
-                                std::to_string(SetMapping::maximumHotFx) + " insert ids");
-
-            for (const auto& fxValue : hotFx->sequence) {
-                std::string fxId;
-
-                if (!readString(fxValue, fxId, error, "track hotFx insert id", true)) return false;
-
-                if (fxId.empty()) {
-                    track.hotFx.push_back({});
-                    continue;
-                }
-
-                if (std::find(track.hotFx.begin(), track.hotFx.end(), fxId) != track.hotFx.end())
-                    return fail(error, fxValue, "duplicate track hotFx insert '" + fxId + "'");
-
-                track.hotFx.push_back(std::move(fxId));
-            }
-        }
 
         ids.insert(track.id);
         slots[static_cast<std::size_t>(track.slot)] = std::move(track);

@@ -17,6 +17,7 @@ juce::var arrangementTrackToVar(const ArrangementTrackState& track) {
     trackObject->setProperty("name", juce::String(track.name));
     trackObject->setProperty("slot", track.slot);
     trackObject->setProperty("armed", track.armed);
+    trackObject->setProperty("monitored", track.monitored);
     trackObject->setProperty("recordMode", juce::String(track.recordMode));
     trackObject->setProperty("overdub", track.overdub);
     trackObject->setProperty("active", track.active);

@@ -147,8 +147,6 @@ public:
     bool renameTrack(int index, const std::string& name, std::string& error);
     bool setTrackGain(int index, double gain, std::string& error);
     bool setTrackVolumeStep(int index, int step, std::string& error);
-    bool toggleTrackFx(int index, int hot, std::string& error);
-    bool assignTrackFx(int index, int hot, const std::string& insertId, std::string& error);
 
     using MidiSourceValidator = std::function<bool(const std::string& sourceId)>;
     void setMidiSourceValidator(MidiSourceValidator validator);

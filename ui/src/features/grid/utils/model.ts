@@ -56,7 +56,6 @@ function trackInputs(state: ControlState): TrackGridTrackInput[] {
         pan: patch?.pan ?? 0,
         mute: patch?.mute ?? false,
         solo: patch?.solo ?? false,
-        hotFx: track.hotFx,
       };
     });
 }

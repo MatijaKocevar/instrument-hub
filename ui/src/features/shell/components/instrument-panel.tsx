@@ -1,13 +1,16 @@
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 
 import { followsArmedSlot, InstrumentPage, MasterPage } from "../../instrument";
+import { insertRequestForEffect } from "../../grid";
 import type { ShellData } from "../hooks/use-shell-data";
 import * as actions from "../../../state/actions";
 
 export function InstrumentPanel({
   shell,
+  extraControls,
 }: {
   readonly shell: ShellData;
+  readonly extraControls?: ReactNode;
 }): ReactElement {
   const {
     app,
@@ -18,6 +21,12 @@ export function InstrumentPanel({
     instrumentPatch,
     track,
   } = shell;
+  const instrumentChain =
+    instrumentSlot === null
+      ? null
+      : app.fxSlot === instrumentSlot
+        ? app.fxChain
+        : (app.fxCache[instrumentSlot] ?? null);
 
   if (master) {
     return (
@@ -25,12 +34,20 @@ export function InstrumentPanel({
         chain={app.masterFxChain}
         chainUnavailable={app.masterFxError !== null}
         chainBusy={app.masterFxBusy}
-        plugins={app.plugins?.plugins ?? null}
         gain={state?.settings.masterGain ?? 1}
         balance={state?.settings.masterBalance ?? 0}
         loading={state === null}
-        onAddInsert={(insert) => {
-          void actions.addMasterFxInsert(insert);
+        onDropEffect={(payload) => {
+          const existing = (app.masterFxChain?.inserts ?? []).map(
+            (insert) => insert.id,
+          );
+          const insert = insertRequestForEffect(
+            payload,
+            existing,
+            app.plugins?.plugins ?? [],
+          );
+
+          if (insert !== null) void actions.addMasterFxInsert(insert);
         }}
         onRemoveInsert={(index) => {
           void actions.removeMasterFxInsert(index);
@@ -56,7 +73,7 @@ export function InstrumentPanel({
       patch={instrumentPatch}
       armedSlot={armedSlot}
       following={followsArmedSlot(armedSlot)}
-      chain={app.fxSlot === instrumentSlot ? app.fxChain : null}
+      chain={instrumentChain}
       chainUnavailable={app.fxSlot === instrumentSlot && app.fxError !== null}
       chainBusy={app.fxBusy}
       sourceBusy={app.sourceBusy}
@@ -67,6 +84,7 @@ export function InstrumentPanel({
       plugins={app.plugins?.plugins ?? null}
       pluginsUnavailable={app.pluginError !== null}
       audioInputs={app.audio?.inputChannels ?? null}
+      {...(extraControls !== undefined ? { extraControls } : {})}
       track={track}
       loading={state === null}
       onSourceChange={(slot, source) => {
@@ -81,8 +99,16 @@ export function InstrumentPanel({
       onCaptureState={(slot) => {
         void actions.savePatchSound(slot);
       }}
-      onAddInsert={(slot, insert) => {
-        void actions.addFxInsert(slot, insert);
+      onDropEffect={(payload) => {
+        if (instrumentSlot === null) return;
+
+        void actions.addEffectToSlot(instrumentSlot, (existing) =>
+          insertRequestForEffect(
+            payload,
+            existing,
+            app.plugins?.plugins ?? [],
+          ),
+        );
       }}
       onRemoveInsert={(slot, index) => {
         void actions.removeFxInsert(slot, index);
@@ -100,9 +126,6 @@ export function InstrumentPanel({
       onReadMeter={(slot, index) => actions.getFxMeter(slot, index)}
       onRetryChain={(slot) => {
         void actions.loadFxChain(slot, { force: true });
-      }}
-      onAssignHotFx={(trackIndex, hot, insertId) => {
-        void actions.assignTrackHotFx(trackIndex, hot, insertId);
       }}
       onRenameTrack={(trackIndex, name) => {
         void actions.renameTrack(trackIndex, name);

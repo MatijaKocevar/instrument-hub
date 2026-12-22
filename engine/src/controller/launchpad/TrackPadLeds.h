@@ -3,15 +3,9 @@
 #include "controller/LaunchpadLed.h"
 #include "controller/MappingModel.h"
 
-#include <array>
 #include <vector>
 
 namespace Controller {
-
-struct TrackHotFxLed {
-    bool assigned = false;
-    bool enabled = true;
-};
 
 struct TrackLedState {
     int slot = -1;
@@ -19,7 +13,6 @@ struct TrackLedState {
     bool selected = false;
     bool hasInstrument = true;
     int volumeStep = SetMapping::maximumVolumeStep;
-    std::array<TrackHotFxLed, SetMapping::maximumHotFx> hotFx{};
 };
 
 struct TrackLedSnapshot {

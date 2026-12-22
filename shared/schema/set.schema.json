@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://instrument-hub.local/schema/set.schema.json",
   "title": "Instrument Hub set mapping",
-  "description": "The hot-reloadable set mapping for the eight-track performance grid. Tracks are columns; pads select tracks, toggle hot FX and set volume steps.",
+  "description": "The hot-reloadable set mapping for the eight-track performance grid. Tracks are columns; pads select tracks and set volume steps.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schemaVersion", "layout", "tracks", "pads"],
@@ -44,13 +44,12 @@
       "items": { "$ref": "#/$defs/scene" }
     },
     "pads": {
-      "description": "Track pad roles: row 7 selects a track, rows 6/5 toggle hot FX 0/1, rows 4..0 select volume steps.",
+      "description": "Track pad roles: row 7 selects a track, rows 4..0 select volume steps.",
       "type": "array",
       "maxItems": 64,
       "items": {
         "oneOf": [
           { "$ref": "#/$defs/padTrack" },
-          { "$ref": "#/$defs/padFx" },
           { "$ref": "#/$defs/padVolume" }
         ]
       }
@@ -178,27 +177,6 @@
         "track": { "$ref": "#/$defs/trackReference" }
       }
     },
-    "padFx": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["pad", "role", "track", "hot"],
-      "properties": {
-        "pad": {
-          "type": "integer",
-          "minimum": 40,
-          "maximum": 55
-        },
-        "role": {
-          "const": "fx"
-        },
-        "track": { "$ref": "#/$defs/trackReference" },
-        "hot": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 1
-        }
-      }
-    },
     "padVolume": {
       "type": "object",
       "additionalProperties": false,
@@ -237,15 +215,6 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 7
-        },
-        "hotFx": {
-          "description": "Up to two insert ids from the track instrument's FX chain.",
-          "type": "array",
-          "maxItems": 2,
-          "items": {
-            "type": "string",
-            "minLength": 1
-          }
         }
       }
     }

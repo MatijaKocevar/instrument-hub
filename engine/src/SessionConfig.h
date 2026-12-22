@@ -73,7 +73,6 @@ struct SessionTrackConfig {
     std::string id;
     std::string name;
     int slot = -1;
-    std::vector<std::string> hotFx;
     MidiInputRoute midiInput;
 };
 

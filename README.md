@@ -9,8 +9,8 @@ instantly, and the same control API drives the desktop UI and a tablet remote.
 
 ## Highlights
 
-- Eight-track performance grid with instruments, FX chains, two hot FX and a
-  five-step mixer fader.
+- Eight-track performance grid with instruments, FX chains and a five-step
+  mixer fader.
 - Arrangement workspace with a multitrack timeline, MIDI/audio recording,
   transport and loop controls, clip editing, a MIDI piano roll and an audio
   waveform editor.

@@ -74,8 +74,6 @@ export type {
   ControlSlot,
   ControlState,
   ControlTrack,
-  ControlTrackFxAssignRequest,
-  ControlTrackHotFx,
   ControlTrackMidiInput,
   ControlTrackUpdate,
   ControlTransport,

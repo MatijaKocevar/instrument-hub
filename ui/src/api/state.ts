@@ -45,19 +45,6 @@ export interface StateEndpoints {
     options?: { signal?: AbortSignal },
   ): Promise<ControlState>;
 
-  toggleTrackFx(
-    index: number,
-    hot: number,
-    options?: { signal?: AbortSignal },
-  ): Promise<ControlState>;
-
-  assignTrackFx(
-    index: number,
-    hot: number,
-    insertId: string,
-    options?: { signal?: AbortSignal },
-  ): Promise<ControlState>;
-
   setTrackVolume(
     index: number,
     gain: number,
@@ -154,8 +141,7 @@ export function isControlState(value: unknown): value is ControlState {
         track.midiActivity !== null &&
         typeof track.midiActivity === "object" &&
         typeof track.midiActivity.count === "number" &&
-        typeof track.midiActivity.lastActivityMs === "number" &&
-        Array.isArray(track.hotFx),
+        typeof track.midiActivity.lastActivityMs === "number",
     ) &&
     Array.isArray(candidate.families) &&
     candidate.families.every(
@@ -173,18 +159,6 @@ export function isControlState(value: unknown): value is ControlState {
             typeof patch.name === "string" &&
             typeof patch.colorIndex === "number",
         ),
-    ) &&
-    candidate.master !== null &&
-    typeof candidate.master === "object" &&
-    Array.isArray(candidate.master.fx) &&
-    candidate.master.fx.every(
-      (fx) =>
-        fx !== null &&
-        typeof fx === "object" &&
-        typeof fx.index === "number" &&
-        typeof fx.id === "string" &&
-        typeof fx.name === "string" &&
-        typeof fx.bypassed === "boolean",
     ) &&
     typeof candidate.settings?.masterGain === "number" &&
     typeof candidate.settings?.masterBalance === "number" &&
@@ -368,47 +342,6 @@ export function createStateEndpoints(
 
     async setTrackMidiInput(index, midiInput, requestOptions) {
       return patchTrack(index, { midiInput }, requestOptions);
-    },
-
-    async toggleTrackFx(index, hot, requestOptions) {
-      const { data, error, response } = await client.POST(
-        "/tracks/{index}/fx/{hot}/toggle",
-        {
-          params: { path: { index, hot } },
-          ...(requestOptions?.signal !== undefined
-            ? { signal: requestOptions.signal }
-            : {}),
-        },
-      );
-
-      return requireState(
-        guard,
-        data,
-        error,
-        response.status,
-        `POST /tracks/${String(index)}/fx/${String(hot)}/toggle`,
-      );
-    },
-
-    async assignTrackFx(index, hot, insertId, requestOptions) {
-      const { data, error, response } = await client.POST(
-        "/tracks/{index}/fx/{hot}/assign",
-        {
-          params: { path: { index, hot } },
-          body: { insertId },
-          ...(requestOptions?.signal !== undefined
-            ? { signal: requestOptions.signal }
-            : {}),
-        },
-      );
-
-      return requireState(
-        guard,
-        data,
-        error,
-        response.status,
-        `POST /tracks/${String(index)}/fx/${String(hot)}/assign`,
-      );
     },
 
     async setTrackVolume(index, gain, requestOptions) {

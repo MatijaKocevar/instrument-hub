@@ -65,11 +65,20 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Rename a performance track
-         * @description Sets the display name for track `index` (0-7). The name is trimmed
-         *     and must not be empty. The slot, family and patch display names follow
-         *     the track so the instrument page shows the same label. Emits a `track`
-         *     state event and is written to the project mapping on autosave.
+         * Rename a performance track or update its MIDI input route
+         * @description Updates track `index` (0-7). At least one of `name` or `midiInput` is
+         *     required. `name` is trimmed and must not be empty; the slot, family and
+         *     patch display names follow the track so the instrument page shows the
+         *     same label and it is written to the project mapping on autosave.
+         *     `midiInput` sets the track's live MIDI input route: `source` is `all`
+         *     or an input id from `GET /midi` (`inputs[].id`); the reserved virtual
+         *     id `virtual:local` is the stable id for future app-local performance
+         *     input (channels 1-16, no local note path is emitted yet). `channel`
+         *     is `0` for Omni or `1-16`. The route applies live without rebuilding
+         *     the audio graph, is persisted in the project `.ihub` manifest, and is
+         *     included in `GET /state` under each track. Sampling a track also
+         *     increments its `midiActivity` counter and timestamp. Emits a `track`
+         *     state event.
          */
         patch: operations["renameTrack"];
         trace?: never;
@@ -92,52 +101,6 @@ export interface paths {
          *     Only available when `GET /state` reports `layout: tracks`.
          */
         post: operations["selectTrack"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/tracks/{index}/fx/{hot}/toggle": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Toggle a track's hot FX insert
-         * @description Toggles bypass on the insert assigned as hot FX `hot` (`0` or `1`)
-         *     for track `index`. The insert is identified by the track's mapping
-         *     hot-FX assignment, so an unassigned or missing insert is rejected.
-         *     Emits a `track` state event.
-         */
-        post: operations["toggleTrackFx"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/tracks/{index}/fx/{hot}/assign": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Assign a track's hot FX insert
-         * @description Assigns `insertId` to hot FX `hot` (`0` or `1`) for track `index`.
-         *     An empty string clears the slot. The insert must exist in the live
-         *     chain; assigning an insert already used by the other hot slot moves
-         *     it, so the two assignments stay distinct. Emits a `track` state event.
-         */
-        post: operations["assignTrackFx"];
         delete?: never;
         options?: never;
         head?: never;
@@ -185,7 +148,23 @@ export interface paths {
          * @description Every action writes through the project autosave path. `new` and
          *     `open` rebuild the session, so the grid, instruments and mixer follow
          *     the selected project. `close` flushes pending edits and detaches the
-         *     autosave target without stopping audio.
+         *     autosave target without stopping audio. Saves include arrangement
+         *     audio media as zip entries `media/<assetId>.wav` (32-bit float WAV
+         *     streamed without loading into memory) plus `audioAssets` metadata and
+         *     waveform peaks in `set.json` (schema v7, migrated from v1-v6). Writes
+         *     use a temporary file, flush, `.bak` copy and atomic rename so autosave
+         *     cannot leave a partial `.ihub`; finalized recording media is copied
+         *     from `<project>.spool/` into `<project>.media/` before archiving.
+         *     Opening validates the manifest, every media entry and size budget
+         *     before staging media atomically into `<project>.media/`, then decodes
+         *     asynchronously with status visible in `/state.arrangement.audioAssets`
+         *     and `/arrangement.audioAssets`. A newer unknown schema version,
+         *     oversized container/asset or corrupt clip reference returns a clear
+         *     error without closing the currently open project. Saving succeeds
+         *     while the transport is playing; `save`, `save-as`, `close`, `new` and
+         *     `open` are rejected with `400` while recording is active. Explicit
+         *     save prunes unreferenced audio assets and their project-media files
+         *     only when no current or undo/redo clip references them.
          */
         post: operations["updateProject"];
         delete?: never;
@@ -450,10 +429,10 @@ export interface paths {
         /**
          * Append or insert an effect
          * @description Creates one insert and places it at `position` (clamped; omitted or -1
-         *     appends). Built-in types are `eq`, `compressor`, `delay` and `reverb`;
-         *     `vst3` loads a plugin bundle from `path`. The response is the complete
-         *     chain after the change, and the same change is published as
-         *     `event.kind: "patch"` on `/events`.
+         *     appends). Built-in types are `eq`, `compressor`, `delay`, `reverb`,
+         *     `drive`, `limiter`, `gate`, `deesser`, `chorus` and `tuner`; `vst3` loads a plugin bundle from
+         *     `path`. The response is the complete chain after the change, and the
+         *     same change is published as `event.kind: "patch"` on `/events`.
          *
          *     Effect parameters are validated before anything is applied. See
          *     `FxInsert.parameters` for the built-in keys.
@@ -485,12 +464,72 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Bypass, balance, re-parameterise or move one insert
-         * @description Accepts a partial object: `bypassed`, `wet`, `parameters` and/or
-         *     `position`. `position` moves the insert within the chain (0 is first).
-         *     The response is the complete chain after the change.
+         * Bypass, balance, re-parameterise, rename or move one insert
+         * @description Accepts a partial object: `name`, `bypassed`, `wet`, `parameters`
+         *     and/or `position`. `position` moves the insert within the chain (0 is
+         *     first). The response is the complete chain after the change.
          */
         patch: operations["updateFxInsert"];
+        trace?: never;
+    };
+    "/patches/{slot}/fx/{index}/tuner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Fixed audio-graph slot index, 0 .. 63. */
+                slot: number;
+                /** @description 0-based insert index in the current chain. */
+                index: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * Read one tuner insert's current pitch reading
+         * @description Returns the latest analysis frame for the tuner insert at `index`.
+         *     The tuner is a pass-through insert: it never changes the audio, and it
+         *     keeps analysing even when the insert is bypassed. `valid` is false
+         *     while no stable pitch is present. `midiNote` is the nearest
+         *     equal-tempered note (A4 = 69) and `cents` is the offset from it.
+         */
+        get: operations["getFxTuner"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patches/{slot}/fx/{index}/meter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Fixed audio-graph slot index, 0 .. 63. */
+                slot: number;
+                /** @description 0-based insert index in the current chain. */
+                index: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * Read one insert's live meter value
+         * @description Returns the latest meter reading for the metered insert at `index`.
+         *     Built-in limiters report the current brickwall gain reduction in dB (0
+         *     means no limiting) with `open` always true. Built-in gates report the
+         *     current attenuation in dB (0 means fully open) and whether the gate is
+         *     open. Built-in de-essers report the current high-band gain reduction in
+         *     dB (0 means no reduction) with `open` always true. Inserts without a
+         *     meter return `404`.
+         */
+        get: operations["getFxMeter"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/patches/{slot}/fx/reorder": {
@@ -515,6 +554,80 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/master/fx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the master insert chain
+         * @description Returns the ordered inserts on the master bus, after the track mix and
+         *     before the master fader and limiter. `slot` is -1 for the master bus.
+         */
+        get: operations["getMasterFxChain"];
+        /**
+         * Replace the master insert chain
+         * @description Builds the complete master chain from `chain` in one atomic operation.
+         *     An empty array clears it.
+         */
+        put: operations["replaceMasterFxChain"];
+        /**
+         * Append or insert a master effect
+         * @description Same body as adding a patch insert. The response is the complete master
+         *     chain after the change.
+         */
+        post: operations["addMasterFxInsert"];
+        /** Clear the master insert chain */
+        delete: operations["clearMasterFxChain"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/master/fx/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reorder the master inserts
+         * @description `order` must be a permutation of the current insert indices;
+         *     `order[0]` becomes the first insert.
+         */
+        post: operations["reorderMasterFxChain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/master/fx/{index}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 0-based insert index in the current master chain. */
+                index: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove one master insert */
+        delete: operations["removeMasterFxInsert"];
+        options?: never;
+        head?: never;
+        /** Bypass, balance, re-parameterise, rename or move one master insert */
+        patch: operations["updateMasterFxInsert"];
         trace?: never;
     };
     "/settings": {
@@ -552,11 +665,726 @@ export interface paths {
         put?: never;
         /**
          * Start, stop or reposition the transport
-         * @description Accepts a partial JSON object. `bpm` is clamped by the engine to the
-         *     documented range; `positionSamples` is an absolute sample position at
-         *     the engine sample rate.
+         * @description Accepts a partial JSON object. Nested `loop` and `timeSignature`
+         *     objects merge with the current value. `bpm` is clamped by the engine
+         *     to the documented range; `positionSamples` is an absolute sample
+         *     position at the engine sample rate. When `playing` becomes true and
+         *     `countInBars` is greater than zero, the transport enters count-in
+         *     (`countingIn` true, `playing` false) and starts advancing after the
+         *     configured bars. If loop is enabled and the position is at or beyond
+         *     `loop.endTick`, the position wraps to `loop.startTick`. `tapTempo: true`
+         *     registers a tap tempo event and updates `bpm` once an estimate exists;
+         *     it is rejected with `409` while `tempoLocked` is true.
+         *     When arrangement mode is active, `playing: true` is rejected with
+         *     `409` while `/arrangement` reports `playbackState` `warming` or
+         *     `error` (including tracks whose audio assets are still loading or
+         *     failed); once `ready`, it starts multitrack MIDI and audio clip
+         *     playback. While the arrangement contains any audio clip,
+         *     `tempoLocked` is true and changing `bpm` is rejected with `409` so
+         *     recorded audio cannot drift out of sync (delete audio clips to unlock
+         *     tempo). When a recording is active, `playing: false` stops and
+         *     finalizes the recording atomically (equivalent to
+         *     `POST /recording/stop`), adding one MIDI or audio clip per armed track
+         *     that captured content to the arrangement.
          */
         post: operations["controlTransport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recording": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the MIDI and audio recording state and live preview
+         * @description Reports the arrangement recording lifecycle state: `idle`, `armed`
+         *     (at least one track armed), `count-in` (recording started and S02
+         *     count-in is running; no notes or audio are captured during count-in),
+         *     `recording`, `finalizing` (clips are being committed atomically to the
+         *     arrangement), or `error` (with an explanatory `error`). Includes the
+         *     live recording length, per-track previews (MIDI notes and CC64 sustain
+         *     events in clip-relative ticks; live audio frames, level and glitch
+         *     counters for audio tracks), capture overflow flags, the effective
+         *     latency compensation rule, the clip/asset metadata produced by the last
+         *     finalize, and the spool directory/journal path with recoverable take
+         *     count. `GET /state` exposes the same object under `recording`, and
+         *     `/events` broadcasts it while recording at a throttled rate.
+         */
+        get: operations["getRecording"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recording/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start MIDI and audio recording on armed tracks
+         * @description Requires arrangement mode to be active and ready (`/arrangement`
+         *     `active` and `ready` true) and at least one track armed through
+         *     `PATCH /arrangement/tracks/{trackId}`; otherwise returns `409` with a
+         *     clear error (also stored in `recording.error` with state `error`).
+         *     MIDI-armed and audio-armed tracks can coexist; each track has one
+         *     record mode at a time. An audio-armed track whose slot has no source
+         *     (empty instrument) is rejected with `409`. If the transport is stopped
+         *     it starts, entering S02 count-in when `countInBars` is greater than
+         *     zero; count-in is not recorded. If the transport is already playing,
+         *     recording starts at the current playhead. MIDI capture claims the
+         *     routed live events delivered to each armed track after the
+         *     source/channel filter and before its instrument; note-on
+         *     velocity/channel and CC64 sustain events are queued lock-free with
+         *     transport ticks at the block arrival offset minus latency
+         *     compensation (`deviceOutput + slotChain +
+         *     recordingLatencyCompensationMs`). Audio capture taps each armed
+         *     track's pre-FX live source output (before clip playback injection and
+         *     before FX) into a preallocated lock-free SPSC float stereo/mono ring
+         *     (131072 frames) and streams it from dedicated writer threads to a
+         *     32-bit float WAV in the project spool directory
+         *     (`<project-stem>.spool/`) while a crash-safe journal records take
+         *     metadata. Ring overflow drops frames, increments the glitch/dropped
+         *     counter and never blocks the audio callback. Existing clips on
+         *     audio-recorded tracks are muted/not captured while recording to avoid
+         *     feedback; monitoring stays through the live source + FX. With a loop
+         *     region MIDI takes either replace (`overdub: false`) or overdub
+         *     (`overdub: true`, default); audio takes keep the latest loop pass,
+         *     revealing on the next pass start. Saving the project while recording
+         *     is blocked with a clear error.
+         */
+        post: operations["startRecording"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recording/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop MIDI and audio recording and finalize clips
+         * @description Enters `finalizing`, stops capture, stops the transport, closes
+         *     incomplete held MIDI notes at the stop tick (or loop boundary),
+         *     releases sustain, drains audio capture rings, finalizes each WAV
+         *     (padding the 32-bit float header), computes min/max waveform peak
+         *     buckets and writes `<take>.peaks.json` in the spool, then atomically
+         *     adds one clip per armed track that captured content at the same start
+         *     tick (loop start when looping for the final audio pass, otherwise the
+         *     recording start playhead) with unique ids, one updated arrangement
+         *     revision and one undo entry. Audio clips carry `recordedSampleRate`,
+         *     `recordedBpm`, `sourceOffsetSamples` 0 and `lengthSamples` after the
+         *     leading latency compensation trim (`deviceOutput + slotChain +
+         *     recordingLatencyCompensationMs`, consistent with MIDI); clip start is
+         *     anchored in ticks at the recording start (or loop start after a loop
+         *     wrap) using the recorded BPM. Finalized media assets are registered
+         *     (`GET /recording/assets`) and the spool journal is updated. Returns
+         *     `recording.finalizedClips` (MIDI and audio), `recording.finalizedAssets`,
+         *     `recording.finalizedRevision`, the transport and an arrangement
+         *     revision summary. Calling stop while no recording is active returns
+         *     `409`; an audio take shorter than the latency trim or a WAV/peaks write
+         *     failure returns `400` with `recording.error` and state `error`.
+         */
+        post: operations["stopRecording"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recording/assets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List finalized and recovered audio media assets
+         * @description Lists every audio media asset known to the engine session: assets
+         *     finalized by audio recordings, assets extracted from the open project
+         *     `media/<assetId>.wav` entries, and placeholder error entries for
+         *     audio clips referencing unknown assets. `decodeStatus` reports the
+         *     off-audio-thread loader state (`loading`, `ready`, `error`);
+         *     `playbackSampleRate` is the project rate after optional linear
+         *     resampling from `recordedSampleRate`; `error` carries a clear message
+         *     for missing/corrupt/oversized assets (per-asset decoded budget 256 MiB,
+         *     cache budget 512 MiB, mono/stereo only). `GET
+         *     /recording/assets/{assetId}` returns the peaks buckets.
+         */
+        get: operations["listRecordingAssets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recording/assets/{assetId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read one audio media asset with waveform peaks
+         * @description Returns metadata and min/max waveform peak buckets for an audio asset
+         *     produced by audio recording or loaded from project media. Each bucket
+         *     covers `peakBucketFrames` source frames (256 by default); peaks are
+         *     preserved in the project manifest and regenerated on load when absent.
+         */
+        get: operations["getRecordingAsset"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recording/spool": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the recording spool journal state
+         * @description Returns the crash-safe spool journal for the current project:
+         *     spool directory, journal path, whether the journal exists on disk, and
+         *     all recorded takes with status `recording`, `finalized`, `interrupted`
+         *     or `failed`, including project path, track, clip and asset metadata.
+         *     In-progress takes that are no longer active in this process are
+         *     reported as `interrupted`; `recoverable` marks interrupted takes that
+         *     belong to the current project and have a readable WAV file;
+         *     `recoverableTakes` counts them. Files only created by this project are
+         *     ever written or removed from the spool.
+         */
+        get: operations["getRecordingSpool"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recording/spool/reload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reload and reconcile the recording spool journal from disk
+         * @description Re-reads `journal.json` from the project spool directory, marks any
+         *     lingering in-progress takes that are not active as `interrupted`,
+         *     inspects their WAV files to recover frame counts, persists the
+         *     reconciled journal and returns the refreshed state. Useful after a
+         *     forced interruption or external spool change.
+         */
+        post: operations["reloadRecordingSpool"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recording/spool/takes/{takeId}/recover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore an interrupted recording take into the arrangement
+         * @description Repairs the interrupted take's WAV header, validates it against the
+         *     project media/duration budgets, copies it and generated waveform peaks
+         *     into `<project>.media/`, registers an audio asset, adds an audio clip
+         *     at the recorded track/start tick/length with the take's name, colour,
+         *     gain, fades and mute state, and marks the spool take `finalized`.
+         *     Rejects `409` while recording is active or when the take belongs to
+         *     another project / is already finalized, and `404` for an unknown take.
+         *     Only files created in the project spool and media directories by this
+         *     project are touched.
+         */
+        post: operations["recoverRecordingSpoolTake"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recording/spool/takes/{takeId}/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Discard an interrupted or failed recording take
+         * @description Explicitly removes a non-finalized spool take created by the current
+         *     project from the journal and deletes only its WAV and peaks files
+         *     inside the project spool directory. Interrupted takes are never
+         *     deleted automatically; finalized takes and active recordings are
+         *     rejected with `409`.
+         */
+        post: operations["discardRecordingSpoolTake"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/arrangement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the arrangement snapshot
+         * @description Returns the authoritative arrangement snapshot: revision, undo/redo
+         *     availability, arrangement settings, per-track arm/record-mode/overdub
+         *     fields merged with the render-mode runtime state, all MIDI and audio
+         *     metadata clips, audio asset load statuses (`audioAssets`, including
+         *     `decodeStatus` `loading`/`ready`/`error` and error messages), and
+         *     read-only transport references. Audio clips play through their track's
+         *     pre-FX injection point (instrument + clip mixed, then FX and track
+         *     gain/mute/solo) using decoded PCM cached off the audio thread at the
+         *     project sample rate (linear resample from the recorded rate when they
+         *     differ; mono assets play on both channels). Audio clips play once
+         *     within `[startTick, startTick + lengthTicks)` and `lengthSamples` from
+         *     `sourceOffsetSamples` (audio clips have no loop field in the model);
+         *     overlapping clips on one track sum. `active`, `ready` and the runtime
+         *     track fields preserve the S01 arrangement render-mode contract. Loop,
+         *     time signature, metronome and count-in remain transport-owned and are
+         *     included under `transport` for convenience.
+         */
+        get: operations["getArrangement"];
+        put?: never;
+        /**
+         * Activate or deactivate arrangement render mode
+         * @description Activates or deactivates the multitrack arrangement render path. When
+         *     active, every configured track slot with a source is pinned and
+         *     preloaded in the warm pool. Returns the complete control state. This
+         *     S01 activation endpoint is unchanged; use `PATCH /arrangement` for
+         *     arrangement settings.
+         */
+        post: operations["setArrangementActive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update arrangement settings
+         * @description Updates arrangement-owned settings. The body must contain the current
+         *     arrangement `revision`; a stale revision returns `409`. Arrangement
+         *     settings hold `snapTicks` (the default grid snap in timeline ticks at
+         *     960 PPQ) and `recordingLatencyCompensationMs` (extra manual MIDI
+         *     recording latency offset in milliseconds, 0-1000, added to the
+         *     automatic device-output + slot-chain latency). Loop, time signature,
+         *     count-in and metronome are transport-owned and are changed through
+         *     `POST /transport`. Changing settings or any arrangement edit while
+         *     recording is active returns `409`.
+         */
+        patch: operations["patchArrangement"];
+        trace?: never;
+    };
+    "/arrangement/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Undo the last arrangement mutation
+         * @description Restores the arrangement data from the previous undo entry and
+         *     increments the arrangement revision. History is bounded to 100 steps.
+         *     Requires the current arrangement `revision`; a stale revision returns
+         *     `409`; undo while recording is active also returns `409`.
+         */
+        post: operations["undoArrangement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/arrangement/redo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Redo the last undone arrangement mutation
+         * @description Reapplies the next redo entry and increments the arrangement revision.
+         *     Requires the current arrangement `revision`; a stale revision returns
+         *     `409`; redo while recording is active also returns `409`.
+         */
+        post: operations["redoArrangement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/arrangement/tracks/{trackId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update per-track arrangement fields
+         * @description Updates the armed flag, record mode (`midi` or `audio`) and overdub
+         *     flag for the track with the stable `SessionTrackConfig::id`. Defaults
+         *     for a track are `armed: false`, `recordMode: "midi"`, `overdub: true`.
+         *     The arrangement `recordMode` is also the track type used for clip
+         *     cross-track compatibility. Requires the current arrangement `revision`;
+         *     a stale revision returns `409`. Setting `armed: true` requires
+         *     arrangement mode to be active and ready (`/arrangement` `active` and
+         *     `ready` true) and is rejected with `409` otherwise; changing track
+         *     recording fields while recording is active also returns `409`.
+         */
+        patch: operations["patchArrangementTrack"];
+        trace?: never;
+    };
+    "/arrangement/clips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a MIDI clip or audio clip metadata
+         * @description Creates a clip on an existing track. The body carries the current
+         *     arrangement `revision` plus the clip fields; `id` is generated when
+         *     omitted. MIDI notes are clip-relative at 960 PPQ, must fit inside
+         *     `lengthTicks`, and validate pitch 0-127, velocity 1-127, channel 1-16
+         *     and positive duration. Audio clips reference an `assetId` whose PCM
+         *     media is supplied by recording finalize or project load; creating a
+         *     clip with an unknown `assetId` is accepted but reported as an
+         *     `audioAssets` error (`decodeStatus: "error"`) and blocks arrangement
+         *     playback with a clear `playbackError` until fixed. Overlapping clips
+         *     on the same track are allowed and are summed during playback. Stale
+         *     revision returns `409`; editing while recording is active also returns
+         *     `409`. Cross-track move compatibility uses the arrangement track
+         *     `recordMode` (`midi` clips move to `recordMode: "midi"` tracks, `audio`
+         *     clips to `recordMode: "audio"` tracks). There is no server-side
+         *     clipboard: clients copy a clip from the snapshot and paste by calling
+         *     `POST /arrangement/clips`, or use `POST /arrangement/clips/{id}/duplicate`
+         *     for same-session copies.
+         */
+        post: operations["createArrangementClip"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/arrangement/clips/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a clip
+         * @description Deletes the clip and records an undo entry. Requires the current
+         *     arrangement `revision` either in the JSON body or as the `revision`
+         *     query parameter; stale revision returns `409`; editing while recording
+         *     is active also returns `409`. Deleting a clip never
+         *     deletes its audio asset or media file: assets may be shared by other
+         *     clips and undo/history or later edits may still reference them.
+         *     Unreferenced files in `<project>.media/` and the spool are left on
+         *     disk; only files this project created are ever replaced by save/open.
+         */
+        delete: operations["deleteArrangementClip"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a clip
+         * @description Partial update of clip metadata and clip content. For MIDI clips the
+         *     accepted fields are `name`, `colour`, `muted`, `startTick`,
+         *     `lengthTicks`, `loopLengthTicks` (null clears it), `notes` and
+         *     `sustain`. For audio clips they are `name`, `colour`, `muted`,
+         *     `startTick`, `lengthTicks`, `assetId`, `sourceOffsetSamples`,
+         *     `lengthSamples`, `recordedSampleRate`, `recordedBpm`, `gainDb`,
+         *     `fadeInTicks` and `fadeOutTicks`. `id`, `type` and `trackId` cannot be
+         *     changed here; use `POST /arrangement/clips/{id}/move` for cross-track
+         *     moves. Requires the current arrangement `revision`; stale revision
+         *     returns `409`; editing while recording is active also returns `409`.
+         *     Overlapping clips on the same track are allowed. Updating MIDI
+         *     `lengthTicks` without explicit `notes`/`sustain`/`loopLengthTicks`
+         *     trims notes and sustain events to the new clip end and clamps
+         *     `loopLengthTicks` to the new length; explicit out-of-bounds notes,
+         *     sustain ticks or loop lengths are rejected with `400`. Audio trim and
+         *     fade edits are metadata-only (no WAV rewriting); `sourceOffsetSamples +
+         *     lengthSamples` must not exceed the referenced asset length when the
+         *     asset is known, and `fadeInTicks + fadeOutTicks` must fit
+         *     `lengthTicks`.
+         */
+        patch: operations["updateArrangementClip"];
+        trace?: never;
+    };
+    "/arrangement/clips/{id}/split": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Split a clip at a timeline tick
+         * @description Splits the clip at the absolute timeline tick `splitTick`, which must
+         *     satisfy `startTick < splitTick < startTick + lengthTicks`, producing
+         *     two non-overlapping clips. The left clip keeps the original id and the
+         *     right clip receives a generated id at `splitTick`; both inherit
+         *     `name`, `colour` and `muted`. Requires the current arrangement
+         *     `revision`; stale revision returns `409`, editing while recording is
+         *     active returns `409`, and missing clips return `404`.
+         *
+         *     MIDI: notes crossing the split are split into two notes (the left part
+         *     is truncated at the split, the right continuation starts at source
+         *     tick 0 with a new note id); notes and sustain/CC64 events after the
+         *     split are shifted into the right clip. If sustain is held at the split
+         *     point, the right clip receives a tick-0 sustain event carrying that
+         *     value. For looping clips the pattern is normalized to
+         *     `loopLengthTicks`: the left clip keeps the loop when it fits, the right
+         *     clip rotates the pattern to preserve phase and keeps the loop when it
+         *     fits (otherwise the loop is cleared and the rotated content is cropped
+         *     to the clip length). Notes are never silently dropped except that
+         *     content beyond a clip's source bounds is cropped as part of trimming.
+         *
+         *     Audio: both clips reference the same `assetId`; the right clip's
+         *     `sourceOffsetSamples` advances and `lengthSamples` shrinks by the
+         *     sample slice corresponding to the tick split. The left keeps
+         *     `fadeInTicks` (clamped), the right keeps `fadeOutTicks` (clamped); no
+         *     WAV data is rewritten. A split that leaves no source samples on either
+         *     side is rejected with `400`.
+         */
+        post: operations["splitArrangementClip"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/arrangement/clips/{id}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Duplicate a clip
+         * @description Creates a copy of the clip with a generated id on `targetTrackId`
+         *     (default: same track) at `startTick` (default: original `startTick +
+         *     lengthTicks`). Cross-track duplicates require an existing non-empty
+         *     target track whose arrangement `recordMode` matches the clip type
+         *     (`midi` clips to `midi` tracks, `audio` clips to `audio` tracks);
+         *     `trackId` compatibility is preserved and clip type never changes.
+         *     MIDI notes/sustain/loop metadata and audio asset references/fades/gain
+         *     metadata are copied; audio clips share the same asset without copying
+         *     media. Requires the current arrangement `revision`; stale revision
+         *     returns `409`, editing while recording is active returns `409`, missing
+         *     clips return `404`, and invalid/empty/incompatible target tracks or
+         *     timeline overflow return `400`.
+         */
+        post: operations["duplicateArrangementClip"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/arrangement/clips/{id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move a clip in time or across tracks
+         * @description Moves the clip to the optional `trackId` and/or `startTick`. At least
+         *     one of the two fields must be present. Requires the current
+         *     arrangement `revision`; stale revision returns `409`, editing while
+         *     recording is active returns `409`, missing clips return `404`. Cross-
+         *     track moves require an existing non-empty target track whose
+         *     arrangement `recordMode` matches the clip type: MIDI clips move only to
+         *     `recordMode: "midi"` tracks and audio clips only to `recordMode:
+         *     "audio"` tracks; the clip type is preserved and `trackId`/`startTick`
+         *     are updated. Empty, unknown or incompatible target tracks and timeline
+         *     overflow return `400`.
+         */
+        post: operations["moveArrangementClip"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/arrangement/clips/{id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Batch replace MIDI notes and sustain
+         * @description Replaces all notes and optionally sustain events of a MIDI clip in one
+         *     revision-checked command and one undo entry. Notes must satisfy the
+         *     same bounds, pitch, velocity, channel and duration validation as clip
+         *     creation; out-of-bounds notes are rejected with `400` and never
+         *     truncated. When `sustain` is omitted the existing sustain/CC64 events
+         *     are preserved unchanged; `loopLengthTicks`, `lengthTicks`, `startTick`
+         *     and clip metadata are untouched. Requires the current arrangement
+         *     `revision`; stale revision returns `409`, editing while recording is
+         *     active returns `409`, and a missing or non-MIDI clip returns `404`.
+         */
+        put: operations["replaceArrangementClipNotes"];
+        /**
+         * Add a MIDI note
+         * @description Adds one note to a MIDI clip and records one undo entry. A missing note
+         *     id is generated; validation matches clip creation. The resulting note
+         *     must remain inside the clip bounds (`0 <= startTick`,
+         *     `startTick + durationTicks <= lengthTicks`); out-of-bounds notes are
+         *     rejected with `400` and never truncated or silently extend the clip.
+         *     Sustain/CC64 events and loop bounds are untouched. Requires the current
+         *     arrangement `revision`; stale revision returns `409`, editing while
+         *     recording is active returns `409`, and a missing or non-MIDI clip
+         *     returns `404`.
+         */
+        post: operations["addArrangementClipNote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/arrangement/clips/{id}/notes/{noteId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete one MIDI note
+         * @description Deletes one note from a MIDI clip and records one undo entry. Sustain
+         *     events and clip loop bounds are untouched. Requires the current
+         *     arrangement `revision` (in the JSON body or as the `revision` query
+         *     parameter); stale revision returns `409`, editing while recording is
+         *     active returns `409`, and a missing clip, non-MIDI clip or missing note
+         *     returns `404`.
+         */
+        delete: operations["deleteArrangementClipNote"];
+        options?: never;
+        head?: never;
+        /**
+         * Update one MIDI note
+         * @description Partially updates one note's timing, pitch, velocity or channel and
+         *     records one undo entry. At least one field besides `revision` must be
+         *     present. The resulting note must stay inside clip bounds; out-of-bounds
+         *     updates are rejected with `400` (never truncated). Sustain/CC64 events
+         *     and clip loop bounds are untouched. Requires the current arrangement
+         *     `revision`; stale revision returns `409`, editing while recording is
+         *     active returns `409`, and a missing clip, non-MIDI clip or missing note
+         *     returns `404`.
+         */
+        patch: operations["updateArrangementClipNote"];
+        trace?: never;
+    };
+    "/arrangement/clips/{id}/notes/quantize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Quantize MIDI notes
+         * @description Quantizes MIDI note starts to the nearest multiple of `gridTicks`
+         *     within clip bounds, with optional `strength` blending (`0` leaves
+         *     timing unchanged, `1` snaps fully; default `1`) and optional
+         *     `quantizeDurations` snapping note durations to `gridTicks` (minimum one
+         *     grid cell, clamped to fit the clip). All notes are updated in one
+         *     revision-checked command and one undo entry. Sustain/CC64 events,
+         *     `loopLengthTicks` and clip bounds are preserved unchanged. Requires the
+         *     current arrangement `revision`; stale revision returns `409`, editing
+         *     while recording is active returns `409`, and a missing or non-MIDI clip
+         *     returns `404`.
+         */
+        post: operations["quantizeArrangementClipNotes"];
         delete?: never;
         options?: never;
         head?: never;
@@ -717,8 +1545,7 @@ export interface paths {
          *     - `POST /arm` changes the armed slot (`"arm"`),
          *     - `POST /settings` or `POST /transport` succeeds,
          *     - a slot name, warm state or measured latency changes (`"slot"` / `"warm"`),
-         *     - a track is selected, a hot FX toggles or the track volume changes
-         *       (`"track"`),
+         *     - a track is selected or the track volume changes (`"track"`),
          *     - `PATCH /patches/{slot}` changes a patch's volume, pan, mute, solo or
          *       colour (`"patch"`),
          *     - an audio device, MIDI input or pairing setting changes (`"device"`,
@@ -751,6 +1578,38 @@ export interface paths {
          *     ```
          */
         get: operations["stateEventsWebSocket"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/midi-input": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Phone MIDI bridge (WebSocket upgrade)
+         * @description Upgrade to a WebSocket for a paired phone that reads a USB MIDI
+         *     keyboard with Web MIDI. The first text frame must be
+         *     `{"type":"hello","id":"<client-id>","name":"<name>"}`. The server
+         *     answers `{"type":"ready"}` and lists the input as `net:<client-id>`.
+         *
+         *     MIDI messages are binary frames with a one-byte tag: `0x01` followed
+         *     by the raw one to three byte MIDI message. Text frames carry control
+         *     messages: `{"type":"ping"}` is answered with `{"type":"pong"}`, and
+         *     `{"type":"bye"}` closes the bridge.
+         *
+         *     The pairing token may be supplied as `?token=` because browsers
+         *     cannot set request headers on a WebSocket handshake. Held notes are
+         *     released when the socket closes.
+         */
+        get: operations["midiInputWebSocket"];
         put?: never;
         post?: never;
         delete?: never;
@@ -917,7 +1776,9 @@ export interface paths {
          *     keyboard by default and plays the armed slot. An input can be switched
          *     to the `grid` role to drive the 8x8 pad grid through a note base or a
          *     64-pad learn. Only the Launchpad Mini MK3 on its **MI** port reports
-         *     LED output.
+         *     LED output. `routingSources` lists the stable ids accepted as a track
+         *     `midiInput.source` (`all`, every `inputs[].id`, and the reserved
+         *     `virtual:local` contract).
          */
         get: operations["getMidi"];
         put?: never;
@@ -955,6 +1816,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/midi/latency": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Measure the phone bridge latency for a fixed window
+         * @description Starts a timed capture on a connected phone bridge. The phone's next
+         *     reports feed the session, and the result appears as
+         *     `latencyMeasurement` on that input. The capture covers the
+         *     phone-to-desktop WebSocket round trip and the phone's MIDI event
+         *     handling; it does not include the desktop audio path or the
+         *     keyboard's USB hop.
+         */
+        post: operations["startMidiLatency"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -962,6 +1848,13 @@ export interface components {
         Error: {
             /** @description Human-readable reason for the rejection. */
             error: string;
+            /** @description Optional machine-readable error code. */
+            code?: string;
+            /**
+             * Format: int64
+             * @description Current arrangement revision on a stale-revision conflict.
+             */
+            currentRevision?: number;
         };
         Application: {
             /** @example Instrument Hub */
@@ -997,6 +1890,19 @@ export interface components {
              */
             masterGain: number;
             /**
+             * @description Stereo balance applied to the master bus. 0 is centre,
+             *     -1 leaves only the left channel and +1 only the right channel.
+             * @default 0
+             */
+            masterBalance: number;
+            /**
+             * @description Ceiling of the master bus brickwall limiter in dBFS. The limiter
+             *     stays at the end of the master bus; the default -0.3 preserves
+             *     existing project behaviour.
+             * @default -0.3
+             */
+            masterLimiterThresholdDb: number;
+            /**
              * @description Linear gain applied to the live audio-input instrument.
              * @default 1
              */
@@ -1014,6 +1920,8 @@ export interface components {
         };
         SettingsPatch: {
             masterGain?: number;
+            masterBalance?: number;
+            masterLimiterThresholdDb?: number;
             inputGain?: number;
             midiChannel?: number;
             metronome?: boolean;
@@ -1026,12 +1934,717 @@ export interface components {
             ppq: number;
             /** @description Absolute transport position in engine sample frames. */
             positionSamples: number;
+            /** @description Transport position in timeline ticks at 960 PPQ. */
+            positionTicks: number;
+            loop: components["schemas"]["TransportLoop"];
+            timeSignature: components["schemas"]["TransportTimeSignature"];
+            /** @description Whether the built-in click is audible on beat boundaries during playback. */
+            metronome: boolean;
+            /** @default 0 */
+            countInBars: number;
+            /** @description True while count-in clicks are playing before the transport advances. */
+            countingIn: boolean;
+            countInBarsRemaining: number;
+            countInBeatsRemaining: number;
+            /** @description One-based bar position derived from the time signature. */
+            bar: number;
+            /** @description One-based beat position within the bar. */
+            beat: number;
+            /** @description One-based sixteenth-note position within the beat. */
+            sixteenth: number;
+            /** @description Latest tap-tempo estimate in BPM, or 0 when no estimate exists. */
+            tapTempoBpm: number;
+            /** @description True while a recording session is active (count-in, recording or finalizing). */
+            recording: boolean;
+            /** @description Stable track ids currently in the recording session or armed when idle. */
+            recordingTracks: string[];
+            /** @description True when the arrangement contains audio clips and BPM changes are blocked. */
+            tempoLocked: boolean;
+        };
+        TransportLoop: {
+            enabled: boolean;
+            /** @description Loop start in timeline ticks at 960 PPQ. */
+            startTick: number;
+            /** @description Loop end in timeline ticks at 960 PPQ; must exceed startTick. */
+            endTick: number;
+        };
+        TransportLoopPatch: {
+            enabled?: boolean;
+            startTick?: number;
+            endTick?: number;
+        };
+        TransportTimeSignature: {
+            numerator: number;
+            /** @description Power-of-two note value denominator (1, 2, 4, 8, 16 or 32). */
+            denominator: number;
+        };
+        TransportTimeSignaturePatch: {
+            numerator?: number;
+            denominator?: number;
         };
         TransportPatch: {
             playing?: boolean;
             bpm?: number;
             ppq?: number;
             positionSamples?: number;
+            loop?: components["schemas"]["TransportLoopPatch"];
+            timeSignature?: components["schemas"]["TransportTimeSignaturePatch"];
+            metronome?: boolean;
+            countInBars?: number;
+            /** @description When true, records a tap tempo event using the engine clock. */
+            tapTempo?: boolean;
+        };
+        ArrangementModeRequest: {
+            /** @description True activates the multitrack arrangement render mode; false returns to the stage path. */
+            active: boolean;
+        };
+        ArrangementTrack: {
+            /** @description Zero-based track index. */
+            index: number;
+            /** @description Stable track id from the set mapping. */
+            id: string;
+            /** @description Track display name. */
+            name: string;
+            /** @description Audio-graph slot that hosts this track. */
+            slot: number;
+            /** @description True when the track is armed for recording in the arrangement. */
+            armed: boolean;
+            /** @description True when live input is monitored on this track in the arrangement. */
+            monitored: boolean;
+            /**
+             * @description Recording mode for this track.
+             * @enum {string}
+             */
+            recordMode: "midi" | "audio";
+            /** @description True when loop recording overdubs into an existing MIDI clip. */
+            overdub: boolean;
+            /** @description True while this track belongs to the active arrangement render set. */
+            active: boolean;
+            /** @description True when the track source is warm and available for rendering. */
+            ready: boolean;
+            /** @description True while the track source is being pinned and preloaded. */
+            warming: boolean;
+            /** @description True when the track rendered in the most recent audio block. */
+            processing: boolean;
+            /** @description True when the MIDI scheduler currently holds or triggered clip notes, or an audio clip is rendering, on this track. */
+            sounding: boolean;
+            /**
+             * Format: int64
+             * @description Cumulative number of clip-playback note-on events scheduled for this track since the audio graph was prepared.
+             */
+            debugNoteOns: number;
+            /** @description Current linear slot gain. */
+            gain: number;
+            /** @description Warming or plugin failure for this track, empty when healthy. */
+            error: string;
+            /** @description Non-muted MIDI and audio clip ids that overlap the playhead while transport is playing. */
+            activeClipIds: string[];
+        };
+        ArrangementState: {
+            /** @description True while the arrangement render path is active. */
+            active: boolean;
+            /** @description True when active and all requested track sources are warm without error. */
+            ready: boolean;
+            /**
+             * @description Arrangement playback lifecycle: inactive when the render mode is
+             *     off, warming while instruments load, ready when play can start,
+             *     playing while transport advances arrangement clips, and error when
+             *     a track source failed or exceeded the warm pool limit.
+             * @enum {string}
+             */
+            playbackState: "inactive" | "warming" | "ready" | "playing" | "error";
+            /** @description Explanation for the warming or error playback state, empty when playable. */
+            playbackError: string;
+            /**
+             * Format: int64
+             * @description Current arrangement revision; incremented by every accepted mutation, undo and redo.
+             */
+            revision: number;
+            canUndo: boolean;
+            canRedo: boolean;
+            /** @description Total number of MIDI and audio clips in the arrangement. */
+            clipCount: number;
+            tracks: components["schemas"]["ArrangementTrack"][];
+            /** @description Audio asset load/status summaries (loading, ready or error) used for audio clip playback. */
+            audioAssets: components["schemas"]["AudioAssetSummary"][];
+        };
+        /**
+         * @description MIDI note in clip-relative source coordinates at 960 PPQ. `startTick`
+         *     must be in `[0, lengthTicks)`, `startTick + durationTicks` must not
+         *     exceed `lengthTicks`, pitch is 0-127, velocity is 1-127 and channel is
+         *     1-16.
+         */
+        ArrangementMidiNote: {
+            id: string;
+            /** Format: int64 */
+            startTick: number;
+            /** Format: int64 */
+            durationTicks: number;
+            pitch: number;
+            velocity: number;
+            channel: number;
+        };
+        /**
+         * @description Note input for clip creation/update. Missing `id` is generated,
+         *     `velocity` defaults to 100 and `channel` defaults to 1.
+         */
+        ArrangementMidiNoteInput: {
+            id?: string;
+            /** Format: int64 */
+            startTick: number;
+            /** Format: int64 */
+            durationTicks: number;
+            pitch: number;
+            /** @default 100 */
+            velocity: number;
+            /** @default 1 */
+            channel: number;
+        };
+        /**
+         * @description Sustain pedal (CC64) event in clip-relative ticks; `tick` is in
+         *     `[0, lengthTicks)` and `value` is 0-127.
+         */
+        ArrangementSustainEvent: {
+            /** Format: int64 */
+            tick: number;
+            value: number;
+        };
+        /**
+         * @description MIDI clip. Notes and sustain events use clip-relative source
+         *     coordinates at 960 PPQ and must stay within `[0, lengthTicks)` plus
+         *     note duration inside `lengthTicks`. `loopLengthTicks`, when present, is
+         *     between 1 and `lengthTicks` and repeats the source content across the
+         *     clip length. Clips on the same track may overlap.
+         */
+        ArrangementMidiClip: {
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "midi";
+            /** @description Stable track id from SessionTrackConfig::id. */
+            trackId: string;
+            /** Format: int64 */
+            startTick: number;
+            /** Format: int64 */
+            lengthTicks: number;
+            /** Format: int64 */
+            loopLengthTicks?: number;
+            name: string;
+            colour: string;
+            muted: boolean;
+            notes: components["schemas"]["ArrangementMidiNote"][];
+            sustain: components["schemas"]["ArrangementSustainEvent"][];
+        };
+        /**
+         * @description Audio clip metadata. The PCM payload lives in the `.ihub` container as
+         *     `media/<assetId>.wav` (32-bit float WAV) with metadata and peaks in
+         *     `set.json` `audioAssets`; assets are decoded off the audio thread into
+         *     immutable PCM buffers shared with the audio callback. Playback starts
+         *     at `sourceOffsetSamples` for `lengthSamples` (native recorded frames)
+         *     inside the timeline window `[startTick, startTick + lengthTicks)`,
+         *     applies `gainDb` and linear `fadeInTicks`/`fadeOutTicks`, and mixes at
+         *     the track's pre-FX injection point before track FX and gain/mute/solo.
+         *     Audio clips do not loop (the model has no audio loop length).
+         *     `fadeInTicks + fadeOutTicks` must not exceed `lengthTicks`.
+         */
+        ArrangementAudioClip: {
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "audio";
+            trackId: string;
+            /** Format: int64 */
+            startTick: number;
+            /** Format: int64 */
+            lengthTicks: number;
+            assetId: string;
+            /** Format: int64 */
+            sourceOffsetSamples: number;
+            /** Format: int64 */
+            lengthSamples: number;
+            recordedSampleRate: number;
+            recordedBpm: number;
+            gainDb: number;
+            /** Format: int64 */
+            fadeInTicks: number;
+            /** Format: int64 */
+            fadeOutTicks: number;
+            name: string;
+            colour: string;
+            muted: boolean;
+        };
+        ArrangementClip: components["schemas"]["ArrangementMidiClip"] | components["schemas"]["ArrangementAudioClip"];
+        /**
+         * @description Creates a MIDI clip. Missing `id` is generated; `name` defaults to
+         *     "MIDI Clip", `colour` to "#5a6478", `muted` to false and `notes` /
+         *     `sustain` to empty arrays. `id` must be unique when supplied.
+         */
+        ArrangementMidiClipCreate: {
+            /** Format: int64 */
+            revision: number;
+            id?: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "midi";
+            trackId: string;
+            /** Format: int64 */
+            startTick: number;
+            /** Format: int64 */
+            lengthTicks: number;
+            /** Format: int64 */
+            loopLengthTicks?: number;
+            name?: string;
+            colour?: string;
+            muted?: boolean;
+            notes?: components["schemas"]["ArrangementMidiNoteInput"][];
+            sustain?: components["schemas"]["ArrangementSustainEvent"][];
+        };
+        /**
+         * @description Creates an audio clip metadata placeholder. Missing `id` is generated;
+         *     `sourceOffsetSamples`, `gainDb`, `fadeInTicks` and `fadeOutTicks`
+         *     default to 0; `name` defaults to "Audio Clip", `colour` to "#5a6478"
+         *     and `muted` to false. No media blob is written in S03.
+         */
+        ArrangementAudioClipCreate: {
+            /** Format: int64 */
+            revision: number;
+            id?: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "audio";
+            trackId: string;
+            /** Format: int64 */
+            startTick: number;
+            /** Format: int64 */
+            lengthTicks: number;
+            assetId: string;
+            /** Format: int64 */
+            sourceOffsetSamples?: number;
+            /** Format: int64 */
+            lengthSamples: number;
+            recordedSampleRate: number;
+            recordedBpm: number;
+            gainDb?: number;
+            /** Format: int64 */
+            fadeInTicks?: number;
+            /** Format: int64 */
+            fadeOutTicks?: number;
+            name?: string;
+            colour?: string;
+            muted?: boolean;
+        };
+        ArrangementClipCreate: components["schemas"]["ArrangementMidiClipCreate"] | components["schemas"]["ArrangementAudioClipCreate"];
+        /**
+         * @description Partial clip update. MIDI-only fields (`loopLengthTicks`, `notes`,
+         *     `sustain`) are rejected on audio clips; audio-only fields are rejected
+         *     on MIDI clips. Sending only `revision` is a `400`. Stale revision is a
+         *     `409`.
+         */
+        ArrangementClipUpdate: {
+            /** Format: int64 */
+            revision: number;
+            name?: string;
+            colour?: string;
+            muted?: boolean;
+            /** Format: int64 */
+            startTick?: number;
+            /** Format: int64 */
+            lengthTicks?: number;
+            /**
+             * Format: int64
+             * @description MIDI clip loop length in ticks; null clears looping.
+             */
+            loopLengthTicks?: number | null;
+            notes?: components["schemas"]["ArrangementMidiNoteInput"][];
+            sustain?: components["schemas"]["ArrangementSustainEvent"][];
+            assetId?: string;
+            /** Format: int64 */
+            sourceOffsetSamples?: number;
+            /** Format: int64 */
+            lengthSamples?: number;
+            recordedSampleRate?: number;
+            recordedBpm?: number;
+            gainDb?: number;
+            /** Format: int64 */
+            fadeInTicks?: number;
+            /** Format: int64 */
+            fadeOutTicks?: number;
+        };
+        ArrangementSettings: {
+            /**
+             * Format: int64
+             * @description Default timeline grid snap in ticks at 960 PPQ.
+             * @default 240
+             */
+            snapTicks: number;
+            /**
+             * @description Manual MIDI recording latency compensation offset in milliseconds added to the automatic device/chain latency.
+             * @default 0
+             */
+            recordingLatencyCompensationMs: number;
+        };
+        ArrangementSettingsPatch: {
+            /** Format: int64 */
+            revision: number;
+            /** Format: int64 */
+            snapTicks?: number;
+            recordingLatencyCompensationMs?: number;
+        };
+        ArrangementTrackPatch: {
+            /** Format: int64 */
+            revision: number;
+            armed?: boolean;
+            monitored?: boolean;
+            /** @enum {string} */
+            recordMode?: "midi" | "audio";
+            overdub?: boolean;
+        };
+        /**
+         * @description Read-only view of transport-owned settings referenced by the
+         *     arrangement; the authoritative values live on `/transport`.
+         */
+        ArrangementTransportReferences: {
+            loop: components["schemas"]["TransportLoop"];
+            timeSignature: components["schemas"]["TransportTimeSignature"];
+            metronome: boolean;
+            countInBars: number;
+        };
+        ArrangementSnapshot: {
+            /** @description True while the arrangement render path is active. */
+            active: boolean;
+            /** @description True when active and all requested track sources are warm without error. */
+            ready: boolean;
+            /**
+             * @description Arrangement playback lifecycle state.
+             * @enum {string}
+             */
+            playbackState: "inactive" | "warming" | "ready" | "playing" | "error";
+            /** @description Explanation for the warming or error playback state, empty when playable. */
+            playbackError: string;
+            /**
+             * Format: int64
+             * @description Authoritative arrangement revision used for optimistic concurrency.
+             */
+            revision: number;
+            /**
+             * @description Canonical timeline resolution in ticks per quarter note.
+             * @constant
+             */
+            ppqTicksPerQuarterNote: 960;
+            canUndo: boolean;
+            canRedo: boolean;
+            settings: components["schemas"]["ArrangementSettings"];
+            tracks: components["schemas"]["ArrangementTrack"][];
+            clips: components["schemas"]["ArrangementClip"][];
+            transport: components["schemas"]["ArrangementTransportReferences"];
+            /** @description Audio asset load/status summaries with decode status and errors. */
+            audioAssets: components["schemas"]["AudioAssetSummary"][];
+        };
+        /** @description Empty object; the request body may also be omitted. */
+        RecordingActionRequest: Record<string, never>;
+        RecordingLatencyCompensation: {
+            /**
+             * @description Effective rule: `device-output+slot-chain+configured`. Automatic
+             *     samples are the current audio device output latency plus the
+             *     engine slot/chain latency; configured samples convert
+             *     `recordingLatencyCompensationMs` at the engine sample rate.
+             */
+            rule: string;
+            automaticSamples: number;
+            configuredMs: number;
+            configuredSamples: number;
+            totalSamples: number;
+            totalMs: number;
+        };
+        RecordingTrackPreview: {
+            trackId: string;
+            slot: number;
+            /** @enum {string} */
+            state: "idle" | "armed" | "count-in" | "recording" | "finalizing" | "error";
+            armed: boolean;
+            /** @enum {string} */
+            recordMode: "midi" | "audio";
+            overdub: boolean;
+            /** Format: int64 */
+            recordStartTick: number;
+            /** Format: int64 */
+            clipStartTick: number;
+            /** Format: int64 */
+            clipLengthTicks: number;
+            /** Format: int64 */
+            liveLengthTicks: number;
+            noteCount: number;
+            sustainCount: number;
+            /** @description True when the preallocated capture queue dropped events for this track. */
+            overflow: boolean;
+            /** Format: int64 */
+            droppedEvents: number;
+            preview: components["schemas"]["ArrangementMidiClip"];
+            /**
+             * Format: int64
+             * @description Audio frames written by the audio callback into this track's capture ring during the current pass.
+             */
+            audioFramesCaptured: number;
+            /**
+             * Format: int64
+             * @description Audio frames trimmed and streamed to the spool WAV so far.
+             */
+            audioFramesWritten: number;
+            /**
+             * Format: int64
+             * @description Finalized or live audio sample length after latency compensation trim.
+             */
+            audioLengthSamples: number;
+            /** @description Recent peak level of the captured pre-FX live audio signal. */
+            audioLevel: number;
+            /**
+             * Format: int64
+             * @description Frames dropped because the preallocated capture ring overflowed.
+             */
+            audioDroppedFrames: number;
+            /** @description True when audioDroppedFrames is greater than zero. */
+            audioGlitch: boolean;
+            /** @description Media asset id associated with this track's current or last finalized audio take, empty otherwise. */
+            assetId: string;
+        };
+        RecordingState: {
+            /** @enum {string} */
+            state: "idle" | "armed" | "count-in" | "recording" | "finalizing" | "error";
+            error: string;
+            /** @description True while count-in, recording or finalizing is in progress. */
+            active: boolean;
+            /** @description True while routed MIDI events and/or pre-FX audio are being captured. */
+            recording: boolean;
+            countingIn: boolean;
+            /** @description True while capture rings are draining and clips/assets are being committed. */
+            finalizing: boolean;
+            /** @description True when any audio capture ring overflowed during the current or last take. */
+            glitch: boolean;
+            /**
+             * Format: int64
+             * @description Total audio frames dropped by capture ring overflow for armed tracks.
+             */
+            droppedAudioFrames: number;
+            /** Format: int64 */
+            startTick: number;
+            /** Format: int64 */
+            currentTick: number;
+            /**
+             * Format: int64
+             * @description Live recording length; loop length when a loop is active, otherwise elapsed ticks since start.
+             */
+            lengthTicks: number;
+            loopEnabled: boolean;
+            /** Format: int64 */
+            loopStartTick: number;
+            /** Format: int64 */
+            loopEndTick: number;
+            countInBarsRemaining: number;
+            countInBeatsRemaining: number;
+            overflow: boolean;
+            latency: components["schemas"]["RecordingLatencyCompensation"];
+            armedTrackIds: string[];
+            tracks: components["schemas"]["RecordingTrackPreview"][];
+            /** @description MIDI and audio clips produced by the last finalize, in track order. */
+            finalizedClips: components["schemas"]["ArrangementClip"][];
+            /** @description Audio media assets produced by the last finalize (summaries without peaks). */
+            finalizedAssets: components["schemas"]["AudioAssetSummary"][];
+            /**
+             * Format: int64
+             * @description Arrangement revision after the last finalize, or 0 when none has run.
+             */
+            finalizedRevision: number;
+            /** @description Project spool directory used for temporary/finalized recording WAV and peaks files. */
+            spoolDirectory: string;
+            /** @description Path to the crash-safe recording spool journal.json. */
+            spoolJournalPath: string;
+            /** @description Interrupted spool takes that belong to this project and have an existing WAV file that can be recovered later. */
+            recoverableTakes: number;
+        };
+        WaveformPeak: {
+            min: number;
+            max: number;
+        };
+        AudioAssetSummary: {
+            id: string;
+            trackId: string;
+            clipId: string;
+            projectPath: string;
+            /** @description 32-bit float WAV file in the spool or project media directory. */
+            wavPath: string;
+            /** @description JSON waveform peaks file next to the WAV. */
+            peaksPath: string;
+            /** @description Archive entry path (`media/<assetId>.wav`) for project persistence. */
+            mediaEntry: string;
+            /** @enum {string} */
+            format: "wav-float32";
+            recordedSampleRate: number;
+            recordedBpm: number;
+            channels: number;
+            /** Format: int64 */
+            lengthSamples: number;
+            peakBucketFrames: number;
+            peakCount: number;
+            /** @enum {string} */
+            status: "finalized" | "interrupted" | "failed";
+            /**
+             * @description Off-audio-thread WAV decode/cache status for playback.
+             * @enum {string}
+             */
+            decodeStatus: "loading" | "ready" | "error";
+            /** @description Project sample rate of the decoded PCM buffer, 0 until ready. */
+            playbackSampleRate: number;
+            /** @description Finalization or decode error (missing, corrupt or oversized media). */
+            error: string;
+            /** Format: int64 */
+            createdAtMs: number;
+        };
+        AudioAsset: components["schemas"]["AudioAssetSummary"] & {
+            peaks: components["schemas"]["WaveformPeak"][];
+        };
+        AudioAssetList: {
+            assets: components["schemas"]["AudioAssetSummary"][];
+        };
+        SpoolTake: {
+            /**
+             * @description True when this interrupted take belongs to the current project and
+             *     has an existing WAV file that can be restored.
+             */
+            recoverable: boolean;
+            takeId: string;
+            /** @enum {string} */
+            status: "recording" | "finalized" | "interrupted" | "failed";
+            projectPath: string;
+            trackId: string;
+            slot: number;
+            clipId: string;
+            assetId: string;
+            wavPath: string;
+            peaksPath: string;
+            /** Format: int64 */
+            startTick: number;
+            /** Format: int64 */
+            lengthTicks: number;
+            /** Format: int64 */
+            lengthSamples: number;
+            /** Format: int64 */
+            framesCaptured: number;
+            recordedSampleRate: number;
+            recordedBpm: number;
+            channels: number;
+            peakBucketFrames: number;
+            /** Format: int64 */
+            droppedFrames: number;
+            glitch: boolean;
+            /** Format: int64 */
+            trimSamples: number;
+            name: string;
+            colour: string;
+            gainDb: number;
+            /** Format: int64 */
+            fadeInTicks: number;
+            /** Format: int64 */
+            fadeOutTicks: number;
+            muted: boolean;
+            error: string;
+            /** Format: int64 */
+            startedAtMs: number;
+            /** Format: int64 */
+            updatedAtMs: number;
+            clip?: components["schemas"]["ArrangementAudioClip"];
+        };
+        SpoolState: {
+            projectPath: string;
+            directory: string;
+            journalPath: string;
+            journalExists: boolean;
+            takes: components["schemas"]["SpoolTake"][];
+            recoverableTakes: number;
+        };
+        RecordingArrangementSummary: {
+            /** Format: int64 */
+            revision: number;
+            canUndo: boolean;
+            canRedo: boolean;
+            clipCount: number;
+        };
+        RecordingActionResponse: {
+            recording: components["schemas"]["RecordingState"];
+            transport: components["schemas"]["Transport"];
+            arrangement: components["schemas"]["RecordingArrangementSummary"];
+        };
+        ArrangementRevisionRequest: {
+            /** Format: int64 */
+            revision: number;
+        };
+        ArrangementClipSplitRequest: {
+            /** Format: int64 */
+            revision: number;
+            /**
+             * Format: int64
+             * @description Absolute timeline tick where the clip is split.
+             */
+            splitTick: number;
+        };
+        ArrangementClipDuplicateRequest: {
+            /** Format: int64 */
+            revision: number;
+            targetTrackId?: string;
+            /** Format: int64 */
+            startTick?: number;
+        };
+        ArrangementClipMoveRequest: {
+            /** Format: int64 */
+            revision: number;
+            trackId?: string;
+            /** Format: int64 */
+            startTick?: number;
+        };
+        ArrangementNotesReplaceRequest: {
+            /** Format: int64 */
+            revision: number;
+            notes: components["schemas"]["ArrangementMidiNoteInput"][];
+            sustain?: components["schemas"]["ArrangementSustainEvent"][];
+        };
+        ArrangementNoteCreateRequest: {
+            /** Format: int64 */
+            revision: number;
+            note: components["schemas"]["ArrangementMidiNoteInput"];
+        };
+        ArrangementNoteUpdateRequest: {
+            /** Format: int64 */
+            revision: number;
+            /** Format: int64 */
+            startTick?: number;
+            /** Format: int64 */
+            durationTicks?: number;
+            pitch?: number;
+            velocity?: number;
+            channel?: number;
+        };
+        ArrangementNoteQuantizeRequest: {
+            /** Format: int64 */
+            revision: number;
+            /** Format: int64 */
+            gridTicks: number;
+            /**
+             * @description Quantize strength; 0 leaves timing unchanged, 1 snaps fully.
+             * @default 1
+             */
+            strength: number;
+            /**
+             * @description Also snap note durations to a positive multiple of `gridTicks`.
+             * @default false
+             */
+            quantizeDurations: boolean;
         };
         ArmRequest: {
             /** @description Slot to arm. `null` or a negative value disarms. */
@@ -1172,7 +2785,7 @@ export interface components {
              * @description Stable effect type.
              * @enum {string}
              */
-            type: "eq" | "compressor" | "delay" | "reverb" | "vst3";
+            type: "eq" | "compressor" | "delay" | "reverb" | "drive" | "limiter" | "gate" | "deesser" | "chorus" | "tuner" | "vst3";
             /** @enum {string} */
             kind: "builtin" | "vst3";
             /** @description Built-in id, or the plugin's bundle path. */
@@ -1197,6 +2810,39 @@ export interface components {
              *     - `delay`: `tempoSync` (0/1), `division` (0..9), `timeMs`,
              *       `feedback`, `dampingHz`
              *     - `reverb`: `roomSize`, `damping`, `width`, `preDelayMs`
+             *     - `drive`: `model` (0 overdrive, 1 blues, 2 rock, 3 distortion,
+             *       4 grunge, 5 fuzz), `drive` (0..1), `tone` (0..1),
+             *       `levelDb` (-24..12), `cab` (0/1)
+             *     - `limiter`: `thresholdDb` (-60..0 dB ceiling; `ceilingDb` is
+             *       accepted as an alias), `releaseMs` (1..2000), `makeupDb`
+             *       (-24..24). Stereo-linked brickwall peak limiting; output never
+             *       exceeds the threshold.
+             *     - `gate`: `thresholdDb` (-80..0 dB open threshold; `threshold`
+             *       is accepted as an alias), `rangeDb` (-80..0 dB floor; `range`
+             *       and `attenuationDb` are accepted as aliases), `attackMs`
+             *       (0.1..100), `holdMs` (0..1000), `releaseMs` (1..2000).
+             *       Stereo-linked detector with 3 dB hysteresis that ramps to the
+             *       range floor below threshold.
+             *     - `deesser`: `frequencyHz` (2000..12000 Hz band centre; `frequency`
+             *       and `band` are accepted as aliases), `bandwidth` (0.25..4
+             *       octaves), `thresholdDb` (-60..0 dB; `threshold` is an alias),
+             *       `reductionDb` (0..24 dB maximum reduction; `reduction`, `amount`
+             *       and `rangeDb` are accepted as aliases), `attackMs` (0.1..100),
+             *       `releaseMs` (1..1000). Stereo-linked bandpass detector applies
+             *       dynamic gain reduction to the signal when sibilant energy
+             *       exceeds the threshold.
+             *     - `chorus`: `rateHz` (0.05..8 Hz LFO rate; `rate` is an alias),
+             *       `depth` (0..1 modulation depth), `delayMs` (1..40 ms centre
+             *       delay; `centreDelayMs`, `centerDelayMs` and `delay` are aliases),
+             *       `feedback` (0..0.9), `stereoWidth` (0..1 LFO phase offset
+             *       between left and right; `width` and `stereo` are aliases).
+             *       Smoothly interpolated modulated delay line with a fixed dry path
+             *       plus wet signal; the dry/wet balance is controlled by the
+             *       insert `wet` field (or `parameters.mix`, which maps to `wet`).
+             *       `stereoWidth` above 0 widens the stereo image with a quadrature
+             *       LFO offset that keeps the dry path in phase for mono
+             *       compatibility.
+             *     - `tuner`: no parameters; the insert is a pass-through analyser
              *     - `vst3`: parameter id or display name -> normalised 0..1 value
              */
             parameters: {
@@ -1204,7 +2850,10 @@ export interface components {
             };
         };
         FxChain: {
-            /** @description Fixed audio-graph slot that hosts this patch. */
+            /**
+             * @description Fixed audio-graph slot that hosts this patch, or -1 for the master
+             *     bus.
+             */
             slot: number;
             /** @description Latency of the instrument source alone. */
             instrumentLatencySamples: number;
@@ -1216,9 +2865,38 @@ export interface components {
             latencyMs: number;
             inserts: components["schemas"]["FxInsert"][];
         };
+        FxTuner: {
+            slot: number;
+            index: number;
+            /** @description True while a stable pitch is being detected. */
+            valid: boolean;
+            frequencyHz: number;
+            /** @description Nearest MIDI note number (A4 = 69), or -1 while invalid. */
+            midiNote: number;
+            /** @description Offset from the nearest note, in cents. */
+            cents: number;
+            confidence: number;
+            /** @description Input level of the tuner insert, in dBFS. */
+            levelDb: number;
+        };
+        FxMeter: {
+            slot: number;
+            index: number;
+            /**
+             * @description Current attenuation in dB; 0 means no gain reduction and negative
+             *     values indicate how far the limiter, gate or de-esser is attenuating
+             *     the signal.
+             */
+            gainReductionDb: number;
+            /**
+             * @description Gate open state; true while the gate is passing the signal. Always
+             *     true for limiters and de-essers.
+             */
+            open: boolean;
+        };
         FxInsertRequest: {
             /** @enum {string} */
-            type: "eq" | "compressor" | "delay" | "reverb" | "vst3";
+            type: "eq" | "compressor" | "delay" | "reverb" | "drive" | "limiter" | "gate" | "deesser" | "chorus" | "tuner" | "vst3";
             /** @description VST3 bundle path; required for `vst3`, ignored otherwise. */
             path?: string;
             /** @description Optional stable id; the bundle path is used for a plugin. */
@@ -1235,6 +2913,7 @@ export interface components {
             };
         };
         FxInsertUpdate: {
+            name?: string;
             bypassed?: boolean;
             wet?: number;
             /** @description Move the insert to this position in the chain. */
@@ -1278,6 +2957,8 @@ export interface components {
             families: components["schemas"]["Family"][];
             settings: components["schemas"]["Settings"];
             transport: components["schemas"]["Transport"];
+            arrangement: components["schemas"]["ArrangementState"];
+            recording: components["schemas"]["RecordingState"];
             project?: components["schemas"]["ProjectState"];
         };
         Track: {
@@ -1301,25 +2982,51 @@ export interface components {
             volumeDb: number;
             /** @description Continuous linear slot gain. */
             gain: number;
-            /** @description The two hot-FX slots for this track. */
-            hotFx: components["schemas"]["TrackHotFx"][];
+            midiInput: components["schemas"]["TrackMidiInput"];
+            midiActivity: components["schemas"]["TrackMidiActivity"];
         };
+        /**
+         * @description Live MIDI input route for a track. Channel-voice messages (notes,
+         *     aftertouch, pitch bend, controllers including sustain CC64) are matched
+         *     against `source` and `channel` before the track instrument in both
+         *     arrangement and stage modes. Clock, transport and controller-mapping
+         *     traffic stays outside track note routing. Multiple tracks may share a
+         *     route and all receive its events.
+         */
+        TrackMidiInput: {
+            /**
+             * @description `all`, an input id from `GET /midi` (`inputs[].id`, including
+             *     `net:<client-id>` phone bridges), or the reserved virtual id
+             *     `virtual:local` for future app-local performance input. Launchpad
+             *     controller actions stay controller-level and are not track notes.
+             */
+            source: string;
+            /** @description MIDI channel 1-16, or 0 for Omni. */
+            channel: number;
+        };
+        /**
+         * @description Per-track routed MIDI activity. The counter is incremented by the audio
+         *     thread when a channel-voice message matches the track's route and is
+         *     added to the track's live input buffer; the timestamp is epoch
+         *     milliseconds of the last routed message, 0 when none.
+         */
+        TrackMidiActivity: {
+            /**
+             * Format: int64
+             * @description Number of live channel-voice messages routed to this track.
+             */
+            count: number;
+            /**
+             * Format: int64
+             * @description Epoch milliseconds of the last routed message, or 0.
+             */
+            lastActivityMs: number;
+        };
+        /** @description At least one of `name` or `midiInput` is required. */
         TrackUpdate: {
             /** @description Trimmed display name for the track. */
-            name: string;
-        };
-        TrackHotFx: {
-            index: number;
-            /** @description Insert id from the mapping assignment, empty when unassigned. */
-            id: string;
-            /** @description Insert name from the live chain, empty when unassigned. */
-            name: string;
-            /** @description The insert's current bypass state. */
-            bypassed: boolean;
-        };
-        TrackFxAssignRequest: {
-            /** @description Insert id from the live chain; an empty string clears the slot. */
-            insertId: string;
+            name?: string;
+            midiInput?: components["schemas"]["TrackMidiInput"];
         };
         /**
          * @description Set volume either as a continuous linear gain or as one of the five
@@ -1636,12 +3343,13 @@ export interface components {
         };
         MidiInput: {
             /**
-             * @description JUCE device identifier, stable across resumes.
+             * @description JUCE device identifier, stable across resumes. A phone bridge is
+             *     `net:<client-id>` and exists only while that phone is connected.
              * @example ALSA:5:0
              */
             id: string;
             /**
-             * @description ALSA device name.
+             * @description ALSA device name, or the phone bridge name.
              * @example Keystation Mini 32 MK3 USB Audio
              */
             name: string;
@@ -1652,7 +3360,10 @@ export interface components {
              * @enum {string}
              */
             role: "launchpad" | "keyboard" | "grid";
-            /** @description Short port label (`MI`, `DA`, `USB`), empty when the name has none. */
+            /**
+             * @description Short port label (`MI`, `DA`, `USB` or `WiFi`), empty when the
+             *     name has none.
+             */
             port: string;
             /** @description The user's switch for this input. */
             enabled: boolean;
@@ -1683,13 +3394,91 @@ export interface components {
              *     empty when it is usable.
              */
             error: string;
+            /**
+             * @description Live latency reported by a phone bridge. Present only for a network
+             *     input that has sent at least one report, and only while that phone
+             *     is connected.
+             */
+            networkLatency?: {
+                /** @description Median WebSocket round trip in milliseconds. */
+                roundTripMs: number;
+                /** @description 95th percentile WebSocket round trip in milliseconds. */
+                p95Ms: number;
+                /** @description Half the median round trip, the phone-to-desktop leg. */
+                oneWayMs: number;
+                /**
+                 * @description Median delay from the browser creating the MIDI event to the
+                 *     page's handler reading it.
+                 */
+                browserMs: number;
+                /** @description 95th percentile of the browser delay. */
+                browserP95Ms: number;
+                /** @description Round-trip samples behind this report. */
+                samples: number;
+                /** @description Milliseconds since the engine received this report. */
+                ageMs: number;
+            };
+            /**
+             * @description A timed capture started with `POST /midi/latency`. While `running`,
+             *     `remainingMs` counts down and the result fields are zero; after
+             *     `done` they hold the session percentiles.
+             */
+            latencyMeasurement?: {
+                /**
+                 * @description Capture state.
+                 * @enum {string}
+                 */
+                state: "running" | "done";
+                /** @description Milliseconds left while running, zero when done. */
+                remainingMs: number;
+                /** @description Round-trip samples collected in this capture. */
+                samples: number;
+                /** @description Median round trip in this capture, milliseconds. */
+                roundTripMs: number;
+                /** @description 95th percentile round trip. */
+                p95Ms: number;
+                /** @description Slowest round trip in the capture. */
+                maxMs: number;
+                /** @description Half the median round trip. */
+                oneWayMs: number;
+                /** @description Median phone handler delay. */
+                browserMs: number;
+                /** @description 95th percentile phone handler delay. */
+                browserP95Ms: number;
+                /** @description Slowest phone handler delay. */
+                browserMaxMs: number;
+            };
         };
         MidiState: {
             inputs: components["schemas"]["MidiInput"][];
             /** @description Number of MIDI inputs in this snapshot. */
             inputCount: number;
+            /**
+             * @description Choices for a track's `midiInput.source`: `all`, every current
+             *     input id from `inputs`, and the reserved `virtual:local` id for
+             *     future app-local performance input.
+             */
+            routingSources: components["schemas"]["MidiRoutingSource"][];
             /** @description Enumeration error, empty on success. */
             error: string;
+        };
+        MidiRoutingSource: {
+            /** @description Route source id to store as `midiInput.source`. */
+            id: string;
+            /** @description Human-readable source label. */
+            name: string;
+            /**
+             * @description `all` matches every live input, `input` is a current MIDI bridge
+             *     input, and `virtual` is the reserved app-local performance source.
+             * @enum {string}
+             */
+            kind: "all" | "input" | "virtual";
+            /**
+             * @description False when no engine path emits the source yet (`virtual:local`
+             *     currently reports false while Launchpad actions stay
+             *     controller-level).
+             */
+            available: boolean;
         };
         MidiInputUpdate: {
             /** @description Identifier from `GET /midi`. */
@@ -1713,6 +3502,18 @@ export interface components {
              *     partial learn.
              */
             learn?: boolean;
+        };
+        MidiLatencyRequest: {
+            /**
+             * @description A connected network MIDI input from `GET /midi`.
+             * @example net:6f3c1a
+             */
+            id: string;
+            /**
+             * @description Length of the capture window in seconds; the engine uses 30 when
+             *     omitted.
+             */
+            seconds?: number;
         };
     };
     responses: {
@@ -1739,6 +3540,20 @@ export interface components {
                 /**
                  * @example {
                  *       "error": "unauthorized"
+                 *     }
+                 */
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description The supplied arrangement revision is stale */
+        ArrangementConflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": "revision conflict: expected 3, current is 4"
                  *     }
                  */
                 "application/json": components["schemas"]["Error"];
@@ -1830,7 +3645,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The control state after the rename */
+            /** @description The control state after the update */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -1839,7 +3654,7 @@ export interface operations {
                     "application/json": components["schemas"]["State"];
                 };
             };
-            /** @description The name is missing, empty or too long */
+            /** @description The patch is missing or invalid */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -1883,98 +3698,6 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             /** @description The track index is out of range */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    toggleTrackFx: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Track index, 0-7. */
-                index: number;
-                /** @description Hot FX slot, 0 or 1. */
-                hot: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The control state after the toggle */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["State"];
-                };
-            };
-            /** @description The hot FX slot is unassigned or its insert is missing */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            /** @description The track or hot FX index is out of range */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    assignTrackFx: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Track index, 0-7. */
-                index: number;
-                /** @description Hot FX slot, 0 or 1. */
-                hot: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TrackFxAssignRequest"];
-            };
-        };
-        responses: {
-            /** @description The control state after the assignment */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["State"];
-                };
-            };
-            /** @description The insert id is missing from the live chain */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            /** @description The track or hot FX index is out of range */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -2671,6 +4394,94 @@ export interface operations {
             };
         };
     };
+    getFxTuner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Fixed audio-graph slot index, 0 .. 63. */
+                slot: number;
+                /** @description 0-based insert index in the current chain. */
+                index: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The latest tuner reading */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FxTuner"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description The patch or insert does not exist, or the insert is not a tuner */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No audio session is attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getFxMeter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Fixed audio-graph slot index, 0 .. 63. */
+                slot: number;
+                /** @description 0-based insert index in the current chain. */
+                index: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The latest insert meter reading */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FxMeter"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description The patch or insert does not exist, or the insert has no meter */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No audio session is attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     reorderFxChain: {
         parameters: {
             query?: never;
@@ -2699,6 +4510,261 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             /** @description No patch is hosted by that slot */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No audio session is attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getMasterFxChain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The master insert chain */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FxChain"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description No audio session is attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    replaceMasterFxChain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FxChainReplace"];
+            };
+        };
+        responses: {
+            /** @description The master chain after the replacement */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FxChain"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description No audio session is attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    addMasterFxInsert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FxInsertRequest"];
+            };
+        };
+        responses: {
+            /** @description The master chain after the insert */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FxChain"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description No audio session is attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    clearMasterFxChain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The empty master chain */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FxChain"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description No audio session is attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    reorderMasterFxChain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FxReorderRequest"];
+            };
+        };
+        responses: {
+            /** @description The reordered master chain */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FxChain"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description No audio session is attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    removeMasterFxInsert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 0-based insert index in the current master chain. */
+                index: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The master chain after the removal */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FxChain"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description The insert index does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No audio session is attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    updateMasterFxInsert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 0-based insert index in the current master chain. */
+                index: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FxInsertUpdate"];
+            };
+        };
+        responses: {
+            /** @description The master chain after the update */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FxChain"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description The insert index does not exist */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -2810,6 +4876,1069 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            /** @description Arrangement mode is active but not ready to play yet, or BPM is locked by audio clips */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getRecording: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current recording state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordingState"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    startRecording: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RecordingActionRequest"];
+            };
+        };
+        responses: {
+            /** @description Recording started */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordingActionResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description Arrangement is not active/ready, no tracks are armed, or recording is already active */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The server has no audio session attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    stopRecording: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RecordingActionRequest"];
+            };
+        };
+        responses: {
+            /** @description Recording finalized */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordingActionResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description No recording is active */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The server has no audio session attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listRecordingAssets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Audio asset summaries */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AudioAssetList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    getRecordingAsset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Audio asset with peaks */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AudioAsset"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description Unknown audio asset */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getRecordingSpool: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Spool journal state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpoolState"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    reloadRecordingSpool: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RecordingActionRequest"];
+            };
+        };
+        responses: {
+            /** @description Reloaded spool journal state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpoolState"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description The server has no audio session attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    recoverRecordingSpoolTake: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                takeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RecordingActionRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated spool state after restoring the take */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpoolState"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description Unknown recording take */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Recording is active, the take is finalized or belongs to another project */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The server has no audio session attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    discardRecordingSpoolTake: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                takeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RecordingActionRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated spool state after discarding the take */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpoolState"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description Unknown recording take */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Recording is active, the take is finalized or belongs to another project */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The server has no audio session attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getArrangement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current arrangement snapshot */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArrangementSnapshot"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    setArrangementActive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArrangementModeRequest"];
+            };
+        };
+        responses: {
+            /** @description The control state after the mode change */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["State"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description The server has no audio session attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    patchArrangement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArrangementSettingsPatch"];
+            };
+        };
+        responses: {
+            /** @description Arrangement snapshot after the update */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArrangementSnapshot"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            409: components["responses"]["ArrangementConflict"];
+            /** @description The server has no audio session attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    undoArrangement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArrangementRevisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Arrangement snapshot after the undo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArrangementSnapshot"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            409: components["responses"]["ArrangementConflict"];
+            /** @description The server has no audio session attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    redoArrangement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArrangementRevisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Arrangement snapshot after the redo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArrangementSnapshot"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            409: components["responses"]["ArrangementConflict"];
+            /** @description The server has no audio session attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    patchArrangementTrack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Stable track id from `SessionTrackConfig::id`. */
+                trackId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArrangementTrackPatch"];
+            };
+        };
+        responses: {
+            /** @description Arrangement snapshot after the update */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArrangementSnapshot"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description No arrangement track has that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            409: components["responses"]["ArrangementConflict"];
+            /** @description The server has no audio session attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    createArrangementClip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArrangementClipCreate"];
+            };
+        };
+        responses: {
+            /** @description Arrangement snapshot after the clip was created */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArrangementSnapshot"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            409: components["responses"]["ArrangementConflict"];
+            /** @description The server has no audio session attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deleteArrangementClip: {
+        parameters: {
+            query?: {
+                /** @description Alternative to the JSON `revision` body field. */
+                revision?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArrangementRevisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Arrangement snapshot after the deletion */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArrangementSnapshot"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description No clip has that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            409: components["responses"]["ArrangementConflict"];
+            /** @description The server has no audio session attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    updateArrangementClip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArrangementClipUpdate"];
+            };
+        };
+        responses: {
+            /** @description Arrangement snapshot after the update */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArrangementSnapshot"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description No clip has that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            409: components["responses"]["ArrangementConflict"];
+            /** @description The server has no audio session attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    splitArrangementClip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArrangementClipSplitRequest"];
+            };
+        };
+        responses: {
+            /** @description Arrangement snapshot after the split */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArrangementSnapshot"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description No clip has that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            409: components["responses"]["ArrangementConflict"];
+            /** @description The server has no audio session attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    duplicateArrangementClip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArrangementClipDuplicateRequest"];
+            };
+        };
+        responses: {
+            /** @description Arrangement snapshot after the duplicate */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArrangementSnapshot"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description No clip has that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            409: components["responses"]["ArrangementConflict"];
+            /** @description The server has no audio session attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    moveArrangementClip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArrangementClipMoveRequest"];
+            };
+        };
+        responses: {
+            /** @description Arrangement snapshot after the move */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArrangementSnapshot"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description No clip has that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            409: components["responses"]["ArrangementConflict"];
+            /** @description The server has no audio session attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    replaceArrangementClipNotes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArrangementNotesReplaceRequest"];
+            };
+        };
+        responses: {
+            /** @description Arrangement snapshot after the batch update */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArrangementSnapshot"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description No MIDI clip has that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            409: components["responses"]["ArrangementConflict"];
+            /** @description The server has no audio session attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    addArrangementClipNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArrangementNoteCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Arrangement snapshot after the note was added */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArrangementSnapshot"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description No MIDI clip has that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            409: components["responses"]["ArrangementConflict"];
+            /** @description The server has no audio session attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deleteArrangementClipNote: {
+        parameters: {
+            query?: {
+                /** @description Alternative to the JSON `revision` body field. */
+                revision?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+                noteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArrangementRevisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Arrangement snapshot after the note was deleted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArrangementSnapshot"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description No clip or note has that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            409: components["responses"]["ArrangementConflict"];
+            /** @description The server has no audio session attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    updateArrangementClipNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                noteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArrangementNoteUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Arrangement snapshot after the note was updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArrangementSnapshot"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description No clip or note has that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            409: components["responses"]["ArrangementConflict"];
+            /** @description The server has no audio session attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    quantizeArrangementClipNotes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArrangementNoteQuantizeRequest"];
+            };
+        };
+        responses: {
+            /** @description Arrangement snapshot after quantization */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArrangementSnapshot"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description No MIDI clip has that id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            409: components["responses"]["ArrangementConflict"];
+            /** @description The server has no audio session attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     getAudio: {
@@ -2991,6 +6120,25 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description WebSocket upgrade accepted; state frames follow. */
+            101: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    midiInputWebSocket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description WebSocket upgrade accepted; MIDI frames follow. */
             101: {
                 headers: {
                     [name: string]: unknown;
@@ -3257,6 +6405,41 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description The server has no MIDI backend attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    startMidiLatency: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MidiLatencyRequest"];
+            };
+        };
+        responses: {
+            /** @description MIDI state with the capture running */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MidiState"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
             /** @description The server has no MIDI backend attached */
             503: {
                 headers: {

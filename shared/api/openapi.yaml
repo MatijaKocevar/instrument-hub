@@ -211,118 +211,6 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
 
-  /tracks/{index}/fx/{hot}/toggle:
-    post:
-      tags: [state]
-      operationId: toggleTrackFx
-      summary: Toggle a track's hot FX insert
-      description: |
-        Toggles bypass on the insert assigned as hot FX `hot` (`0` or `1`)
-        for track `index`. The insert is identified by the track's mapping
-        hot-FX assignment, so an unassigned or missing insert is rejected.
-        Emits a `track` state event.
-      parameters:
-        - name: index
-          in: path
-          required: true
-          description: Track index, 0-7.
-          schema:
-            type: integer
-            minimum: 0
-            maximum: 7
-        - name: hot
-          in: path
-          required: true
-          description: Hot FX slot, 0 or 1.
-          schema:
-            type: integer
-            minimum: 0
-            maximum: 1
-      security:
-        - tokenHeader: []
-        - bearerAuth: []
-        - {}
-      responses:
-        "200":
-          description: The control state after the toggle
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/State"
-        "400":
-          description: The hot FX slot is unassigned or its insert is missing
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "404":
-          description: The track or hot FX index is out of range
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-
-  /tracks/{index}/fx/{hot}/assign:
-    post:
-      tags: [state]
-      operationId: assignTrackFx
-      summary: Assign a track's hot FX insert
-      description: |
-        Assigns `insertId` to hot FX `hot` (`0` or `1`) for track `index`.
-        An empty string clears the slot. The insert must exist in the live
-        chain; assigning an insert already used by the other hot slot moves
-        it, so the two assignments stay distinct. Emits a `track` state event.
-      parameters:
-        - name: index
-          in: path
-          required: true
-          description: Track index, 0-7.
-          schema:
-            type: integer
-            minimum: 0
-            maximum: 7
-        - name: hot
-          in: path
-          required: true
-          description: Hot FX slot, 0 or 1.
-          schema:
-            type: integer
-            minimum: 0
-            maximum: 1
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/TrackFxAssignRequest"
-      security:
-        - tokenHeader: []
-        - bearerAuth: []
-        - {}
-      responses:
-        "200":
-          description: The control state after the assignment
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/State"
-        "400":
-          description: The insert id is missing from the live chain
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "404":
-          description: The track or hot FX index is out of range
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-
   /tracks/{index}/volume:
     post:
       tags: [state]
@@ -3258,8 +3146,7 @@ paths:
         - `POST /arm` changes the armed slot (`"arm"`),
         - `POST /settings` or `POST /transport` succeeds,
         - a slot name, warm state or measured latency changes (`"slot"` / `"warm"`),
-        - a track is selected, a hot FX toggles or the track volume changes
-          (`"track"`),
+        - a track is selected or the track volume changes (`"track"`),
         - `PATCH /patches/{slot}` changes a patch's volume, pan, mute, solo or
           colour (`"patch"`),
         - an audio device, MIDI input or pairing setting changes (`"device"`,
@@ -4038,7 +3925,7 @@ components:
     ArrangementTrack:
       type: object
       required:
-        [index, id, name, slot, armed, recordMode, overdub, active, ready,
+        [index, id, name, slot, armed, monitored, recordMode, overdub, active, ready,
          warming, processing, sounding, debugNoteOns, gain, error, activeClipIds]
       additionalProperties: false
       properties:
@@ -4059,6 +3946,9 @@ components:
         armed:
           type: boolean
           description: True when the track is armed for recording in the arrangement.
+        monitored:
+          type: boolean
+          description: True when live input is monitored on this track in the arrangement.
         recordMode:
           type: string
           enum: [midi, audio]
@@ -4687,6 +4577,8 @@ components:
           format: int64
           minimum: 0
         armed:
+          type: boolean
+        monitored:
           type: boolean
         recordMode:
           type: string
@@ -5914,8 +5806,7 @@ components:
       type: object
       required:
         [schemaVersion, revision, application, layout, armedSlot, uptimeMs,
-         slots, tracks, families, master, settings, transport, arrangement,
-         recording]
+         slots, tracks, families, settings, transport, arrangement, recording]
       additionalProperties: false
       properties:
         schemaVersion:
@@ -5960,8 +5851,6 @@ components:
           description: Family -> patch tree, one entry per patch.
           items:
             $ref: "#/components/schemas/Family"
-        master:
-          $ref: "#/components/schemas/Master"
         settings:
           $ref: "#/components/schemas/Settings"
         transport:
@@ -5977,7 +5866,7 @@ components:
       type: object
       required:
         [index, id, name, slot, selected, instrument, volumeStep, volumeDb,
-         gain, midiInput, midiActivity, hotFx]
+         gain, midiInput, midiActivity]
       additionalProperties: false
       properties:
         index:
@@ -6021,13 +5910,6 @@ components:
           $ref: "#/components/schemas/TrackMidiInput"
         midiActivity:
           $ref: "#/components/schemas/TrackMidiActivity"
-        hotFx:
-          type: array
-          minItems: 2
-          maxItems: 2
-          description: The two hot-FX slots for this track.
-          items:
-            $ref: "#/components/schemas/TrackHotFx"
 
     TrackMidiInput:
       type: object
@@ -6089,66 +5971,6 @@ components:
           description: Trimmed display name for the track.
         midiInput:
           $ref: "#/components/schemas/TrackMidiInput"
-
-    TrackHotFx:
-      type: object
-      required: [index, id, name, bypassed]
-      additionalProperties: false
-      properties:
-        index:
-          type: integer
-          minimum: 0
-          maximum: 1
-        id:
-          type: string
-          description: Insert id from the mapping assignment, empty when unassigned.
-        name:
-          type: string
-          description: Insert name from the live chain, empty when unassigned.
-        bypassed:
-          type: boolean
-          description: The insert's current bypass state.
-
-    TrackFxAssignRequest:
-      type: object
-      required: [insertId]
-      additionalProperties: false
-      properties:
-        insertId:
-          type: string
-          description: Insert id from the live chain; an empty string clears the slot.
-
-    Master:
-      type: object
-      required: [fx]
-      additionalProperties: false
-      properties:
-        fx:
-          type: array
-          maxItems: 2
-          description: The first two inserts in the master chain, in order.
-          items:
-            $ref: "#/components/schemas/MasterFx"
-
-    MasterFx:
-      type: object
-      required: [index, id, name, bypassed]
-      additionalProperties: false
-      properties:
-        index:
-          type: integer
-          minimum: 0
-          maximum: 1
-          description: Position in the master chain.
-        id:
-          type: string
-          description: Insert id.
-        name:
-          type: string
-          description: Insert display name.
-        bypassed:
-          type: boolean
-          description: The insert's current bypass state.
 
     TrackVolumeRequest:
       description: |

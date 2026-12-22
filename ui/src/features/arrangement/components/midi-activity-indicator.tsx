@@ -1,17 +1,26 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import type { ReactElement } from "react";
+
+import { TrackMetersContext } from "../../grid";
 
 import type { ControlTrack } from "../../../api/client";
 
 interface MidiActivityIndicatorProps {
   readonly activity: NonNullable<ControlTrack["midiActivity"]>;
+  readonly slot?: number;
 }
 
 const ACTIVE_WINDOW_MS = 1200;
 
 export function MidiActivityIndicator({
   activity,
+  slot,
 }: MidiActivityIndicatorProps): ReactElement {
+  const meters = useContext(TrackMetersContext);
+  const peak =
+    slot !== undefined && meters.connected
+      ? (meters.slots[slot]?.peak ?? 0)
+      : 0;
   const [now, setNow] = useState(() => Date.now());
   const lastActivityMs = activity.lastActivityMs;
 
@@ -35,7 +44,9 @@ export function MidiActivityIndicator({
     };
   }, [lastActivityMs]);
 
-  const active = lastActivityMs > 0 && now - lastActivityMs < ACTIVE_WINDOW_MS;
+  const active =
+    peak > 0.0001 ||
+    (lastActivityMs > 0 && now - lastActivityMs < ACTIVE_WINDOW_MS);
 
   return (
     <span

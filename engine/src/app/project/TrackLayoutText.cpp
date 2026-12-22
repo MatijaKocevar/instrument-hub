@@ -161,28 +161,6 @@ std::vector<TrackBlock> findTrackBlocks(const std::vector<std::string>& lines,
     return blocks;
 }
 
-std::vector<std::string> hotFxLines(const std::vector<std::string>& hotFx, std::size_t keyIndent) {
-    std::size_t lastAssigned = 0;
-    bool anyAssigned = false;
-
-    for (std::size_t index = 0; index < hotFx.size(); ++index) {
-        if (hotFx[index].empty()) continue;
-
-        lastAssigned = index + 1;
-        anyAssigned = true;
-    }
-
-    if (!anyAssigned) return {};
-
-    const std::string indent(keyIndent, ' ');
-    std::vector<std::string> lines{indent + "hotFx:"};
-
-    for (std::size_t index = 0; index < lastAssigned; ++index)
-        lines.push_back(indent + "  - " + scalarText(hotFx[index]));
-
-    return lines;
-}
-
 void replaceName(std::vector<std::string>& lines, TrackBlock& block, const std::string& name) {
     if (name.empty()) return;
 
@@ -200,48 +178,6 @@ void replaceName(std::vector<std::string>& lines, TrackBlock& block, const std::
 
     lines.insert(lines.begin() + static_cast<std::ptrdiff_t>(block.entryLine + 1), replacement);
     ++block.endLine;
-}
-
-void replaceHotFx(std::vector<std::string>& lines, const TrackBlock& block,
-                  const std::vector<std::string>& replacement) {
-    std::size_t hotStart = block.endLine;
-    std::size_t hotEnd = block.endLine;
-
-    for (std::size_t index = block.entryLine + 1; index < block.endLine; ++index) {
-        if (leadingSpaces(lines[index]) != block.keyIndent) continue;
-
-        if (trim(lines[index]).rfind("hotFx:", 0) != 0) continue;
-
-        hotStart = index;
-        hotEnd = index + 1;
-
-        while (hotEnd < block.endLine && !trim(lines[hotEnd]).empty() &&
-               leadingSpaces(lines[hotEnd]) > block.keyIndent)
-            ++hotEnd;
-
-        break;
-    }
-
-    if (hotStart != block.endLine) {
-        lines.erase(lines.begin() + static_cast<std::ptrdiff_t>(hotStart),
-                    lines.begin() + static_cast<std::ptrdiff_t>(hotEnd));
-        lines.insert(lines.begin() + static_cast<std::ptrdiff_t>(hotStart), replacement.begin(),
-                     replacement.end());
-        return;
-    }
-
-    if (replacement.empty()) return;
-
-    std::size_t insertAt = block.entryLine + 1;
-
-    for (std::size_t index = block.entryLine + 1; index < block.endLine; ++index) {
-        if (isIgnored(lines[index]) || leadingSpaces(lines[index]) < block.keyIndent) continue;
-
-        insertAt = index + 1;
-    }
-
-    lines.insert(lines.begin() + static_cast<std::ptrdiff_t>(insertAt), replacement.begin(),
-                 replacement.end());
 }
 
 }  // namespace
@@ -287,7 +223,6 @@ bool rewriteTrackLayout(const std::string& mappingYaml,
         if (update == updates.end()) continue;
 
         replaceName(lines, *block, update->name);
-        replaceHotFx(lines, *block, hotFxLines(update->hotFx, block->keyIndent));
     }
 
     destination = joinLines(lines, trailingNewline,

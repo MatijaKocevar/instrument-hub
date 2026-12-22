@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+import type { EffectDragPayload } from "../../grid";
 import type {
   ArrangementClipCreateInput,
   ArrangementClipDuplicateInput,
@@ -36,6 +38,7 @@ export interface ArrangementLaneTrack {
   readonly solo: boolean;
   readonly audible: boolean;
   readonly armed: boolean;
+  readonly monitored: boolean;
   readonly recordMode: TrackRecordMode;
   readonly overdub: boolean;
   readonly midiInput: NonNullable<ControlTrack["midiInput"]>;
@@ -73,9 +76,14 @@ export interface ArrangementPageProps {
     index: number,
     midiInput: NonNullable<ControlTrack["midiInput"]>,
   ) => Promise<boolean>;
+  readonly onSelectTrack?: (index: number) => void;
+  readonly onDropEffect?: (slot: number, payload: EffectDragPayload) => void;
+  readonly renderInstrumentPanel?: (extraControls: ReactNode) => ReactNode;
   readonly onRenameTrack: (index: number, name: string) => void;
   readonly onSetTrackMute: (slot: number, muted: boolean) => void;
   readonly onSetTrackSolo: (slot: number, solo: boolean) => void;
+  readonly onSetTrackVolume?: (index: number, gain: number) => void;
+  readonly onPanChange?: (slot: number, pan: number) => void;
   readonly onLoadPeaks: (assetId: string, force?: boolean) => void;
   readonly onUpdateTransport: (
     patch: ControlTransportPatch,

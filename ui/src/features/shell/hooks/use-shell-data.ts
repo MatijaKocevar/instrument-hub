@@ -89,6 +89,12 @@ export function useShellData(router: RouterState) {
   }, [hasState, instrumentSlot, master]);
 
   useEffect(() => {
+    if (!hasState || state === null) return;
+
+    for (const track of state.tracks ?? []) void actions.prefetchFxChain(track.slot);
+  }, [hasState, state]);
+
+  useEffect(() => {
     if (router.route !== "audio" && router.route !== "arrangement") return;
 
     const snapshot = actions.getSnapshot();

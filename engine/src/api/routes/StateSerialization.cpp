@@ -91,20 +91,6 @@ juce::var stateToVar(const StateSnapshot& state) {
             "lastActivityMs", static_cast<juce::int64>(track.midiActivity.lastActivityMs));
         trackObject->setProperty("midiActivity", midiActivity);
 
-        juce::Array<juce::var> hotFx;
-
-        for (const auto& hot : track.hotFx) {
-            auto hotVar = Routes::makeObject();
-            auto* hotObject = hotVar.getDynamicObject();
-
-            hotObject->setProperty("index", hot.index);
-            hotObject->setProperty("id", juce::String(hot.id));
-            hotObject->setProperty("name", juce::String(hot.name));
-            hotObject->setProperty("bypassed", hot.bypassed);
-            hotFx.add(hotVar);
-        }
-
-        trackObject->setProperty("hotFx", juce::var(hotFx));
         tracks.add(trackVar);
     }
 
@@ -170,22 +156,6 @@ juce::var stateToVar(const StateSnapshot& state) {
     }
 
     object->setProperty("families", juce::var(families));
-
-    auto master = Routes::makeObject();
-    juce::Array<juce::var> masterFx;
-
-    for (const auto& fx : state.master.fx) {
-        auto entry = Routes::makeObject();
-        auto* entryObject = entry.getDynamicObject();
-        entryObject->setProperty("index", fx.index);
-        entryObject->setProperty("id", juce::String(fx.id));
-        entryObject->setProperty("name", juce::String(fx.name));
-        entryObject->setProperty("bypassed", fx.bypassed);
-        masterFx.add(entry);
-    }
-
-    master.getDynamicObject()->setProperty("fx", juce::var(masterFx));
-    object->setProperty("master", master);
 
     object->setProperty("settings", settingsToVar(state.settings));
     object->setProperty("transport", transportToVar(state.transport));

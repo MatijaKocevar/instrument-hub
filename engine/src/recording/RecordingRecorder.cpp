@@ -278,11 +278,9 @@ void Recorder::finalizeTrack(TrackState& track, std::int64_t stopTick) {
     track.finalized = true;
     track.hasContent = track.hasContent || !track.clip.notes.empty() || !track.clip.sustain.empty();
 
-    if (track.hasContent) {
-        auto clip = track.clip;
-        clip.id = "take-" + std::to_string(track.slot);
-        finalized.push_back(std::move(clip));
-    }
+    auto clip = track.clip;
+    clip.id = "take-" + std::to_string(track.slot);
+    finalized.push_back(std::move(clip));
 }
 
 void Recorder::finish(std::int64_t stopTick) {

@@ -139,6 +139,7 @@ bool Session::setArrangementActive(bool active, std::string& error) {
             arrangementLimitErrors.clear();
         }
 
+        arrangementMonitorMask.store(0, std::memory_order_release);
         arrangementMix->setTrackMask(0);
         arrangementMix->setReadyMask(0);
         warmPool.deactivateArrangement();
@@ -199,6 +200,27 @@ void Session::refreshArrangementPlayback() {
     const std::lock_guard<std::mutex> playbackLock(arrangementPlaybackMutex);
     const auto snapshot = arrangementModel.snapshot();
     const auto entries = arrangementTrackEntries();
+
+    {
+        std::uint64_t monitorMask = 0;
+
+        for (const auto& entry : entries) {
+            if (entry.slot < 0 || entry.slot >= AudioEngine::ArrangementMix::maximumTrackSlots)
+                continue;
+
+            const auto track = std::find_if(
+                snapshot.data.tracks.begin(), snapshot.data.tracks.end(),
+                [&entry](const arrangement::TrackArrangement& candidate) {
+                    return candidate.id == entry.id;
+                });
+
+            if (track == snapshot.data.tracks.end() || track->monitored)
+                monitorMask |= slotBit(entry.slot);
+        }
+
+        arrangementMonitorMask.store(monitorMask, std::memory_order_release);
+    }
+
     std::vector<arrangement::PlaybackTrackBinding> bindings;
     bindings.reserve(entries.size());
 

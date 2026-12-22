@@ -61,7 +61,7 @@ export function TransportViewControls({
 
   return (
     <div
-      className="inline-flex items-center gap-[5px] min-w-[0] flex-wrap justify-end ml-[auto] max-[1100px]:ml-[0] max-[1100px]:justify-start max-[900px]:w-[100%] max-[640px]:flex-none max-[640px]:flex-nowrap max-[640px]:w-[auto] max-[640px]:ml-[0] arrangement-view"
+      className="inline-flex flex-none flex-nowrap items-center gap-[4px] min-w-[0] ml-auto arrangement-view"
       role="group"
       aria-label="Timeline view controls"
     >

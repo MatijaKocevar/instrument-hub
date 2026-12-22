@@ -21,6 +21,7 @@ juce::var trackArrangementToVar(const TrackArrangement& track) {
 
     object->setProperty("id", juce::String(track.id));
     object->setProperty("armed", track.armed);
+    object->setProperty("monitored", track.monitored);
     object->setProperty("recordMode", juce::String(toString(track.recordMode)));
     object->setProperty("overdub", track.overdub);
     return value;
@@ -123,6 +124,11 @@ bool parseArrangementData(const juce::var& value, const std::string& context,
 
             if (const auto* armed = itemObject->getProperties().getVarPointer("armed")) {
                 if (!parseJsonBool(*armed, itemContext + ".armed", track.armed, error))
+                    return false;
+            }
+
+            if (const auto* monitored = itemObject->getProperties().getVarPointer("monitored")) {
+                if (!parseJsonBool(*monitored, itemContext + ".monitored", track.monitored, error))
                     return false;
             }
 

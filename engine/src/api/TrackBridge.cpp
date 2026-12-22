@@ -38,7 +38,6 @@ void attachTrackState(StateStore& state, ihub::Session& session) {
                              ? config.slots[static_cast<std::size_t>(source.slot)].name
                              : source.name;
             track.slot = source.slot;
-            track.hotFx = source.hotFx;
             track.gain = config.slots[static_cast<std::size_t>(source.slot)].gain;
             track.midiInput = source.midiInput;
             tracks.push_back(std::move(track));

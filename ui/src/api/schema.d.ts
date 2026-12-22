@@ -107,52 +107,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/tracks/{index}/fx/{hot}/toggle": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Toggle a track's hot FX insert
-         * @description Toggles bypass on the insert assigned as hot FX `hot` (`0` or `1`)
-         *     for track `index`. The insert is identified by the track's mapping
-         *     hot-FX assignment, so an unassigned or missing insert is rejected.
-         *     Emits a `track` state event.
-         */
-        post: operations["toggleTrackFx"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/tracks/{index}/fx/{hot}/assign": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Assign a track's hot FX insert
-         * @description Assigns `insertId` to hot FX `hot` (`0` or `1`) for track `index`.
-         *     An empty string clears the slot. The insert must exist in the live
-         *     chain; assigning an insert already used by the other hot slot moves
-         *     it, so the two assignments stay distinct. Emits a `track` state event.
-         */
-        post: operations["assignTrackFx"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/tracks/{index}/volume": {
         parameters: {
             query?: never;
@@ -1591,8 +1545,7 @@ export interface paths {
          *     - `POST /arm` changes the armed slot (`"arm"`),
          *     - `POST /settings` or `POST /transport` succeeds,
          *     - a slot name, warm state or measured latency changes (`"slot"` / `"warm"`),
-         *     - a track is selected, a hot FX toggles or the track volume changes
-         *       (`"track"`),
+         *     - a track is selected or the track volume changes (`"track"`),
          *     - `PATCH /patches/{slot}` changes a patch's volume, pan, mute, solo or
          *       colour (`"patch"`),
          *     - an audio device, MIDI input or pairing setting changes (`"device"`,
@@ -2056,6 +2009,8 @@ export interface components {
             slot: number;
             /** @description True when the track is armed for recording in the arrangement. */
             armed: boolean;
+            /** @description True when live input is monitored on this track in the arrangement. */
+            monitored: boolean;
             /**
              * @description Recording mode for this track.
              * @enum {string}
@@ -2347,6 +2302,7 @@ export interface components {
             /** Format: int64 */
             revision: number;
             armed?: boolean;
+            monitored?: boolean;
             /** @enum {string} */
             recordMode?: "midi" | "audio";
             overdub?: boolean;
@@ -2999,7 +2955,6 @@ export interface components {
             pages?: components["schemas"]["PluginPage"][];
             /** @description Family -> patch tree, one entry per patch. */
             families: components["schemas"]["Family"][];
-            master: components["schemas"]["Master"];
             settings: components["schemas"]["Settings"];
             transport: components["schemas"]["Transport"];
             arrangement: components["schemas"]["ArrangementState"];
@@ -3029,8 +2984,6 @@ export interface components {
             gain: number;
             midiInput: components["schemas"]["TrackMidiInput"];
             midiActivity: components["schemas"]["TrackMidiActivity"];
-            /** @description The two hot-FX slots for this track. */
-            hotFx: components["schemas"]["TrackHotFx"][];
         };
         /**
          * @description Live MIDI input route for a track. Channel-voice messages (notes,
@@ -3074,33 +3027,6 @@ export interface components {
             /** @description Trimmed display name for the track. */
             name?: string;
             midiInput?: components["schemas"]["TrackMidiInput"];
-        };
-        TrackHotFx: {
-            index: number;
-            /** @description Insert id from the mapping assignment, empty when unassigned. */
-            id: string;
-            /** @description Insert name from the live chain, empty when unassigned. */
-            name: string;
-            /** @description The insert's current bypass state. */
-            bypassed: boolean;
-        };
-        TrackFxAssignRequest: {
-            /** @description Insert id from the live chain; an empty string clears the slot. */
-            insertId: string;
-        };
-        Master: {
-            /** @description The first two inserts in the master chain, in order. */
-            fx: components["schemas"]["MasterFx"][];
-        };
-        MasterFx: {
-            /** @description Position in the master chain. */
-            index: number;
-            /** @description Insert id. */
-            id: string;
-            /** @description Insert display name. */
-            name: string;
-            /** @description The insert's current bypass state. */
-            bypassed: boolean;
         };
         /**
          * @description Set volume either as a continuous linear gain or as one of the five
@@ -3772,98 +3698,6 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             /** @description The track index is out of range */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    toggleTrackFx: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Track index, 0-7. */
-                index: number;
-                /** @description Hot FX slot, 0 or 1. */
-                hot: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The control state after the toggle */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["State"];
-                };
-            };
-            /** @description The hot FX slot is unassigned or its insert is missing */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            /** @description The track or hot FX index is out of range */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-        };
-    };
-    assignTrackFx: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Track index, 0-7. */
-                index: number;
-                /** @description Hot FX slot, 0 or 1. */
-                hot: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TrackFxAssignRequest"];
-            };
-        };
-        responses: {
-            /** @description The control state after the assignment */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["State"];
-                };
-            };
-            /** @description The insert id is missing from the live chain */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            /** @description The track or hot FX index is out of range */
             404: {
                 headers: {
                     [name: string]: unknown;

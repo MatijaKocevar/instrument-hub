@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 
 import type { ControlTransport } from "../../../api/client";
 import { anchorFor, interpolateTick, nowMs } from "../utils/playhead-model";
+import { shouldResyncPlayhead } from "./use-imperative-playhead";
 import { tickToPx } from "../utils/timeline-model";
 
 interface NumberRef {
@@ -45,7 +46,11 @@ export function useFollowPlayhead({
   zoomRef.current = pixelsPerQuarter;
 
   useEffect(() => {
-    anchorRef.current = anchorFor(transportRef.current, ppq, nowMs());
+    const now = nowMs();
+    const next = anchorFor(transportRef.current, ppq, now);
+
+    if (shouldResyncPlayhead(anchorRef.current, next, now))
+      anchorRef.current = next;
   }, [bpm, loopEnabled, loopEnd, loopStart, playing, position, ppq]);
 
   useEffect(() => {

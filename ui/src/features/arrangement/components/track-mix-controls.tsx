@@ -1,12 +1,15 @@
-import type { CSSProperties, ReactElement } from "react";
+import type { ReactElement } from "react";
 
-import { formatPan, trackVolumePositionForGain } from "../../grid";
+import { formatPan, TRACK_MAX_GAIN } from "../../grid";
 import type { ArrangementLaneTrack } from "../types/arrangement-types";
+import { ArrangementTrackMeter } from "./arrangement-track-meter";
 
 interface TrackMixControlsProps {
   readonly track: ArrangementLaneTrack;
   readonly onSetTrackMute: (slot: number, muted: boolean) => void;
   readonly onSetTrackSolo: (slot: number, solo: boolean) => void;
+  readonly onSetTrackVolume?: (index: number, gain: number) => void;
+  readonly onPanChange?: (slot: number, pan: number) => void;
 }
 
 function gainLabel(track: ArrangementLaneTrack): string {
@@ -17,14 +20,15 @@ export function TrackMixControls({
   track,
   onSetTrackMute,
   onSetTrackSolo,
+  onSetTrackVolume,
+  onPanChange,
 }: TrackMixControlsProps): ReactElement {
   const dbText = gainLabel(track);
   const panText = formatPan(track.pan);
-  const level = trackVolumePositionForGain(track.gain);
 
   return (
     <div
-      className="flex items-center gap-[5px] min-w-[0] h-[20px] arrangement-track-mix"
+      className="flex flex-col gap-[2px] min-w-[0] arrangement-track-mix"
       data-testid="arrangement-track-mix"
       data-track-index={track.index}
       data-track-id={track.id}
@@ -34,76 +38,128 @@ export function TrackMixControls({
       data-gain={track.gain.toFixed(6)}
       data-db={track.volumeDb.toFixed(1)}
       data-pan={track.pan.toFixed(2)}
-      style={{ "--gain-level": `${String(level * 100)}%` } as CSSProperties}
     >
-      <div
-        className="inline-flex gap-[2px] flex-none arrangement-track-mix__toggles"
-        role="group"
-        aria-label={`Mix controls for ${track.name}`}
-      >
-        <button
-          type="button"
-          className={`grid [place-items:center] w-[19px] h-[18px] min-h-[0] p-[0] [border:1px_solid_var(--ih-border)] rounded-[3px] [background:var(--ih-panel-raised)] text-[var(--ih-text)] [font:inherit] text-[9px] font-bold leading-[1] cursor-pointer [touch-action:manipulation] [&:hover:not(:disabled)]:[border-color:var(--ih-border-strong)] [&:hover:not(:disabled)]:text-[var(--ih-text-bright)] [&:disabled]:cursor-not-allowed [&:disabled]:opacity-[0.4] arrangement-mix-toggle${track.mute ? " [border-color:var(--ih-accent)] [background:var(--ih-accent)] text-[var(--ih-on-accent)] arrangement-mix-toggle--on" : ""}`}
-          data-testid="arrangement-track-mute"
-          data-track-index={track.index}
-          data-track-id={track.id}
-          data-muted={track.mute ? "true" : "false"}
-          aria-label={`Mute ${track.name}`}
-          aria-pressed={track.mute}
-          title={
-            track.empty
-              ? "No instrument or audio source"
-              : `Mute ${track.name} (${track.mute ? "on" : "off"})`
-          }
-          disabled={track.empty}
-          onClick={() => {
-            onSetTrackMute(track.slot, !track.mute);
-          }}
+      <div className="flex items-center gap-[4px] min-w-[0]">
+        <div
+          className="inline-flex gap-[2px] flex-none arrangement-track-mix__toggles"
+          role="group"
+          aria-label={`Mix controls for ${track.name}`}
         >
-          M
-        </button>
-        <button
-          type="button"
-          className={`grid [place-items:center] w-[19px] h-[18px] min-h-[0] p-[0] [border:1px_solid_var(--ih-border)] rounded-[3px] [background:var(--ih-panel-raised)] text-[var(--ih-text)] [font:inherit] text-[9px] font-bold leading-[1] cursor-pointer [touch-action:manipulation] [&:hover:not(:disabled)]:[border-color:var(--ih-border-strong)] [&:hover:not(:disabled)]:text-[var(--ih-text-bright)] [&:disabled]:cursor-not-allowed [&:disabled]:opacity-[0.4] arrangement-mix-toggle [&.arrangement-mix-toggle--on]:[border-color:var(--ih-warning)] [&.arrangement-mix-toggle--on]:[background:var(--ih-warning-soft)] [&.arrangement-mix-toggle--on]:text-[var(--ih-warning-text)] arrangement-mix-toggle--solo${track.solo ? " [border-color:var(--ih-accent)] [background:var(--ih-accent)] text-[var(--ih-on-accent)] arrangement-mix-toggle--on" : ""}`}
-          data-testid="arrangement-track-solo"
+          <button
+            type="button"
+            className={`grid [place-items:center] w-[19px] h-[18px] min-h-[0] p-[0] [border:1px_solid_var(--ih-border)] rounded-[3px] [background:var(--ih-panel-raised)] text-[var(--ih-text)] [font:inherit] text-[9px] font-bold leading-[1] cursor-pointer [touch-action:manipulation] [&:hover:not(:disabled)]:[border-color:var(--ih-border-strong)] [&:hover:not(:disabled)]:text-[var(--ih-text-bright)] [&:disabled]:cursor-not-allowed [&:disabled]:opacity-[0.4] arrangement-mix-toggle${track.mute ? " [border-color:var(--ih-accent)] [background:var(--ih-accent)] text-[var(--ih-on-accent)] arrangement-mix-toggle--on" : ""}`}
+            data-testid="arrangement-track-mute"
+            data-track-index={track.index}
+            data-track-id={track.id}
+            data-muted={track.mute ? "true" : "false"}
+            aria-label={`Mute ${track.name}`}
+            aria-pressed={track.mute}
+            title={
+              track.empty
+                ? "No instrument or audio source"
+                : `Mute ${track.name} (${track.mute ? "on" : "off"})`
+            }
+            disabled={track.empty}
+            onClick={() => {
+              onSetTrackMute(track.slot, !track.mute);
+            }}
+          >
+            M
+          </button>
+          <button
+            type="button"
+            className={`grid [place-items:center] w-[19px] h-[18px] min-h-[0] p-[0] [border:1px_solid_var(--ih-border)] rounded-[3px] [background:var(--ih-panel-raised)] text-[var(--ih-text)] [font:inherit] text-[9px] font-bold leading-[1] cursor-pointer [touch-action:manipulation] [&:hover:not(:disabled)]:[border-color:var(--ih-border-strong)] [&:hover:not(:disabled)]:text-[var(--ih-text-bright)] [&:disabled]:cursor-not-allowed [&:disabled]:opacity-[0.4] arrangement-mix-toggle [&.arrangement-mix-toggle--on]:[border-color:var(--ih-warning)] [&.arrangement-mix-toggle--on]:[background:var(--ih-warning-soft)] [&.arrangement-mix-toggle--on]:text-[var(--ih-warning-text)] arrangement-mix-toggle--solo${track.solo ? " [border-color:var(--ih-accent)] [background:var(--ih-accent)] text-[var(--ih-on-accent)] arrangement-mix-toggle--on" : ""}`}
+            data-testid="arrangement-track-solo"
+            data-track-index={track.index}
+            data-track-id={track.id}
+            data-soloed={track.solo ? "true" : "false"}
+            aria-label={`Solo ${track.name}`}
+            aria-pressed={track.solo}
+            title={
+              track.empty
+                ? "No instrument or audio source"
+                : `Solo ${track.name} (${track.solo ? "on" : "off"})`
+            }
+            disabled={track.empty}
+            onClick={() => {
+              onSetTrackSolo(track.slot, !track.solo);
+            }}
+          >
+            S
+          </button>
+        </div>
+
+        <input
+          className="min-w-[36px] flex-auto h-[14px] m-[0] [accent-color:var(--ih-accent)] cursor-pointer [touch-action:manipulation] arrangement-track-mix__volume"
+          type="range"
+          min={0}
+          max={TRACK_MAX_GAIN}
+          step={0.01}
+          value={Math.min(track.gain, TRACK_MAX_GAIN)}
+          aria-label={`Volume for ${track.name}`}
+          aria-valuetext={dbText}
+          title={`Volume ${dbText}`}
+          data-testid="arrangement-track-volume"
           data-track-index={track.index}
-          data-track-id={track.id}
-          data-soloed={track.solo ? "true" : "false"}
-          aria-label={`Solo ${track.name}`}
-          aria-pressed={track.solo}
-          title={
-            track.empty
-              ? "No instrument or audio source"
-              : `Solo ${track.name} (${track.solo ? "on" : "off"})`
-          }
-          disabled={track.empty}
-          onClick={() => {
-            onSetTrackSolo(track.slot, !track.solo);
+          data-gain={track.gain.toFixed(6)}
+          disabled={onSetTrackVolume === undefined}
+          onDoubleClick={() => {
+            onSetTrackVolume?.(track.index, 1);
           }}
-        >
-          S
-        </button>
-      </div>
-      <span
-        className="flex items-center gap-[5px] flex-auto min-w-[0] text-[var(--ih-muted)] [font-family:var(--ih-mono)] text-[9px] [font-variant-numeric:tabular-nums] whitespace-nowrap arrangement-track-mix__gain"
-        data-testid="arrangement-track-gain"
-        data-track-index={track.index}
-        data-track-id={track.id}
-        data-gain={track.gain.toFixed(6)}
-        data-db={track.volumeDb.toFixed(1)}
-        data-pan={track.pan.toFixed(2)}
-        title={`Volume ${dbText} · Balance ${panText} · edit in Grid`}
-      >
+          onChange={(event) => {
+            onSetTrackVolume?.(track.index, Number(event.currentTarget.value));
+          }}
+        />
+
         <span
-          className="relative block flex-auto min-w-[18px] h-[5px] overflow-hidden rounded-[999px] [background:var(--ih-inset)] shadow-[inset_0_0_0_1px_var(--ih-border)] arrangement-track-mix__meter"
-          aria-hidden="true"
+          className="flex-none w-[38px] text-right text-[var(--ih-text)] [font-family:var(--ih-mono)] [font-variant-numeric:tabular-nums] text-[9px] whitespace-nowrap arrangement-track-mix__value"
+          data-testid="arrangement-track-gain"
+          data-track-index={track.index}
+          data-track-id={track.id}
+          data-gain={track.gain.toFixed(6)}
+          data-db={track.volumeDb.toFixed(1)}
+          data-pan={track.pan.toFixed(2)}
+          title={`Volume ${dbText} · Balance ${panText}`}
         >
-          <span className="block w-[var(--gain-level,_0%)] h-[100%] rounded-[inherit] [background:var(--ih-accent)] arrangement-track-mix__fill" />
-        </span>
-        <span className="flex-none text-[var(--ih-text)] arrangement-track-mix__value">
           {dbText}
         </span>
-      </span>
+      </div>
+
+      <div className="flex items-center gap-[4px] min-w-[0]">
+        <span className="flex-none w-[19px] text-[8px] font-bold uppercase tracking-[0.04em] text-[var(--ih-dim)] arrangement-track-mix__pan-label">
+          Bal
+        </span>
+        <input
+          className="min-w-[0] flex-auto h-[12px] m-[0] [accent-color:var(--ih-accent)] cursor-pointer [touch-action:manipulation] arrangement-track-mix__pan"
+          type="range"
+          min={-1}
+          max={1}
+          step={0.01}
+          value={track.pan}
+          aria-label={`Balance for ${track.name}`}
+          aria-valuetext={panText}
+          title={`Balance ${panText}`}
+          data-testid="arrangement-track-balance"
+          data-track-index={track.index}
+          data-slot={track.slot}
+          data-pan={track.pan.toFixed(2)}
+          disabled={onPanChange === undefined}
+          onDoubleClick={() => {
+            onPanChange?.(track.slot, 0);
+          }}
+          onChange={(event) => {
+            onPanChange?.(track.slot, Number(event.currentTarget.value));
+          }}
+        />
+        <span
+          className="flex-none w-[26px] text-right text-[var(--ih-muted)] [font-family:var(--ih-mono)] [font-variant-numeric:tabular-nums] text-[9px] whitespace-nowrap arrangement-track-mix__pan-value"
+          data-testid="arrangement-track-pan-value"
+        >
+          {panText}
+        </span>
+      </div>
+
+      <ArrangementTrackMeter slot={track.slot} />
     </div>
   );
 }

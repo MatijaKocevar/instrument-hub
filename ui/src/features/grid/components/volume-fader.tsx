@@ -1,6 +1,7 @@
 import type { ReactElement, ReactNode } from "react";
 
 import {
+  TRACK_DEFAULT_GAIN,
   TRACK_MAX_DB,
   TRACK_MIN_DB,
   TRACK_VOLUME_TICKS,
@@ -137,6 +138,9 @@ export function VolumeFader({
         onPointerUp={input.onPointerUp}
         onPointerCancel={input.onPointerCancel}
         onLostPointerCapture={input.onLostPointerCapture}
+        onDoubleClick={() => {
+          if (!disabled) onChange?.(TRACK_DEFAULT_GAIN);
+        }}
         onKeyDown={input.onKeyDown}
       />
 

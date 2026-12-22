@@ -10,7 +10,6 @@ export interface NavItem {
 export const WORKSPACE_ITEMS: readonly NavItem[] = [
   { route: "grid", label: "Grid", shortLabel: "Grid" },
   { route: "arrangement", label: "Arrangement", shortLabel: "Arrangement" },
-  { route: "plugins", label: "Plugins", shortLabel: "Plugins" },
 ];
 
 export const AUDIO_ITEM: NavItem = {
@@ -21,9 +20,21 @@ export const AUDIO_ITEM: NavItem = {
 
 export const SETTINGS_ITEM: NavItem = {
   route: "settings",
-  label: "Settings & Account",
+  label: "Settings",
   shortLabel: "Settings",
 };
+
+export const PLUGINS_ITEM: NavItem = {
+  route: "plugins",
+  label: "Plugins",
+  shortLabel: "Plugins",
+};
+
+export const SETTINGS_ITEMS: readonly NavItem[] = [
+  SETTINGS_ITEM,
+  AUDIO_ITEM,
+  PLUGINS_ITEM,
+];
 
 export interface ShellNavProps {
   readonly route: ShellRoute;

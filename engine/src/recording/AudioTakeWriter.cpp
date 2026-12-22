@@ -120,6 +120,7 @@ void AudioTakeWriter::run() noexcept {
         bool graceDone = false;
         auto lastHeaderPatch = std::chrono::steady_clock::now();
         float chunkPeak = 0.0f;
+        float maxPeak = 0.0f;
 
         const auto flushPcm = [&]() -> bool {
             if (pcmFrames == 0) return true;
@@ -209,7 +210,10 @@ void AudioTakeWriter::run() noexcept {
                     if (setup.channels > 1) pcm.push_back(frame.right);
 
                     peaks.pushFrame(frame.left, frame.right);
-                    chunkPeak = std::max({chunkPeak, std::abs(frame.left), std::abs(frame.right)});
+                    const float framePeak =
+                        std::max(std::abs(frame.left), std::abs(frame.right));
+                    chunkPeak = std::max(chunkPeak, framePeak);
+                    maxPeak = std::max(maxPeak, framePeak);
                     ++passWritten;
                     ++pcmFrames;
 
@@ -254,6 +258,7 @@ void AudioTakeWriter::run() noexcept {
         result.framesCaptured = passCaptured;
         result.droppedFrames = ring->droppedFrames();
         result.glitch = result.droppedFrames > 0;
+        result.peakLevel = maxPeak;
 
         if (passCaptured == 0) {
             result.emptyTake = true;

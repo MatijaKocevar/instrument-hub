@@ -13,13 +13,12 @@ namespace Controller {
 
 enum class MappingLayout { tracks };
 
-enum class PadRole { track, fx, volume };
+enum class PadRole { track, volume };
 
 struct TrackSpec {
     std::string id;
     std::string name;
     int slot = -1;
-    std::vector<std::string> hotFx;
 
     bool operator==(const TrackSpec&) const = default;
 };
@@ -38,7 +37,6 @@ struct PadBinding {
     PadRole role = PadRole::track;
     std::string track;
     int slot = -1;
-    int hot = -1;
     int step = -1;
 
     bool operator==(const PadBinding&) const = default;
@@ -80,7 +78,6 @@ struct SetMapping {
     static constexpr int maximumScenes = 8;
 
     static constexpr int maximumTracks = 8;
-    static constexpr int maximumHotFx = 2;
     static constexpr int maximumVolumeStep = 4;
 
     int schemaVersion = supportedSchemaVersion;

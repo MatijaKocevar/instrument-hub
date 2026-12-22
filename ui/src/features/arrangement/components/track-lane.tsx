@@ -39,6 +39,7 @@ interface TrackLaneProps {
   readonly draggingClipIds: ReadonlySet<string>;
   readonly trimmingClipId: string | null;
   readonly editingLocked: boolean;
+  readonly collapsed: boolean;
   readonly dropFeedback: DropFeedback;
   readonly dragGhost: LaneDragGhost | null;
   readonly audioAssets: readonly ControlArrangementAudioAsset[];
@@ -84,6 +85,7 @@ export function TrackLane({
   draggingClipIds,
   trimmingClipId,
   editingLocked,
+  collapsed,
   dropFeedback,
   dragGhost,
   audioAssets,
@@ -142,7 +144,15 @@ export function TrackLane({
           ? "true"
           : "false"
       }
-      style={{ "--track-colour": track.colour } as CSSProperties}
+      data-collapsed={collapsed ? "true" : "false"}
+      style={
+        {
+          "--track-colour": track.colour,
+          ...(collapsed
+            ? { height: "var(--arrangement-collapsed-height, 32px)" }
+            : {}),
+        } as CSSProperties
+      }
       onPointerDown={(event) => {
         if (event.button !== 0) return;
         onLanePointerDown(event, track);

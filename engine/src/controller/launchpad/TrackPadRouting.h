@@ -6,12 +6,11 @@
 
 namespace Controller {
 
-enum class TrackPadActionKind { arm, toggleFx, setVolume };
+enum class TrackPadActionKind { arm, setVolume };
 
 struct TrackPadAction {
     TrackPadActionKind kind = TrackPadActionKind::arm;
     int slot = -1;
-    int hot = -1;
     int step = -1;
 };
 

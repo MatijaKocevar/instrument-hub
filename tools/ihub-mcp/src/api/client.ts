@@ -24,7 +24,6 @@ export interface HubApi extends PatchApi, ProjectApi {
   selectTrack(index: number): Promise<State>;
   armSlot(slot: number | null): Promise<State>;
   setTrackVolume(index: number, step: number): Promise<State>;
-  toggleTrackFx(index: number, hot: number): Promise<State>;
   setTransport(patch: TransportPatch): Promise<Transport>;
   setMidiInput(update: MidiInputUpdate): Promise<MidiState>;
   restartPage(page: string): Promise<State>;
@@ -65,12 +64,6 @@ export function createHubApi(config: HubConfig): HubApi {
         await client.POST("/tracks/{index}/volume", {
           params: { path: { index } },
           body: { step },
-        }),
-      ),
-    toggleTrackFx: async (index: number, hot: number) =>
-      unwrap(
-        await client.POST("/tracks/{index}/fx/{hot}/toggle", {
-          params: { path: { index, hot } },
         }),
       ),
     setTransport: async (patch: TransportPatch) =>

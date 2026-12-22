@@ -2,7 +2,6 @@ import type {
   ControlFxChain,
   ControlFxInsertRequest,
   ControlFxInsertUpdate,
-  ControlState,
 } from "../../api/client";
 import {
   chainWithInsertUpdate,
@@ -12,22 +11,6 @@ import {
 } from "../../features/instrument";
 import { ctx } from "../runtime/action-context";
 import { failureToast, messageOf } from "../utils/errors";
-
-function summaryFromChain(chain: ControlFxChain): ControlState["master"]["fx"] {
-  return chain.inserts.slice(0, 2).map((insert, index) => ({
-    index,
-    id: insert.id,
-    name: insert.name.length > 0 ? insert.name : insert.id,
-    bypassed: insert.bypassed,
-  }));
-}
-
-function withChain(state: ControlState, chain: ControlFxChain): ControlState {
-  return {
-    ...state,
-    master: { ...state.master, fx: summaryFromChain(chain) },
-  };
-}
 
 let _sequence = 0;
 
@@ -52,13 +35,10 @@ export async function loadMasterFxChain(
 
     if (load !== _loadSequence || generation !== _editGeneration) return false;
 
-    const state = ctx().getSnapshot().state;
-
     ctx().patch({
       masterFxChain: chain,
       masterFxBusy: false,
       masterFxError: null,
-      ...(state !== null ? { state: withChain(state, chain) } : {}),
     });
     return true;
   } catch (error) {
@@ -156,45 +136,31 @@ async function runFx(
   const sequence = _sequence + 1;
   _sequence = sequence;
   _editGeneration += 1;
-  const state = ctx().getSnapshot().state;
 
   ctx().patch({
     masterFxBusy: true,
     masterFxError: null,
-    ...(optimistic !== null
-      ? {
-          masterFxChain: optimistic,
-          ...(state !== null ? { state: withChain(state, optimistic) } : {}),
-        }
-      : {}),
+    ...(optimistic !== null ? { masterFxChain: optimistic } : {}),
   });
 
   try {
     const chain = await request();
 
     if (sequence === _sequence) {
-      const current = ctx().getSnapshot().state;
-
       ctx().patch({
         masterFxChain: chain,
         masterFxBusy: false,
         masterFxError: null,
-        ...(current !== null ? { state: withChain(current, chain) } : {}),
       });
     }
 
     return true;
   } catch (error) {
     if (sequence === _sequence) {
-      const current = ctx().getSnapshot().state;
-
       ctx().patch({
         masterFxBusy: false,
         masterFxError: messageOf(error),
         ...(previous !== null ? { masterFxChain: previous } : {}),
-        ...(previous !== null && current !== null
-          ? { state: withChain(current, previous) }
-          : {}),
       });
     }
 

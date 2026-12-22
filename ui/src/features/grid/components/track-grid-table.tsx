@@ -1,16 +1,17 @@
 import type { ReactElement } from "react";
 
+import type { EffectDragPayload } from "../utils/effect-drag";
 import type { GridModel } from "../utils/model";
 import { TrackGridRow } from "./track-grid-row";
 
 export interface TrackGridActions {
   readonly onSelectTrack?: (index: number) => void;
-  readonly onToggleTrackFx?: (index: number, hot: number) => void;
   readonly onSetTrackVolume?: (index: number, gain: number) => void;
   readonly onRenameTrack?: (index: number, name: string) => void;
   readonly onPanChange?: (slot: number, pan: number) => void;
   readonly onMuteChange?: (slot: number, muted: boolean) => void;
   readonly onSoloChange?: (slot: number, solo: boolean) => void;
+  readonly onDropEffect?: (trackIndex: number, payload: EffectDragPayload) => void;
 }
 
 export interface TrackGridTableProps extends TrackGridActions {
@@ -20,12 +21,12 @@ export interface TrackGridTableProps extends TrackGridActions {
 export function TrackGridTable({
   model,
   onSelectTrack,
-  onToggleTrackFx,
   onSetTrackVolume,
   onRenameTrack,
   onPanChange,
   onMuteChange,
   onSoloChange,
+  onDropEffect,
 }: TrackGridTableProps): ReactElement {
   return (
     <div className="overflow-x-auto pb-[1px] [overscroll-behavior-x:contain] [scrollbar-width:thin] [-webkit-overflow-scrolling:touch] [.grid\_\_stage_>&]:flex-auto [.grid\_\_stage_>&]:min-w-[0] [.grid\_\_stage_>&]:h-[100%] [.app[data-route=grid]_&]:min-h-[0] [.app[data-route=grid]_&]:flex-auto [.app[data-route=grid]_&]:overflow-auto max-[900px]:[.app[data-route=grid]_&]:[scroll-snap-type:x_proximity] [.stage\_\_mixer_&]:flex-auto [.stage\_\_mixer_&]:min-w-[0] [.stage\_\_mixer_&]:overflow-auto grid__scroll">
@@ -42,12 +43,12 @@ export function TrackGridTable({
             key={track.id}
             track={track}
             {...(onSelectTrack !== undefined ? { onSelectTrack } : {})}
-            {...(onToggleTrackFx !== undefined ? { onToggleTrackFx } : {})}
             {...(onSetTrackVolume !== undefined ? { onSetTrackVolume } : {})}
             {...(onRenameTrack !== undefined ? { onRenameTrack } : {})}
             {...(onPanChange !== undefined ? { onPanChange } : {})}
             {...(onMuteChange !== undefined ? { onMuteChange } : {})}
             {...(onSoloChange !== undefined ? { onSoloChange } : {})}
+            {...(onDropEffect !== undefined ? { onDropEffect } : {})}
           />
         ))}
       </div>

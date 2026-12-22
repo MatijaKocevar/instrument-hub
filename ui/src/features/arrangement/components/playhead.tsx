@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import { useRef, type ReactElement } from "react";
 
 import type { ControlTransport } from "../../../api/client";
 import { tickToPx } from "../utils/timeline-model";
@@ -19,8 +19,12 @@ export function Playhead({
     tick,
     left: tickToPx(tick, ppq, pixelsPerQuarter),
   }));
-  const initialTick = transport?.positionTicks ?? 0;
-  const initialLeft = tickToPx(initialTick, ppq, pixelsPerQuarter);
+  const initialRef = useRef({
+    tick: transport?.positionTicks ?? 0,
+    left: tickToPx(transport?.positionTicks ?? 0, ppq, pixelsPerQuarter),
+  });
+  const initialTick = initialRef.current.tick;
+  const initialLeft = initialRef.current.left;
 
   return (
     <div
@@ -30,7 +34,7 @@ export function Playhead({
       data-tick={Math.round(initialTick)}
       data-left-px={initialLeft.toFixed(2)}
       data-playing={transport?.playing === true ? "true" : "false"}
-      style={{ transform: `translateX(${initialLeft}px)` }}
+      style={{ transform: `translate3d(${initialLeft}px,0,0)` }}
       aria-hidden="true"
     >
       <span className="absolute top-[0] -left-[5px] w-[11px] h-[9px] [background:var(--ih-accent-bright)] [clip-path:polygon(0_0,_100%_0,_50%_100%)] arrangement-playhead__head" />

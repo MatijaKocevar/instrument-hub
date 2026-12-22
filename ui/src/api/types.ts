@@ -73,9 +73,6 @@ export type ControlTrackMidiInput = components["schemas"]["TrackMidiInput"];
 export type ControlTrackMidiActivity =
   components["schemas"]["TrackMidiActivity"];
 export type ControlTrackUpdate = components["schemas"]["TrackUpdate"];
-export type ControlTrackHotFx = components["schemas"]["TrackHotFx"];
-export type ControlTrackFxAssignRequest =
-  components["schemas"]["TrackFxAssignRequest"];
 export type ControlFxChain = components["schemas"]["FxChain"];
 export type ControlFxInsert = components["schemas"]["FxInsert"];
 export type ControlFxInsertRequest = components["schemas"]["FxInsertRequest"];

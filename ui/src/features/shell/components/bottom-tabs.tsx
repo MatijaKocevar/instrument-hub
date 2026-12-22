@@ -2,8 +2,7 @@ import type { ReactElement } from "react";
 
 import { NavLink } from "./nav-link";
 import {
-  AUDIO_ITEM,
-  SETTINGS_ITEM,
+  SETTINGS_ITEMS,
   WORKSPACE_ITEMS,
   type ShellNavProps,
 } from "../utils/navigation";
@@ -20,7 +19,7 @@ export function BottomTabs({
       data-testid="app-bottom-tabs"
       data-collapsed="true"
     >
-      {[...WORKSPACE_ITEMS, AUDIO_ITEM, SETTINGS_ITEM].map((item) => (
+      {[...WORKSPACE_ITEMS, ...SETTINGS_ITEMS].map((item) => (
         <NavLink
           key={item.route}
           item={item}

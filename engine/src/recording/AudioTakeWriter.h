@@ -29,6 +29,7 @@ struct AudioTakeSetup {
     std::int64_t loopEndTick = 0;
     int latencyTrimSamples = 0;
     int peakBucketFrames = defaultPeakBucketFrames;
+    bool midiFallback = false;
 };
 
 struct AudioTakeResult {
@@ -43,6 +44,7 @@ struct AudioTakeResult {
     std::int64_t framesCaptured = 0;
     std::uint64_t droppedFrames = 0;
     bool glitch = false;
+    float peakLevel = 0.0f;
     std::vector<WaveformPeak> peaks;
 };
 

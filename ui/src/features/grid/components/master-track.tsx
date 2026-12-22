@@ -1,45 +1,47 @@
 import type { ReactElement } from "react";
 
+import type { EffectDragPayload } from "../utils/effect-drag";
 import { clampPan, formatPan } from "../utils/format";
-import { MasterFxToggle, type MasterFxEntry } from "./master-fx-toggle";
+import { useEffectDropTarget } from "../hooks/use-effect-drop-target";
 import { MasterVolumeFader } from "./master-volume-fader";
 
 export interface MasterTrackProps {
   readonly gain: number;
   readonly balance: number;
-  readonly fx: readonly MasterFxEntry[];
   readonly selected?: boolean;
   readonly onSetGain: ((gain: number) => void) | undefined;
   readonly onSetBalance: ((balance: number) => void) | undefined;
-  readonly onToggleFx: ((index: number, bypassed: boolean) => void) | undefined;
   readonly onOpen: (() => void) | undefined;
+  readonly onDropEffect?: (trackIndex: number, payload: EffectDragPayload) => void;
 }
 
 export function MasterTrack({
   gain,
   balance: rawBalance,
-  fx,
   selected = false,
   onSetGain,
   onSetBalance,
-  onToggleFx,
   onOpen,
+  onDropEffect,
 }: MasterTrackProps): ReactElement {
   const balance = clampPan(rawBalance);
   const balanceLabel = formatPan(balance);
-  const fxAt = (hot: number): MasterFxEntry | undefined =>
-    fx.find((entry) => entry.index === hot);
+  const dropRef = useEffectDropTarget<HTMLElement>((payload) => {
+    onDropEffect?.(-1, payload);
+  });
 
   return (
     <section
-      className={`[&.master-track]:flex-[0_0_168px] [&.master-track]:w-[168px] [&.master-track]:min-h-[0] max-[1100px]:[&.master-track]:basis-[150px] max-[1100px]:[&.master-track]:w-[150px] max-[900px]:[&.master-track]:basis-[132px] max-[900px]:[&.master-track]:w-[132px] grid grid-rows-[minmax(72px,_auto)_minmax(48px,_auto)_minmax(48px,_auto)_minmax(40px,_auto)_minmax(0,_1fr)] min-w-[0] min-h-[0] h-[100%] overflow-hidden [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius)] [background:var(--ih-panel-gradient)] shadow-[var(--ih-shadow)] [transition:border-color_100ms_linear] max-[900px]:[scroll-snap-align:start] pointer-coarse:grid-rows-[minmax(104px,_auto)_minmax(52px,_auto)_minmax(52px,_auto)_minmax(44px,_auto)_minmax(0,_1fr)] motion-reduce:[transition:none] motion-reduce:animate-none [.stage\\_\\_mixer_&]:grid-rows-[minmax(52px,_auto)_minmax(38px,_auto)_minmax(38px,_auto)_minmax(40px,_auto)_minmax(0,_1fr)] track-grid__column master-track${selected ? " [border-color:var(--ih-accent)] [outline:1px_solid_var(--ih-accent)] -outline-offset-[2px] track-grid__column--selected" : ""}`}
+      className={`[&.master-track]:flex-[0_0_168px] [&.master-track]:w-[168px] [&.master-track]:min-h-[0] max-[1100px]:[&.master-track]:basis-[150px] max-[1100px]:[&.master-track]:w-[150px] max-[900px]:[&.master-track]:basis-[132px] max-[900px]:[&.master-track]:w-[132px] grid grid-rows-[minmax(72px,_auto)_minmax(40px,_auto)_minmax(0,_1fr)] min-w-[0] min-h-[0] h-[100%] overflow-hidden [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius)] [background:var(--ih-panel-gradient)] shadow-[var(--ih-shadow)] [transition:border-color_100ms_linear] max-[900px]:[scroll-snap-align:start] pointer-coarse:grid-rows-[minmax(104px,_auto)_minmax(44px,_auto)_minmax(0,_1fr)] motion-reduce:[transition:none] motion-reduce:animate-none [.stage\_\_mixer_&]:grid-rows-[minmax(52px,_auto)_minmax(40px,_auto)_minmax(0,_1fr)] track-grid__column master-track${selected ? " [border-color:var(--ih-accent)] [outline:1px_solid_var(--ih-accent)] -outline-offset-[2px] track-grid__column--selected" : ""} [&[data-effect-drop-over=true]]:[border-color:var(--ih-accent-bright)] [&[data-effect-drop-over=true]]:[outline:2px_solid_var(--ih-accent-bright)] [&[data-effect-drop-over=true]]:-outline-offset-[2px]`}
+      ref={dropRef}
+      data-effect-drop-target="true"
       aria-label="Master track"
       data-testid="master-track"
       data-gain={gain.toFixed(6)}
       data-selected={selected ? "true" : "false"}
     >
       <div
-        className="relative flex flex-col min-w-[44px] min-h-[68px] overflow-hidden [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] [background:var(--ih-panel)] text-[inherit] text-left [touch-action:manipulation] [-webkit-tap-highlight-color:transparent] select-none [transition:border-color_80ms_linear,_background-color_80ms_linear] [&:hover]:[border-color:var(--ih-border-strong)] [&:active]:[background:var(--ih-panel-raised)] [&:focus-within]:[outline:2px_solid_var(--ih-accent)] [&:focus-within]:-outline-offset-[2px] pointer-coarse:min-h-[76px] motion-reduce:[transition:none] [.track-grid\_\_column_&]:min-h-[0] [.track-grid\_\_column_&]:[border:0] [.track-grid\_\_column_&]:rounded-[0] [.track-grid\_\_column_&]:[background:transparent] [.track-grid\_\_column_&:hover]:[border-color:transparent] [.track-grid\_\_column_&:active]:[background:transparent] [.track-grid\_\_column_.grid\_\_cell_+&:not(.track-grid\_\_cell--volume)]:[border-top:1px_solid_var(--ih-border)] [&.track-grid\_\_cell--track]:min-h-[72px] [&.track-grid\_\_cell--track]:overflow-hidden [&.track-grid\_\_cell--track]:[border-bottom:1px_solid_var(--ih-border)] [&.track-grid\_\_cell--fx]:[background:var(--ih-panel-deep)] [&.track-grid\_\_cell--fx]:[border-bottom:1px_solid_var(--ih-border)] [&.track-grid\_\_cell--fx:not(.track-grid\_\_cell--assigned)]:[background:var(--ih-fx-idle)] [&.track-grid\_\_cell--assigned]:[background:var(--ih-fx-assigned)] [&.track-grid\_\_cell--enabled]:[background:var(--ih-fx-enabled)] [&.track-grid\_\_fx-toggle--bypassed]:[background:var(--ih-warning-soft)] pointer-coarse:[&.track-grid\_\_cell--track]:min-h-[104px] [.stage\_\_mixer_&.track-grid\_\_cell--track]:min-h-[52px] grid__cell track-grid__cell track-grid__cell--track relative flex flex-col [background:var(--ih-panel)] [&::before]:absolute [&::before]:top-[0] [&::before]:right-[0] [&::before]:left-[0] [&::before]:z-[2] [&::before]:h-[3px] [&::before]:[background:var(--ih-accent)] [&::before]:content-[''] [&::before]:pointer-events-none master-track__head"
+        className="relative flex flex-col min-w-[44px] min-h-[68px] overflow-hidden [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] [background:var(--ih-panel)] text-[inherit] text-left [touch-action:manipulation] [-webkit-tap-highlight-color:transparent] select-none [transition:border-color_80ms_linear,_background-color_80ms_linear] [&:hover]:[border-color:var(--ih-border-strong)] [&:active]:[background:var(--ih-panel-raised)] [&:focus-within]:[outline:2px_solid_var(--ih-accent)] [&:focus-within]:-outline-offset-[2px] pointer-coarse:min-h-[76px] motion-reduce:[transition:none] [.track-grid\_\_column_&]:min-h-[0] [.track-grid\_\_column_&]:[border:0] [.track-grid\_\_column_&]:rounded-[0] [.track-grid\_\_column_&]:[background:transparent] [.track-grid\_\_column_&:hover]:[border-color:transparent] [.track-grid\_\_column_&:active]:[background:transparent] [.track-grid\_\_column_.grid\_\_cell_+&:not(.track-grid\_\_cell--volume)]:[border-top:1px_solid_var(--ih-border)] [&.track-grid\_\_cell--track]:min-h-[72px] [&.track-grid\_\_cell--track]:overflow-hidden [&.track-grid\_\_cell--track]:[border-bottom:1px_solid_var(--ih-border)] pointer-coarse:[&.track-grid\_\_cell--track]:min-h-[104px] [.stage\_\_mixer_&.track-grid\_\_cell--track]:min-h-[52px] grid__cell track-grid__cell track-grid__cell--track relative flex flex-col [background:var(--ih-panel)] [&::before]:absolute [&::before]:top-[0] [&::before]:right-[0] [&::before]:left-[0] [&::before]:z-[2] [&::before]:h-[3px] [&::before]:[background:var(--ih-accent)] [&::before]:content-[''] [&::before]:pointer-events-none master-track__head"
         role="gridcell"
         data-testid="master-head"
         data-row={7}
@@ -67,7 +69,7 @@ export function MasterTrack({
         </span>
 
         <button
-          className="flex flex-[1] flex-col justify-between gap-[var(--ih-space-1)] min-h-[68px] p-[6px_8px] [border:0] [background:transparent] text-[inherit] [font:inherit] text-left cursor-pointer [touch-action:manipulation] [-webkit-tap-highlight-color:transparent] pointer-coarse:min-h-[76px] pointer-coarse:p-[7px_9px] [.track-grid\_\_column_&]:min-h-[0] [.track-grid\_\_cell--fx:not(.track-grid\_\_cell--assigned)_&]:cursor-default grid__cell-main flex-[1] min-h-[0] gap-[1px] p-[4px_8px_6px] pointer-coarse:p-[6px_10px_10px] [.stage\_\_mixer_&]:gap-[0] [.stage\_\_mixer_&]:p-[1px_7px_4px] track-grid__selector-button master-track__select"
+          className="flex flex-[1] flex-col justify-between gap-[var(--ih-space-1)] min-h-[68px] p-[6px_8px] [border:0] [background:transparent] text-[inherit] [font:inherit] text-left cursor-pointer [touch-action:manipulation] [-webkit-tap-highlight-color:transparent] pointer-coarse:min-h-[76px] pointer-coarse:p-[7px_9px] [.track-grid\_\_column_&]:min-h-[0] grid__cell-main flex-[1] min-h-[0] gap-[1px] p-[4px_8px_6px] pointer-coarse:p-[6px_10px_10px] [.stage\_\_mixer_&]:gap-[0] [.stage\_\_mixer_&]:p-[1px_7px_4px] track-grid__selector-button master-track__select"
           type="button"
           data-testid="master-select"
           title="Master · open inserts"
@@ -75,7 +77,7 @@ export function MasterTrack({
           disabled={onOpen === undefined}
           onClick={onOpen}
         >
-          <span className="overflow-hidden pr-[var(--ih-space-2)] text-[var(--ih-text-bright)] text-[13px] font-semibold leading-[1.2] text-ellipsis whitespace-nowrap pointer-coarse:text-[14px] [.track-grid\_\_selector-button_&]:text-[14px] [.track-grid\_\_selector-button_&]:font-semibold [.track-grid\_\_selector-button_&]:tracking-[0] [.track-grid\_\_selector--empty_&]:text-[var(--ih-muted)] [.track-grid\_\_fx-button_&]:overflow-hidden [.track-grid\_\_fx-button_&]:text-[12px] [.track-grid\_\_fx-button_&]:font-medium [.track-grid\_\_fx-button_&]:leading-[1.15] [.track-grid\_\_fx-button_&]:text-ellipsis [.track-grid\_\_fx-button_&]:whitespace-nowrap [.grid\_\_cell.track-grid\_\_cell--inactive_&]:text-[var(--ih-dim)] pointer-coarse:[.track-grid\_\_selector-button_&]:text-[17px] pointer-coarse:[.track-grid\_\_selector-button_&]:leading-[1.25] [@media((max-width:_900px)_and_(pointer:_coarse))]:[.track-grid\_\_selector-button_&]:text-[16px] [.stage\_\_mixer_.track-grid\_\_selector-button_&]:text-[13px] [.stage\_\_mixer_.track-grid\_\_selector-button_&]:leading-[1.15] [.stage\_\_mixer_.track-grid\_\_fx-button_&]:text-[10px] [.stage\_\_mixer_.track-grid\_\_fx-button_&]:leading-[1.1] grid__cell-name">
+          <span className="overflow-hidden pr-[var(--ih-space-2)] text-[var(--ih-text-bright)] text-[13px] font-semibold leading-[1.2] text-ellipsis whitespace-nowrap pointer-coarse:text-[14px] [.track-grid\_\_selector-button_&]:text-[14px] [.track-grid\_\_selector-button_&]:font-semibold [.track-grid\_\_selector-button_&]:tracking-[0] pointer-coarse:[.track-grid\_\_selector-button_&]:text-[17px] pointer-coarse:[.track-grid\_\_selector-button_&]:leading-[1.25] [@media((max-width:_900px)_and_(pointer:_coarse))]:[.track-grid\_\_selector-button_&]:text-[16px] [.stage\_\_mixer_.track-grid\_\_selector-button_&]:text-[13px] [.stage\_\_mixer_.track-grid\_\_selector-button_&]:leading-[1.15] grid__cell-name">
             Master
           </span>
           <span className="[.track-grid\_\_selector--selected_&]:text-[var(--ih-accent-bright)] overflow-hidden text-[var(--ih-muted)] text-[11px] leading-[1.1] text-ellipsis whitespace-nowrap pointer-coarse:text-[13px] pointer-coarse:leading-[1.2] [.stage\_\_mixer_&]:text-[10px] [.stage\_\_mixer_&]:leading-[1.1] track-grid__sub">
@@ -83,20 +85,6 @@ export function MasterTrack({
           </span>
         </button>
       </div>
-
-      <MasterFxToggle
-        hot={0}
-        entry={fxAt(0)}
-        onToggleBypass={onToggleFx}
-        onOpen={onOpen}
-      />
-
-      <MasterFxToggle
-        hot={1}
-        entry={fxAt(1)}
-        onToggleBypass={onToggleFx}
-        onOpen={onOpen}
-      />
 
       <div
         className="flex flex-col gap-[2px] p-[4px_6px] [border-top:1px_solid_var(--ih-border)] [background:var(--ih-panel-deep)] track-grid__channel master-track__channel"

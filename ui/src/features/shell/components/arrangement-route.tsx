@@ -3,6 +3,8 @@ import type { ReactElement } from "react";
 
 import { projectStatusOf } from "../../../state/utils/project-status";
 import { ArrangementPage } from "../../arrangement";
+import { InstrumentPanel } from "./instrument-panel";
+import { insertRequestForEffect, metersUrlFor, TrackMeterProvider, type EffectDragPayload } from "../../grid";
 import type { ShellData } from "../hooks/use-shell-data";
 import * as actions from "../../../state/actions";
 
@@ -16,6 +18,23 @@ export function ArrangementRoute({
   const clipCount = state?.arrangement?.clipCount ?? null;
   const projectPath = state?.project?.path ?? "";
   const recoverableTakes = state?.recording?.recoverableTakes ?? 0;
+  const recordingLive =
+    state?.recording?.active === true ||
+    state?.recording?.countingIn === true ||
+    state?.recording?.finalizing === true ||
+    state?.transport.recording === true;
+
+  useEffect(() => {
+    if (!recordingLive) return undefined;
+
+    const timer = window.setInterval(() => {
+      void actions.refreshLiveState();
+    }, 100);
+
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [recordingLive]);
 
   useEffect(() => {
     if (revision === null) return;
@@ -42,7 +61,8 @@ export function ArrangementRoute({
   const project = projectStatusOf(state, app.projectBusy);
 
   return (
-    <ArrangementPage
+    <TrackMeterProvider url={metersUrlFor(actions.baseUrl(), actions.token())}>
+      <ArrangementPage
       state={state}
       connectionPhase={app.phase}
       live={app.live}
@@ -73,6 +93,18 @@ export function ArrangementRoute({
       onSetMidiInput={(index, midiInput) =>
         actions.setTrackMidiInput(index, midiInput)
       }
+      onSelectTrack={(index) => {
+        void actions.selectTrack(index);
+      }}
+      onDropEffect={(slot: number, payload: EffectDragPayload) => {
+        void actions.addEffectToSlot(slot, (existing) =>
+          insertRequestForEffect(
+            payload,
+            existing,
+            app.plugins?.plugins ?? [],
+          ),
+        );
+      }}
       onRenameTrack={(index, name) => {
         void actions.renameTrack(index, name);
       }}
@@ -81,6 +113,12 @@ export function ArrangementRoute({
       }}
       onSetTrackSolo={(slot, solo) => {
         void actions.updatePatch(slot, { solo });
+      }}
+      onSetTrackVolume={(index, gain) => {
+        void actions.setTrackVolume(index, gain);
+      }}
+      onPanChange={(slot, pan) => {
+        void actions.updatePatch(slot, { pan });
       }}
       onLoadPeaks={(assetId, force) => {
         void actions.loadArrangementPeaks(assetId, force === true);
@@ -116,6 +154,12 @@ export function ArrangementRoute({
           quantizeDurations,
         )
       }
-    />
+      renderInstrumentPanel={(extraControls) => (
+        <div className="flex flex-[0_0_360px] h-[360px] min-h-[360px] max-h-[360px] flex-col min-w-[0] overflow-hidden max-[900px]:flex-none max-[900px]:overflow-visible stage__instrument">
+          <InstrumentPanel shell={shell} extraControls={extraControls} />
+        </div>
+      )}
+      />
+    </TrackMeterProvider>
   );
 }

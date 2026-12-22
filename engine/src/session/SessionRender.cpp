@@ -24,6 +24,7 @@ void Session::renderArrangementBlock(int numSamples, std::uint64_t blockId,
     const auto audioCaptureMask = recordingAudioCaptureActive.load(std::memory_order_acquire)
                                       ? recordingAudioCaptureMask.load(std::memory_order_acquire)
                                       : std::uint64_t{0};
+    const auto monitorMask = arrangementMonitorMask.load(std::memory_order_acquire);
 
     for (int slot = 0; slot < slotCount; ++slot) {
         const auto bit = std::uint64_t{1} << static_cast<unsigned>(slot);
@@ -46,7 +47,7 @@ void Session::renderArrangementBlock(int numSamples, std::uint64_t blockId,
                 slotObject.isClipPlaybackMuted() || !clipAudible);
         }
 
-        if (slot < static_cast<int>(liveMidiBuffers.size()))
+        if ((monitorMask & bit) != 0 && slot < static_cast<int>(liveMidiBuffers.size()))
             for (const auto metadata : liveMidiBuffers[static_cast<std::size_t>(slot)])
                 trackMidi.addEvent(metadata.data, metadata.numBytes, metadata.samplePosition);
 

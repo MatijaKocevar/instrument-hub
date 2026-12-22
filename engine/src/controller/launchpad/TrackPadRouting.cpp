@@ -15,13 +15,6 @@ std::optional<TrackPadAction> trackPadActionFor(const PadBinding& binding) noexc
             action.kind = TrackPadActionKind::arm;
             return action;
 
-        case PadRole::fx:
-            if (binding.hot < 0 || binding.hot >= SetMapping::maximumHotFx) return std::nullopt;
-
-            action.kind = TrackPadActionKind::toggleFx;
-            action.hot = binding.hot;
-            return action;
-
         case PadRole::volume:
             if (binding.step < 0 || binding.step > SetMapping::maximumVolumeStep)
                 return std::nullopt;

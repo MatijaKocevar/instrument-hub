@@ -171,7 +171,10 @@ export function useTimelineViewport(
 
     observer?.observe(target);
 
-    const onScroll = (): void => {
+    let scrollFrame = 0;
+
+    const syncScroll = (): void => {
+      scrollFrame = 0;
       const next = target.scrollLeft;
 
       setScrollLeft((previous) => (previous === next ? previous : next));
@@ -185,6 +188,11 @@ export function useTimelineViewport(
           extendTicksFor(ppqRef.current, signatureRef.current, previous),
         );
       }
+    };
+
+    const onScroll = (): void => {
+      if (scrollFrame === 0)
+        scrollFrame = window.requestAnimationFrame(syncScroll);
     };
 
     const onWheel = (event: WheelEvent): void => {
@@ -202,21 +210,23 @@ export function useTimelineViewport(
         return;
       }
 
-      const delta =
-        Math.abs(event.deltaX) > Math.abs(event.deltaY)
-          ? event.deltaX
-          : event.deltaY;
+      if (event.shiftKey && event.deltaY !== 0) {
+        event.preventDefault();
+        target.scrollLeft += event.deltaY;
+        return;
+      }
 
-      if (delta === 0) return;
-
-      event.preventDefault();
-      target.scrollLeft += delta;
+      if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
+        event.preventDefault();
+        target.scrollLeft += event.deltaX;
+      }
     };
 
     target.addEventListener("scroll", onScroll, { passive: true });
     target.addEventListener("wheel", onWheel, { passive: false });
 
     return () => {
+      if (scrollFrame !== 0) window.cancelAnimationFrame(scrollFrame);
       observer?.disconnect();
       target.removeEventListener("scroll", onScroll);
       target.removeEventListener("wheel", onWheel);

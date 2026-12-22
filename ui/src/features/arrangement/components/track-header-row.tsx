@@ -1,81 +1,56 @@
 import { utilityClasses } from "../../../class-variants";
 import type { CSSProperties, ReactElement } from "react";
 
-import type { ControlMidiState, ControlTrack } from "../../../api/client";
 import { InlineRenameInput, useInlineRename } from "../../rename";
-import type {
-  ArrangementEngineSummary,
-  ArrangementLaneTrack,
-} from "../types/arrangement-types";
+import { useEffectDropTarget, type EffectDragPayload } from "../../grid";
+import type { ArrangementLaneTrack } from "../types/arrangement-types";
 import { MidiActivityIndicator } from "./midi-activity-indicator";
-import { MidiRouteSelect } from "./midi-route-select";
-import {
-  trackRecordingDisabledReason,
-  type RecordingPhase,
-  type RecordingTrackPreview,
+import type {
+  RecordingPhase,
+  RecordingTrackPreview,
 } from "../utils/recording-model";
-import { TrackArmButton } from "./track-arm-button";
 import { TrackMixControls } from "./track-mix-controls";
-import { TrackRecordOptions } from "./track-record-options";
-
-type RoutingSource = ControlMidiState["routingSources"][number];
 
 interface TrackHeaderRowProps {
   readonly track: ArrangementLaneTrack;
-  readonly sources: readonly RoutingSource[];
-  readonly sharedWith: readonly string[];
-  readonly engine: ArrangementEngineSummary;
   readonly phase: RecordingPhase;
-  readonly ppq: number;
-  readonly bpm: number;
   readonly preview: RecordingTrackPreview | undefined;
-  readonly busy: boolean;
-  readonly onSetMidiInput: (
-    index: number,
-    midiInput: NonNullable<ControlTrack["midiInput"]>,
-  ) => Promise<boolean>;
+  readonly collapsed: boolean;
+  readonly onToggleCollapse: () => void;
+  readonly onToggleArm: (trackId: string, armed: boolean) => void;
+  readonly onToggleMonitor: (trackId: string, monitored: boolean) => void;
+  readonly onDropEffect?: (payload: EffectDragPayload) => void;
+  readonly onSelectTrack: (index: number) => void;
   readonly onRenameTrack: (index: number, name: string) => void;
   readonly onSetTrackMute: (slot: number, muted: boolean) => void;
   readonly onSetTrackSolo: (slot: number, solo: boolean) => void;
-  readonly onPatchTrack: (
-    trackId: string,
-    patch: {
-      armed?: boolean;
-      recordMode?: "midi" | "audio";
-      overdub?: boolean;
-    },
-  ) => void;
+  readonly onSetTrackVolume?: (index: number, gain: number) => void;
+  readonly onPanChange?: (slot: number, pan: number) => void;
 }
 
 export function TrackHeaderRow({
   track,
-  sources,
-  sharedWith,
-  engine,
   phase,
-  ppq,
-  bpm,
-  preview,
-  busy,
-  onSetMidiInput,
+  collapsed,
+  onToggleCollapse,
+  onToggleArm,
+  onToggleMonitor,
+  onDropEffect,
+  onSelectTrack,
   onRenameTrack,
   onSetTrackMute,
   onSetTrackSolo,
-  onPatchTrack,
+  onSetTrackVolume,
+  onPanChange,
 }: TrackHeaderRowProps): ReactElement {
-  const engineState = track.engineError
-    ? "error"
-    : track.engineWarming
-      ? "warming"
-      : track.engineReady
-        ? "ready"
-        : "idle";
-  const disabledReason = trackRecordingDisabledReason(track, engine, phase);
   const recordingLive =
     (phase === "count-in" || phase === "recording" || phase === "finalizing") &&
     track.armed;
   const rename = useInlineRename(track.name, (name) => {
     onRenameTrack(track.index, name);
+  });
+  const dropRef = useEffectDropTarget<HTMLDivElement>((payload) => {
+    onDropEffect?.(payload);
   });
   const classes = [
     "arrangement-track-header",
@@ -85,18 +60,29 @@ export function TrackHeaderRow({
     track.mute ? "arrangement-track-header--muted" : "",
     track.solo ? "arrangement-track-header--soloed" : "",
     !track.audible ? "arrangement-track-header--silent" : "",
+    collapsed ? "arrangement-track-header--collapsed" : "",
+    "[&[data-effect-drop-over=true]]:[outline:2px_solid_var(--ih-accent-bright)] [&[data-effect-drop-over=true]]:-outline-offset-[2px]",
   ]
     .filter((entry) => entry.length > 0)
     .join(" ");
+  const style = {
+    "--track-colour": track.colour,
+    ...(collapsed
+      ? { height: "var(--arrangement-collapsed-height, 32px)", flexBasis: "var(--arrangement-collapsed-height, 32px)" }
+      : {}),
+  } as CSSProperties;
 
   return (
     <div
+      ref={dropRef}
+      data-effect-drop-target="true"
       className={utilityClasses(classes)}
+      style={style}
       data-testid="arrangement-track-header"
       data-track-index={track.index}
       data-track-id={track.id}
       data-colour={track.colour}
-      data-engine-state={engineState}
+      data-collapsed={collapsed ? "true" : "false"}
       data-armed={track.armed ? "true" : "false"}
       data-record-mode={track.recordMode}
       data-overdub={track.overdub ? "true" : "false"}
@@ -106,7 +92,13 @@ export function TrackHeaderRow({
       data-audible={track.audible ? "true" : "false"}
       data-gain={track.gain.toFixed(6)}
       data-db={track.volumeDb.toFixed(1)}
-      style={{ "--track-colour": track.colour } as CSSProperties}
+      onClick={(event) => {
+        const target = event.target as HTMLElement | null;
+
+        if (target !== null && target.closest("button") !== null) return;
+
+        onSelectTrack(track.index);
+      }}
     >
       <div className="flex items-center gap-[6px] min-w-[0] arrangement-track-header__top">
         <span
@@ -153,91 +145,93 @@ export function TrackHeaderRow({
               {track.name}
             </span>
           )}
-          <span className="overflow-hidden text-[var(--ih-dim)] text-[9px] text-ellipsis whitespace-nowrap max-[900px]:hidden arrangement-track-header__meta">
-            T{String(track.index + 1).padStart(2, "0")} ·{" "}
-            {track.empty ? "Empty" : track.instrumentName}
-          </span>
-        </div>
-        <MidiActivityIndicator activity={track.midiActivity} />
-      </div>
-
-      <div className="flex items-center gap-[5px] min-w-[0] arrangement-track-header__controls">
-        <MidiRouteSelect
-          trackIndex={track.index}
-          trackName={track.name}
-          value={track.midiInput}
-          sources={sources}
-          onCommit={(value) => {
-            void onSetMidiInput(track.index, value);
-          }}
-        />
-        <TrackArmButton
-          trackIndex={track.index}
-          trackId={track.id}
-          trackName={track.name}
-          armed={track.armed}
-          busy={busy}
-          disabledReason={disabledReason}
-          onToggle={() => {
-            onPatchTrack(track.id, { armed: !track.armed });
-          }}
-        />
-      </div>
-
-      <TrackRecordOptions
-        track={track}
-        disabledReason={disabledReason}
-        busy={busy}
-        phase={phase}
-        ppq={ppq}
-        bpm={bpm}
-        preview={preview}
-        onPatch={(patch) => {
-          onPatchTrack(track.id, patch);
-        }}
-      />
-
-      <TrackMixControls
-        track={track}
-        onSetTrackMute={onSetTrackMute}
-        onSetTrackSolo={onSetTrackSolo}
-      />
-
-      {sharedWith.length > 0 || track.empty ? (
-        <div className="flex items-baseline gap-[5px] min-w-[0] overflow-hidden arrangement-track-header__hints">
-          {sharedWith.length > 0 ? (
-            <span
-              className="flex-auto min-w-[0] overflow-hidden text-[#e2bf74] text-[9px] leading-[1.1] text-ellipsis whitespace-nowrap arrangement-shared"
-              data-testid="arrangement-shared-route"
-              data-track-index={track.index}
-              title={`Shared route with ${sharedWith.join(", ")}`}
-            >
-              {sharedWith.length === 1
-                ? `Shared with ${sharedWith[0] ?? "another track"}`
-                : `Shared route · ${String(sharedWith.length)} tracks`}
+          {collapsed ? null : (
+            <span className="overflow-hidden text-[var(--ih-dim)] text-[9px] text-ellipsis whitespace-nowrap max-[900px]:hidden arrangement-track-header__meta">
+              T{String(track.index + 1).padStart(2, "0")} ·{" "}
+              {track.empty ? "Empty" : track.instrumentName}
             </span>
-          ) : null}
-          {track.empty ? (
-            <span
-              className="flex-none overflow-hidden text-[#d0b585] text-[9px] leading-[1.1] text-ellipsis whitespace-nowrap arrangement-track-header__hint"
-              data-testid="arrangement-track-no-source"
-              data-track-index={track.index}
-              title={disabledReason ?? "No instrument or audio source"}
-            >
-              No source
-            </span>
-          ) : null}
+          )}
         </div>
-      ) : null}
-
-      {engineState === "error" ? (
-        <span
-          className="overflow-hidden text-[var(--ih-danger-text)] text-[9px] leading-[1.1] text-ellipsis whitespace-nowrap arrangement-track-header__error"
-          title={track.engineError}
+        <MidiActivityIndicator activity={track.midiActivity} slot={track.slot} />
+        <button
+          type="button"
+          className={`grid [place-items:center] h-[18px] min-w-[26px] flex-none p-[0_4px] rounded-[3px] [border:1px_solid_var(--ih-border-strong)] [background:var(--ih-panel-raised)] [font-family:var(--ih-mono)] text-[8px] font-bold leading-[1] cursor-pointer [&:hover:not(:disabled)]:[border-color:var(--ih-accent)] [&:disabled]:cursor-not-allowed [&:disabled]:opacity-[0.35] arrangement-track-header__monitor${track.monitored ? " [border-color:var(--ih-success)] text-[var(--ih-success)]" : " text-[var(--ih-dim)]"}`}
+          data-testid="arrangement-monitor"
+          data-track-index={track.index}
+          data-track-id={track.id}
+          data-monitored={track.monitored ? "true" : "false"}
+          aria-label={track.monitored ? `Disable monitoring for ${track.name}` : `Enable monitoring for ${track.name}`}
+          aria-pressed={track.monitored}
+          title={track.monitored ? "Input monitoring on" : "Input monitoring off"}
+          disabled={track.empty}
+          onClick={(event) => {
+            event.stopPropagation();
+            onToggleMonitor(track.id, !track.monitored);
+          }}
         >
-          {track.engineError || "Instrument error"}
-        </span>
-      ) : null}
+          MON
+        </button>
+        <button
+          type="button"
+          className={`grid [place-items:center] w-[18px] h-[18px] flex-none p-[0] rounded-[999px] [border:1px_solid_var(--ih-border-strong)] [background:var(--ih-panel-raised)] text-[8px] leading-[1] cursor-pointer [&:hover:not(:disabled)]:[border-color:#e05d5d] [&:disabled]:cursor-not-allowed [&:disabled]:opacity-[0.35] arrangement-track-header__arm${track.armed ? " [border-color:#e05d5d] [background:var(--ih-danger-soft)] text-[#ffd6d6] shadow-[0_0_8px_rgb(217_97_97_/_35%)] arrangement-arm--armed" : " text-[var(--ih-muted)]"}`}
+          data-testid="arrangement-arm"
+          data-track-index={track.index}
+          data-track-id={track.id}
+          data-armed={track.armed ? "true" : "false"}
+          aria-label={track.armed ? `Disarm ${track.name}` : `Arm ${track.name}`}
+          aria-pressed={track.armed}
+          title={track.armed ? `Disarm ${track.name}` : `Arm ${track.name} for recording`}
+          disabled={track.empty}
+          onClick={(event) => {
+            event.stopPropagation();
+            onToggleArm(track.id, !track.armed);
+          }}
+        >
+          ●
+        </button>
+        <button
+          type="button"
+          className="inline-grid [place-items:center] w-[18px] h-[18px] flex-none p-[0] [border:1px_solid_var(--ih-border)] rounded-[3px] [background:var(--ih-panel-raised)] text-[var(--ih-muted)] [font:inherit] leading-[0] cursor-pointer [&:hover]:[border-color:var(--ih-border-strong)] [&:hover]:[color:var(--ih-text-bright)] arrangement-track-header__collapse"
+          data-testid="arrangement-collapse-track"
+          data-track-index={track.index}
+          aria-label={collapsed ? `Expand ${track.name}` : `Collapse ${track.name}`}
+          aria-expanded={!collapsed}
+          title={collapsed ? "Expand track" : "Collapse track"}
+          onClick={(event) => {
+            event.stopPropagation();
+            onToggleCollapse();
+          }}
+        >
+          <svg
+            viewBox="0 0 10 10"
+            width="10"
+            height="10"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+            className="block"
+          >
+            {collapsed ? (
+              <path d="M3.5 2.2L6.8 5L3.5 7.8" />
+            ) : (
+              <path d="M2.2 3.5L5 6.8L7.8 3.5" />
+            )}
+          </svg>
+        </button>
+      </div>
+
+      {collapsed ? null : (
+        <TrackMixControls
+          track={track}
+          onSetTrackMute={onSetTrackMute}
+          onSetTrackSolo={onSetTrackSolo}
+          {...(onSetTrackVolume !== undefined ? { onSetTrackVolume } : {})}
+          {...(onPanChange !== undefined ? { onPanChange } : {})}
+        />
+      )}
     </div>
   );
 }

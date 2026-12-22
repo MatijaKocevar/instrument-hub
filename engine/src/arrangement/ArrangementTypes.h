@@ -113,6 +113,7 @@ inline bool recordModeFromString(std::string_view text, RecordMode& mode) noexce
 struct TrackArrangement {
     std::string id;
     bool armed = false;
+    bool monitored = true;
     RecordMode recordMode = RecordMode::midi;
     bool overdub = true;
 

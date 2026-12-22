@@ -104,6 +104,11 @@ bool patchTrack(ArrangementData& data, const std::string& trackId, const juce::v
                 status = 400;
                 return false;
             }
+        } else if (name == "monitored") {
+            if (!parseJsonBool(value, "monitored", found->monitored, error)) {
+                status = 400;
+                return false;
+            }
         } else if (name == "recordMode") {
             std::string text;
 

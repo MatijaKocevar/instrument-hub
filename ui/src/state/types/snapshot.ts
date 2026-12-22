@@ -37,6 +37,7 @@ export interface AppSnapshot {
   audioBusy: boolean;
   fxChain: ControlFxChain | null;
   fxSlot: number;
+  fxCache: Readonly<Record<number, ControlFxChain>>;
   fxError: string | null;
   fxBusy: boolean;
   masterFxChain: ControlFxChain | null;
@@ -85,6 +86,7 @@ export function initialSnapshot(): AppSnapshot {
     audioBusy: false,
     fxChain: null,
     fxSlot: -1,
+    fxCache: {},
     fxError: null,
     fxBusy: false,
     masterFxChain: null,

@@ -38,6 +38,9 @@ function applyTrackPatches(
       return {
         ...track,
         ...(patch.armed !== undefined ? { armed: patch.armed } : {}),
+        ...(patch.monitored !== undefined
+          ? { monitored: patch.monitored }
+          : {}),
         ...(patch.recordMode !== undefined
           ? { recordMode: patch.recordMode }
           : {}),

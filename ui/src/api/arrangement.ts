@@ -17,6 +17,7 @@ import type {
 
 export interface ArrangementTrackPatch {
   armed?: boolean;
+  monitored?: boolean;
   recordMode?: "midi" | "audio";
   overdub?: boolean;
 }

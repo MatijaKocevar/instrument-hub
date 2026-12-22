@@ -51,20 +51,6 @@ PatchLed launchpadLedForTrackPad(const PadBinding& binding,
             return {Launchpad::velocityForTrackColour(track->colorIndex),
                     Launchpad::LedMode::Static};
 
-        case PadRole::fx:
-            if (!track->hasInstrument) return offLed();
-
-            if (binding.hot < 0 || binding.hot >= SetMapping::maximumHotFx) return offLed();
-
-            {
-                const auto& hot = track->hotFx[static_cast<std::size_t>(binding.hot)];
-
-                if (!hot.assigned) return offLed();
-
-                return colourLed(hot.enabled ? Launchpad::Colour::Green
-                                             : Launchpad::Colour::Yellow);
-            }
-
         case PadRole::volume:
             if (!track->hasInstrument || binding.step > track->volumeStep) return offLed();
 

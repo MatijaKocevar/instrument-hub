@@ -5,7 +5,6 @@ import type {
   ControlFxInsertUpdate,
   ControlFxMeterState,
   ControlFxTunerState,
-  ControlTrack,
 } from "../../../api/client";
 import { ChorusControls } from "./chorus-controls";
 import { DeEsserControls } from "./deesser-controls";
@@ -21,7 +20,6 @@ interface InsertRowProps {
   readonly insert: ControlFxInsert;
   readonly index: number;
   readonly count: number;
-  readonly track?: ControlTrack | null;
   readonly onRemoveInsert?: (slot: number, index: number) => void;
   readonly onToggleBypass?: (
     slot: number,
@@ -43,11 +41,6 @@ interface InsertRowProps {
     index: number,
   ) => Promise<ControlFxMeterState>;
   readonly active?: boolean;
-  readonly onAssignHotFx?: (
-    trackIndex: number,
-    hot: number,
-    insertId: string | null,
-  ) => void;
 }
 
 export function InsertRow({
@@ -55,7 +48,6 @@ export function InsertRow({
   insert,
   index,
   count,
-  track = null,
   onRemoveInsert,
   onToggleBypass,
   onMoveInsert,
@@ -63,15 +55,12 @@ export function InsertRow({
   onReadTuner,
   onReadMeter,
   active = false,
-  onAssignHotFx,
 }: InsertRowProps): ReactElement {
   const tuner = insert.type === "tuner";
-  const hotFor = (hot: number) =>
-    track?.hotFx.find((candidate) => candidate.index === hot) ?? null;
 
   return (
     <li
-      className={`flex flex-[0_0_264px] w-[264px] min-h-[172px] flex-col gap-[var(--ih-space-1)] p-[10px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius)] [background:var(--ih-panel-raised)] shadow-[var(--ih-shadow)] max-[720px]:basis-[240px] max-[720px]:w-[240px] [.stage\\_\\_instrument_&]:min-h-[150px] max-[900px]:[.stage\\_\\_instrument_&]:min-h-[172px] instrument__insert${insert.bypassed && !tuner ? " opacity-[0.62] instrument__insert--bypassed" : ""}`}
+      className={`flex flex-none w-[288px] h-full min-h-0 flex-col gap-[var(--ih-space-1)] p-[10px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius)] [background:var(--ih-panel-raised)] shadow-[var(--ih-shadow)] max-[720px]:basis-[240px] max-[720px]:w-[240px] [.stage\\_\\_instrument_&]:min-h-[150px] max-[900px]:[.stage\\_\\_instrument_&]:min-h-[172px] instrument__insert${insert.bypassed && !tuner ? " opacity-[0.62] instrument__insert--bypassed" : ""}`}
       data-testid="fx-insert"
       data-index={index}
       data-type={insert.type}
@@ -210,42 +199,6 @@ export function InsertRow({
       ) : null}
 
       <div className="flex flex-wrap items-center gap-[3px] mt-[auto] pt-[var(--ih-space-1)] [border-top:1px_solid_var(--ih-border)] instrument__insert-actions">
-        {track === null || tuner
-          ? null
-          : [0, 1].map((hot) => {
-              const assigned = hotFor(hot)?.id === insert.id;
-
-              return (
-                <button
-                  key={`hot-${String(hot)}`}
-                  className={`min-h-[36px] min-w-[38px] p-[2px_5px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] [background:var(--ih-panel-raised)] text-[var(--ih-muted)] [font:inherit] [font-family:var(--ih-mono)] text-[11px] font-bold cursor-pointer [touch-action:manipulation] [&:hover]:[border-color:var(--ih-accent)] [&:hover]:text-[var(--ih-accent-bright)] instrument__hot-button${assigned ? " [border-color:var(--ih-accent)] [background:var(--ih-accent)] text-[var(--ih-on-accent)] [&:hover]:[border-color:var(--ih-accent-bright)] [&:hover]:text-[var(--ih-on-accent)] instrument__hot-button--on" : ""}`}
-                  type="button"
-                  title={
-                    assigned
-                      ? `Clear hot FX ${String(hot + 1)} from ${insert.name}`
-                      : `Mark ${insert.name} as hot FX ${String(hot + 1)}`
-                  }
-                  aria-label={
-                    assigned
-                      ? `Clear hot FX ${String(hot + 1)}`
-                      : `Mark hot FX ${String(hot + 1)}`
-                  }
-                  aria-pressed={assigned}
-                  data-testid={`fx-hot-${String(hot + 1)}`}
-                  data-hot={hot}
-                  data-assigned={assigned ? "true" : "false"}
-                  onClick={() => {
-                    onAssignHotFx?.(
-                      track.index,
-                      hot,
-                      assigned ? null : insert.id,
-                    );
-                  }}
-                >
-                  H{String(hot + 1)}
-                </button>
-              );
-            })}
         <button
           className="min-h-[44px] min-w-[44px] p-[4px_10px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius)] [background:var(--ih-panel-raised)] text-[var(--ih-text)] [font:inherit] text-[13px] cursor-pointer [touch-action:manipulation] [&:hover:not(:disabled)]:[border-color:var(--ih-border-strong)] [&:hover:not(:disabled)]:[background:var(--ih-panel-hover)] [&:hover:not(:disabled)]:text-[var(--ih-text-bright)] [&:disabled]:opacity-[0.45] [&:disabled]:cursor-not-allowed [.instrument\_\_insert-actions_&]:min-h-[34px] [.instrument\_\_insert-actions_&]:min-w-[34px] [.instrument\_\_insert-actions_&]:p-[0] instrument__icon-button"
           type="button"

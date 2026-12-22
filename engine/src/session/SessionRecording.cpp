@@ -25,6 +25,7 @@ std::string makeRecordedClipId() { return "clip-" + juce::Uuid().toString().toSt
 std::string makeRecordedAssetId() { return "asset-" + juce::Uuid().toString().toStdString(); }
 
 struct PendingAudioTrack {
+    bool midiFallback = false;
     std::string trackId;
     int slot = -1;
     bool overdub = true;
@@ -201,6 +202,15 @@ bool Session::startRecording(std::string& error, int& status) {
         setup.slot = entry->slot;
         setup.overdub = track.overdub;
         midiTracks.push_back(std::move(setup));
+
+        if (arrangementSlotHasSource(entry->slot)) {
+            PendingAudioTrack pending;
+            pending.midiFallback = true;
+            pending.trackId = track.id;
+            pending.slot = entry->slot;
+            pending.overdub = track.overdub;
+            audioTracks.push_back(std::move(pending));
+        }
     }
 
     if (error.empty() && midiTracks.empty() && audioTracks.empty()) {
@@ -294,6 +304,7 @@ bool Session::startRecording(std::string& error, int& status) {
                 take.loopEndTick = setup.loopEndTick;
                 take.latencyTrimSamples = std::max(0, latency.totalSamples);
                 take.peakBucketFrames = recording::defaultPeakBucketFrames;
+                take.midiFallback = pending.midiFallback;
 
                 recording::SpoolTake entry;
                 entry.takeId = take.assetId;
@@ -393,7 +404,7 @@ bool Session::startRecording(std::string& error, int& status) {
     }
 
     for (const auto& take : audioSetups) {
-        if (take.slot >= 0 && take.slot < engine->getNumSlots())
+        if (!take.midiFallback && take.slot >= 0 && take.slot < engine->getNumSlots())
             engine->getSlot(take.slot).setClipPlaybackMuted(true);
     }
 
@@ -511,6 +522,30 @@ bool Session::stopRecording(bool stopTransport, std::string& error, int& status)
         }
 
         if (result.emptyTake || result.lengthSamples <= 0) continue;
+
+        if (result.setup.midiFallback) {
+            bool midiHasContent = false;
+
+            for (const auto& existing : clipsToAdd) {
+                const auto* midi = std::get_if<arrangement::MidiClip>(&existing);
+
+                if (midi == nullptr || midi->trackId != result.setup.trackId) continue;
+
+                if (!midi->notes.empty() || !midi->sustain.empty()) midiHasContent = true;
+            }
+
+            if (midiHasContent || result.peakLevel < 1.0e-5f) continue;
+
+            clipsToAdd.erase(
+                std::remove_if(clipsToAdd.begin(), clipsToAdd.end(),
+                               [&result](const arrangement::Clip& existing) {
+                                   const auto* midi =
+                                       std::get_if<arrangement::MidiClip>(&existing);
+                                   return midi != nullptr &&
+                                          midi->trackId == result.setup.trackId;
+                               }),
+                clipsToAdd.end());
+        }
 
         arrangement::AudioClip clip;
         clip.id = setup.clipId;

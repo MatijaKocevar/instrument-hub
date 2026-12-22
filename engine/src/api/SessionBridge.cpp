@@ -687,6 +687,7 @@ void attachSession(StateStore& state, Server& server, ihub::Session& session) {
 
             if (found != domain.data.tracks.end()) {
                 track.armed = found->armed;
+                track.monitored = found->monitored;
                 track.recordMode = ihub::arrangement::toString(found->recordMode);
                 track.overdub = found->overdub;
             }

@@ -5,10 +5,6 @@
 
 namespace Api {
 
-namespace {
-constexpr std::size_t maximumTrackHotFx = 2;
-}
-
 void StateStore::setTracks(std::vector<TrackConfig> next) {
     {
         const std::lock_guard<std::mutex> lock(mutex);
@@ -18,8 +14,6 @@ void StateStore::setTracks(std::vector<TrackConfig> next) {
                 std::isfinite(track.gain)
                     ? juce::jlimit(trackVolumeMinimumGain, trackVolumeMaximumGain, track.gain)
                     : 1.0;
-
-            if (track.hotFx.size() > maximumTrackHotFx) track.hotFx.resize(maximumTrackHotFx);
 
             if (!ihub::isValidMidiInputRoute(track.midiInput))
                 track.midiInput = ihub::MidiInputRoute{};

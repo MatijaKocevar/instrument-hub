@@ -1,8 +1,8 @@
 import type { ReactElement } from "react";
 
+import type { EffectDragPayload } from "./utils/effect-drag";
 import type { GridModel } from "./utils/model";
 import { MasterTrack } from "./components/master-track";
-import type { MasterFxEntry } from "./components/master-fx-toggle";
 import {
   MasterTrackSkeleton,
   TrackGridSkeleton,
@@ -16,10 +16,8 @@ export interface GridViewProps {
   readonly loading?: boolean;
   readonly masterGain?: number;
   readonly masterBalance?: number;
-  readonly masterFx?: readonly MasterFxEntry[];
   readonly masterSelected?: boolean;
   readonly onSelectTrack?: (index: number) => void;
-  readonly onToggleTrackFx?: (index: number, hot: number) => void;
   readonly onSetTrackVolume?: (index: number, gain: number) => void;
   readonly onRenameTrack?: (index: number, name: string) => void;
   readonly onPanChange?: (slot: number, pan: number) => void;
@@ -27,8 +25,8 @@ export interface GridViewProps {
   readonly onSoloChange?: (slot: number, solo: boolean) => void;
   readonly onSetMasterGain?: (gain: number) => void;
   readonly onSetMasterBalance?: (balance: number) => void;
-  readonly onToggleMasterFx?: (index: number, bypassed: boolean) => void;
   readonly onOpenMaster?: () => void;
+  readonly onDropEffect?: (trackIndex: number, payload: EffectDragPayload) => void;
 }
 
 export function GridView({
@@ -37,10 +35,8 @@ export function GridView({
   loading = false,
   masterGain = 1,
   masterBalance = 0,
-  masterFx = [],
   masterSelected = false,
   onSelectTrack,
-  onToggleTrackFx,
   onSetTrackVolume,
   onRenameTrack,
   onPanChange,
@@ -48,8 +44,8 @@ export function GridView({
   onSoloChange,
   onSetMasterGain,
   onSetMasterBalance,
-  onToggleMasterFx,
   onOpenMaster,
+  onDropEffect,
 }: GridViewProps): ReactElement {
   return (
     <section
@@ -82,7 +78,6 @@ export function GridView({
               <TrackGridTable
                 model={model}
                 {...(onSelectTrack !== undefined ? { onSelectTrack } : {})}
-                {...(onToggleTrackFx !== undefined ? { onToggleTrackFx } : {})}
                 {...(onSetTrackVolume !== undefined
                   ? { onSetTrackVolume }
                   : {})}
@@ -90,18 +85,18 @@ export function GridView({
                 {...(onPanChange !== undefined ? { onPanChange } : {})}
                 {...(onMuteChange !== undefined ? { onMuteChange } : {})}
                 {...(onSoloChange !== undefined ? { onSoloChange } : {})}
+                {...(onDropEffect !== undefined ? { onDropEffect } : {})}
               />
             )}
 
             <MasterTrack
               gain={masterGain}
               balance={masterBalance}
-              fx={masterFx}
               selected={masterSelected}
               onSetGain={onSetMasterGain}
               onSetBalance={onSetMasterBalance}
-              onToggleFx={onToggleMasterFx}
               onOpen={onOpenMaster}
+              {...(onDropEffect !== undefined ? { onDropEffect } : {})}
             />
           </div>
         </TrackMeterProvider>

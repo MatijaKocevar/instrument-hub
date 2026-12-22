@@ -41,11 +41,3 @@ export function patchForTrack(
     latencyMs: familyPatch?.latencyMs ?? slot?.latencyMs ?? 0,
   };
 }
-
-export function hotFxName(track: ControlTrack, hot: number): string {
-  const entry = track.hotFx.find((candidate) => candidate.index === hot);
-
-  if (entry === undefined || entry.id.length === 0) return "Unassigned";
-
-  return entry.name.length > 0 ? entry.name : entry.id;
-}

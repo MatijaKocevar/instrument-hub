@@ -95,6 +95,10 @@ export function TrackChannelControls({
         data-slot={track.slot}
         data-pan={pan.toFixed(2)}
         disabled={inactive || onPanChange === undefined}
+        onDoubleClick={() => {
+          if (!inactive && onPanChange !== undefined)
+            onPanChange(track.slot, 0);
+        }}
         onChange={(event) => {
           onPanChange?.(track.slot, Number(event.currentTarget.value));
         }}

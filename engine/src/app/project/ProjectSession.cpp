@@ -164,7 +164,6 @@ bool loadProjectSessionFromSet(const project::SetFile& set, SessionConfig& confi
             trackConfig.id = track.id;
             trackConfig.name = track.name;
             trackConfig.slot = track.slot;
-            trackConfig.hotFx = track.hotFx;
             config.tracks.push_back(std::move(trackConfig));
 
             if (track.slot < 0 || track.slot >= Controller::SetMapping::maximumTracks) continue;

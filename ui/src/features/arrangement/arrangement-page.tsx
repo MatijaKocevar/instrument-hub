@@ -1,14 +1,11 @@
-import { variantClass } from "../../class-variants";
 import { useCallback, useEffect, useState } from "react";
 import type { ReactElement } from "react";
 
 import type { ControlArrangementClip } from "../../api/client";
 import type { ArrangementPageProps } from "./types/arrangement-types";
-import { ArrangementHeader } from "./components/arrangement-header";
-import { ArrangementStatus } from "./components/arrangement-status";
+import { ArrangementTrackControls } from "./components/arrangement-track-controls";
 import { ClipContextMenu } from "./components/clip-context-menu";
 import { ClipInspector } from "./components/clip-inspector";
-import { RecordingStatusBanner } from "./components/recording-status-banner";
 import { RecoveryPrompt } from "./components/recovery-prompt";
 import { AudioWaveformEditor } from "./editor/audio/audio-waveform-editor";
 import { MidiPianoRoll } from "./editor/midi/midi-piano-roll";
@@ -24,17 +21,33 @@ import { useArrangementTransport } from "./hooks/use-arrangement-transport";
 import { useTimelineViewport } from "./hooks/use-timeline-viewport";
 import { isRecordingBusyPhase } from "./utils/recording-model";
 
+const COLLAPSED_TRACKS_KEY = "instrument-hub.arrangement.collapsed.v1";
+
+function readCollapsedTracks(): ReadonlySet<string> {
+  if (typeof localStorage === "undefined") return new Set();
+
+  try {
+    const raw = localStorage.getItem(COLLAPSED_TRACKS_KEY);
+    const parsed: unknown = raw === null ? [] : JSON.parse(raw);
+
+    return new Set(
+      Array.isArray(parsed)
+        ? parsed.filter((entry): entry is string => typeof entry === "string")
+        : [],
+    );
+  } catch {
+    return new Set();
+  }
+}
+
 export function ArrangementPage({
   state,
   connectionPhase,
   live,
   project,
   midi,
-  midiError,
-  midiBusy,
   arrangement,
   arrangementLoading,
-  arrangementError,
   arrangementPeaks,
   arrangementPeakErrors,
   spool,
@@ -44,12 +57,15 @@ export function ArrangementPage({
   onRecoverTake,
   onDiscardTake,
   onReloadSpool,
-  onRetry,
-  onReloadMidi,
   onSetMidiInput,
+  onSelectTrack,
+  onDropEffect,
+  renderInstrumentPanel,
   onRenameTrack,
   onSetTrackMute,
   onSetTrackSolo,
+  onSetTrackVolume,
+  onPanChange,
   onLoadPeaks,
   onUpdateTransport,
   onPatchTrack,
@@ -137,10 +153,56 @@ export function ArrangementPage({
     onBlockedEdit: editing.handleBlockedEdit,
   });
   const loading = arrangementLoading || state === null;
-  const selectedClip = editing.selectedClips[0] ?? null;
   const clipboardCount = editing.clipboard.clipboard?.clips.length ?? 0;
   const [midiEditorOpen, setMidiEditorOpen] = useState(false);
   const [audioEditorOpen, setAudioEditorOpen] = useState(false);
+  const [collapsedTrackIds, setCollapsedTrackIds] = useState<ReadonlySet<string>>(
+    readCollapsedTracks,
+  );
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        COLLAPSED_TRACKS_KEY,
+        JSON.stringify([...collapsedTrackIds]),
+      );
+    } catch {}
+  }, [collapsedTrackIds]);
+  const toggleTrackCollapsed = useCallback((trackId: string): void => {
+    setCollapsedTrackIds((previous) => {
+      const next = new Set(previous);
+
+      if (next.has(trackId)) next.delete(trackId);
+      else next.add(trackId);
+
+      return next;
+    });
+  }, []);
+  const selectTrack = useCallback(
+    (index: number): void => {
+      onSelectTrack?.(index);
+    },
+    [onSelectTrack],
+  );
+  const activeTrack =
+    data.tracks.find((track) => track.selected) ?? data.tracks[0] ?? null;
+  const activeTrackControls =
+    activeTrack === null ? null : (
+      <ArrangementTrackControls
+        track={activeTrack}
+        sharedWith={data.sharedRoutes.get(activeTrack.id) ?? []}
+        sources={data.sources}
+        engine={data.engine}
+        phase={recording.phase}
+        ppq={data.ppq}
+        bpm={data.transport?.bpm ?? 120}
+        preview={recording.previews.get(activeTrack.id)}
+        busy={recording.busyTrackIds.has(activeTrack.id)}
+        onSetMidiInput={onSetMidiInput}
+        onPatchTrack={(trackId, patch) => {
+          void recording.patchTrack(trackId, patch);
+        }}
+      />
+    );
   const singleSelected =
     editing.selectedClips.length === 1 ? editing.selectedClips[0] : null;
   const editorClip =
@@ -158,6 +220,7 @@ export function ArrangementPage({
       ? singleSelected
       : null;
   const peakErrors = arrangementPeakErrors ?? {};
+  const hasSelection = editing.selectedClips.length > 0;
 
   useEffect(() => {
     if (!midiEditorOpen) return;
@@ -219,7 +282,7 @@ export function ArrangementPage({
 
   return (
     <section
-      className="[--arrangement-header-width:264px] [--arrangement-inspector-width:272px] [--arrangement-lane-height:132px] [--arrangement-ruler-height:30px] flex flex-auto flex-col gap-[var(--ih-space-2)] min-w-[0] min-h-[0] max-[900px]:[--arrangement-header-width:184px] max-[900px]:[--arrangement-lane-height:126px] max-[640px]:[--arrangement-lane-height:126px] arrangement"
+      className="[--arrangement-header-width:264px] [--arrangement-inspector-width:272px] [--arrangement-lane-height:78px] [--arrangement-collapsed-height:32px] [--arrangement-ruler-height:30px] flex flex-auto flex-col gap-[var(--ih-space-2)] min-w-[0] min-h-[0] max-[900px]:[--arrangement-header-width:184px] max-[900px]:[--arrangement-lane-height:82px] max-[640px]:[--arrangement-lane-height:82px] arrangement"
       data-testid="arrangement-page"
       data-engine-state={data.engine.state}
       data-engine-active={data.engine.active ? "true" : "false"}
@@ -239,14 +302,6 @@ export function ArrangementPage({
       data-live={live ? "true" : "false"}
       data-project-state={project.state}
     >
-      <ArrangementHeader
-        engine={data.engine}
-        project={project}
-        selectedClipId={selectedClip?.id ?? null}
-        selectedClipName={selectedClip?.name ?? null}
-        selectedCount={editing.selectedClips.length}
-      />
-
       <TransportBar
         engine={data.engine}
         offline={offline}
@@ -273,24 +328,6 @@ export function ArrangementPage({
         onToggleRecord={actions.toggleRecord}
       />
 
-      <ArrangementStatus
-        engine={data.engine}
-        connectionPhase={connectionPhase}
-        live={live}
-        loading={loading}
-        error={arrangementError}
-        loaded={arrangement !== null}
-        totalClips={data.clipMap.total}
-        onRetry={onRetry}
-      />
-
-      <RecordingStatusBanner
-        recording={data.recording}
-        phase={recording.phase}
-        tracks={data.tracks}
-        loopEnabled={data.transport?.loop.enabled === true}
-      />
-
       <RecoveryPrompt
         spool={spool}
         loading={spoolLoading}
@@ -302,26 +339,6 @@ export function ArrangementPage({
         onDiscard={onDiscardTake}
         onReload={onReloadSpool}
       />
-
-      {editing.notice !== null ? (
-        <div
-          className={`flex items-center justify-between gap-[8px] p-[6px_10px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] text-[12px] arrangement-edit-notice ${variantClass("arrangement-edit-notice--", editing.notice.kind)} arrangement-edit-notice--${editing.notice.kind}`}
-          data-testid="arrangement-edit-notice"
-          data-kind={editing.notice.kind}
-          role={editing.notice.kind === "error" ? "alert" : "status"}
-        >
-          <span>{editing.notice.text}</span>
-          <button
-            type="button"
-            className="flex-none p-[0_5px] [border:0] rounded-[3px] [background:transparent] text-[inherit] [font:inherit] text-[14px] leading-[1] cursor-pointer [&:hover]:[background:rgb(255_255_255_/_10%)] arrangement-edit-notice__dismiss"
-            data-testid="arrangement-edit-notice-dismiss"
-            aria-label="Dismiss editing notice"
-            onClick={editing.dismissNotice}
-          >
-            ×
-          </button>
-        </div>
-      ) : null}
 
       {loading ? (
         <div
@@ -349,29 +366,28 @@ export function ArrangementPage({
         </div>
       ) : (
         <div
-          className="grid grid-cols-[var(--arrangement-header-width)_minmax(0,_1fr)_var(--arrangement-inspector-width)] [align-content:start] items-start flex-auto min-h-[0] overflow-x-hidden overflow-y-auto [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius)] [background:var(--ih-inset)] shadow-[var(--ih-shadow)] [scrollbar-width:thin] max-[640px]:flex max-[640px]:flex-col max-[640px]:overflow-x-hidden max-[640px]:overflow-y-auto max-[1120px]:grid-cols-[var(--arrangement-header-width)_minmax(0,_1fr)] arrangement__body"
+          className={`grid ${hasSelection ? "grid-cols-[var(--arrangement-header-width)_minmax(0,_1fr)_var(--arrangement-inspector-width)] max-[1120px]:grid-cols-[var(--arrangement-header-width)_minmax(0,_1fr)]" : "grid-cols-[var(--arrangement-header-width)_minmax(0,_1fr)]"} [align-content:start] items-start flex-auto min-h-[0] overflow-x-hidden overflow-y-auto [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius)] [background:var(--ih-inset)] shadow-[var(--ih-shadow)] [scrollbar-width:thin] max-[640px]:flex max-[640px]:flex-col max-[640px]:overflow-x-hidden max-[640px]:overflow-y-auto arrangement__body`}
           data-testid="arrangement-body"
         >
           <TrackHeaderColumn
             tracks={data.tracks}
-            sharedRoutes={data.sharedRoutes}
-            sources={data.sources}
-            engine={data.engine}
             phase={recording.phase}
-            ppq={data.ppq}
-            bpm={data.transport?.bpm ?? 120}
             previews={recording.previews}
-            busyTrackIds={recording.busyTrackIds}
-            midiError={midiError}
-            midiBusy={midiBusy}
-            onReloadMidi={onReloadMidi}
-            onSetMidiInput={onSetMidiInput}
+            collapsedTrackIds={collapsedTrackIds}
+            onToggleCollapse={toggleTrackCollapsed}
+            onToggleArm={(trackId, armed) => {
+              void recording.patchTrack(trackId, { armed });
+            }}
+            onToggleMonitor={(trackId, monitored) => {
+              void recording.patchTrack(trackId, { monitored });
+            }}
+            onSelectTrack={selectTrack}
+            {...(onDropEffect !== undefined ? { onDropEffect } : {})}
             onRenameTrack={onRenameTrack}
             onSetTrackMute={onSetTrackMute}
             onSetTrackSolo={onSetTrackSolo}
-            onPatchTrack={(trackId, patch) => {
-              void recording.patchTrack(trackId, patch);
-            }}
+            {...(onSetTrackVolume !== undefined ? { onSetTrackVolume } : {})}
+            {...(onPanChange !== undefined ? { onPanChange } : {})}
           />
           <TimelineViewport
             viewport={viewport}
@@ -387,6 +403,7 @@ export function ArrangementPage({
             snapTicks={data.snapTicks}
             selectedClipIds={editing.selectedIds}
             editingLocked={editingLocked}
+            collapsedTrackIds={collapsedTrackIds}
             drag={editing.drag.drag}
             marquee={editing.marquee.marquee}
             audioAssets={data.audioAssets}
@@ -403,27 +420,33 @@ export function ArrangementPage({
             onLoopCommit={actions.commitLoop}
             onLoadPeaks={onLoadPeaks}
           />
-          <ClipInspector
-            selectedClips={editing.selectedClips}
-            tracks={data.tracks}
-            ppq={data.ppq}
-            timeSignature={data.timeSignature}
-            editingLocked={editingLocked}
-            clipboardCount={clipboardCount}
-            audioAssets={data.audioAssets}
-            assetLengthFor={editing.assetLengthFor}
-            onUpdateClip={onUpdateClip}
-            onMoveClip={onMoveClip}
-            onCopySelected={commands.copySelected}
-            onPasteAtPlayhead={commands.pasteAtPlayhead}
-            onDuplicateSelected={commands.duplicateSelected}
-            onSplitSelected={commands.splitSelected}
-            onDeleteSelected={commands.deleteSelected}
-            onEditMidi={openMidiEditor}
-            onEditAudio={openAudioEditor}
-          />
+          {hasSelection ? (
+            <ClipInspector
+              selectedClips={editing.selectedClips}
+              tracks={data.tracks}
+              ppq={data.ppq}
+              timeSignature={data.timeSignature}
+              editingLocked={editingLocked}
+              clipboardCount={clipboardCount}
+              audioAssets={data.audioAssets}
+              assetLengthFor={editing.assetLengthFor}
+              onUpdateClip={onUpdateClip}
+              onMoveClip={onMoveClip}
+              onCopySelected={commands.copySelected}
+              onPasteAtPlayhead={commands.pasteAtPlayhead}
+              onDuplicateSelected={commands.duplicateSelected}
+              onSplitSelected={commands.splitSelected}
+              onDeleteSelected={commands.deleteSelected}
+              onEditMidi={openMidiEditor}
+              onEditAudio={openAudioEditor}
+            />
+          ) : null}
         </div>
       )}
+
+      {renderInstrumentPanel === undefined
+        ? null
+        : renderInstrumentPanel(activeTrackControls)}
 
       {editorClip !== null ? (
         <MidiPianoRoll

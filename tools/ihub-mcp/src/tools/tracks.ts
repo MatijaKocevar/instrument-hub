@@ -2,7 +2,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { HubApi } from "../api/client.js";
 import { toolResult } from "../format.js";
-import { stateChanging, toggling } from "./annotations.js";
+import { stateChanging } from "./annotations.js";
 
 const trackIndex = z
   .number()
@@ -58,20 +58,5 @@ export function registerTrackTools(server: McpServer, api: HubApi): void {
       annotations: stateChanging,
     },
     ({ index, step }) => toolResult(() => api.setTrackVolume(index, step)),
-  );
-
-  server.registerTool(
-    "ihub_toggle_track_fx",
-    {
-      title: "Toggle an Instrument Hub track FX",
-      description:
-        "Toggle bypass on a track's hot FX insert (hot 0 or 1). The insert must be assigned. Returns the state after the toggle.",
-      inputSchema: {
-        index: trackIndex,
-        hot: z.number().int().min(0).max(1).describe("Hot FX slot, 0 or 1."),
-      },
-      annotations: toggling,
-    },
-    ({ index, hot }) => toolResult(() => api.toggleTrackFx(index, hot)),
   );
 }

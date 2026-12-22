@@ -98,6 +98,26 @@ export function refresh(): Promise<boolean> {
   return refreshPoll();
 }
 
+export async function refreshLiveState(): Promise<void> {
+  if (api === null) return;
+
+  try {
+    const incoming = await api.getState();
+    const current = appStore.getState().state;
+
+    if (
+      current === null ||
+      incoming.revision >= current.revision ||
+      incoming.uptimeMs < current.uptimeMs
+    )
+      appStore.setState({
+        state: withPendingState(incoming),
+        phase: "ready",
+        updatedAt: now(),
+      });
+  } catch {}
+}
+
 export function start(): void {
   startPolling();
   startStateSync();

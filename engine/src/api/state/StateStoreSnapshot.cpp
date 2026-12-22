@@ -111,26 +111,6 @@ StateSnapshot StateStore::snapshot() const {
         }
     }
 
-    {
-        FxChainState masterChain;
-        std::string masterError;
-
-        if (getMasterFxChain(masterChain, masterError)) {
-            const auto count = std::min<std::size_t>(2, masterChain.inserts.size());
-
-            for (std::size_t index = 0; index < count; ++index) {
-                const auto& insert = masterChain.inserts[index];
-
-                MasterFxState fx;
-                fx.index = static_cast<int>(index);
-                fx.id = insert.id;
-                fx.name = insert.name.empty() ? insert.id : insert.name;
-                fx.bypassed = insert.bypassed;
-                result.master.fx.push_back(std::move(fx));
-            }
-        }
-    }
-
     result.tracks.reserve(trackConfigs.size());
 
     for (std::size_t index = 0; index < trackConfigs.size(); ++index) {
@@ -145,7 +125,6 @@ StateSnapshot StateStore::snapshot() const {
         track.volumeDb = trackDbForGain(config.gain);
         track.gain = config.gain;
         track.midiInput = config.midiInput;
-        track.hotFx.resize(2);
 
         if (activityReader != nullptr) {
             try {
@@ -153,9 +132,6 @@ StateSnapshot StateStore::snapshot() const {
             } catch (...) {
             }
         }
-
-        for (std::size_t hot = 0; hot < track.hotFx.size(); ++hot)
-            track.hotFx[hot].index = static_cast<int>(hot);
 
         if (config.slot >= 0 && config.slot < static_cast<int>(result.slots.size())) {
             const auto slotIndex = static_cast<std::size_t>(config.slot);
@@ -165,44 +141,7 @@ StateSnapshot StateStore::snapshot() const {
             if (track.instrument.name.empty()) track.instrument.name = track.name;
         }
 
-        for (std::size_t hot = 0; hot < track.hotFx.size() && hot < config.hotFx.size(); ++hot) {
-            auto& entry = track.hotFx[hot];
-            entry.id = config.hotFx[hot];
-            entry.name = entry.id;
-        }
-
         result.tracks.push_back(std::move(track));
-    }
-
-    for (auto& track : result.tracks) {
-        const bool assigned =
-            std::any_of(track.hotFx.begin(), track.hotFx.end(),
-                        [](const TrackHotFxState& hot) { return !hot.id.empty(); });
-
-        if (!assigned) continue;
-
-        FxChainState chain;
-        std::string error;
-
-        if (!getFxChain(track.slot, chain, error)) continue;
-
-        for (auto& hot : track.hotFx) {
-            if (hot.id.empty()) continue;
-
-            const auto insert = std::find_if(
-                chain.inserts.begin(), chain.inserts.end(),
-                [&hot](const FxInsertState& candidate) { return candidate.id == hot.id; });
-
-            if (insert == chain.inserts.end()) {
-                hot.id.clear();
-                hot.name.clear();
-                hot.bypassed = false;
-                continue;
-            }
-
-            hot.name = insert->name.empty() ? insert->id : insert->name;
-            hot.bypassed = insert->bypassed;
-        }
     }
 
     for (auto& family : result.families) {

@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import { useRef, type ReactElement } from "react";
 
 import type { ControlTransport } from "../../../../../api/client";
 import { useImperativePlayhead } from "../../../hooks/use-imperative-playhead";
@@ -28,9 +28,15 @@ export function PianoRollPlayhead({
       visible: relativeTick >= 0 && relativeTick <= lengthTicks,
     };
   });
-  const initialTick = (transport?.positionTicks ?? 0) - clipStartTick;
-  const initialVisible = initialTick >= 0 && initialTick <= lengthTicks;
-  const initialLeft = tickToX(initialTick, ppq, pixelsPerQuarter);
+  const initialRef = useRef({
+    tick: (transport?.positionTicks ?? 0) - clipStartTick,
+    visible: (transport?.positionTicks ?? 0) - clipStartTick >= 0 && (transport?.positionTicks ?? 0) - clipStartTick <= lengthTicks,
+    left: tickToX((transport?.positionTicks ?? 0) - clipStartTick, ppq, pixelsPerQuarter),
+    absolute: transport?.positionTicks ?? 0,
+  });
+  const initialTick = initialRef.current.tick;
+  const initialVisible = initialRef.current.visible;
+  const initialLeft = initialRef.current.left;
 
   return (
     <div
@@ -39,10 +45,10 @@ export function PianoRollPlayhead({
       data-testid="piano-roll-playhead"
       data-visible={initialVisible ? "true" : "false"}
       data-tick={Math.round(initialTick)}
-      data-absolute-tick={Math.round(transport?.positionTicks ?? 0)}
+      data-absolute-tick={Math.round(initialRef.current.absolute)}
       data-left-px={initialLeft.toFixed(2)}
       style={{
-        transform: `translateX(${initialLeft}px)`,
+        transform: `translate3d(${initialLeft}px,0,0)`,
         display: initialVisible ? undefined : "none",
       }}
       aria-hidden="true"
