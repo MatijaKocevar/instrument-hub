@@ -17,6 +17,7 @@ enum class FxInsertType {
     limiter,
     gate,
     deesser,
+    chorus,
     tuner,
     vst3
 };

@@ -1,5 +1,6 @@
 #include "audio/FxRack.h"
 
+#include "dsp/Chorus.h"
 #include "dsp/Compressor.h"
 #include "dsp/DeEsser.h"
 #include "dsp/Delay.h"
@@ -72,6 +73,11 @@ bool FxRack::create(const FxInsertConfig& config, double sampleRate, int maximum
 
         case FxInsertType::deesser: {
             inner = std::make_unique<ihub::dsp::DeEsser>();
+            break;
+        }
+
+        case FxInsertType::chorus: {
+            inner = std::make_unique<ihub::dsp::Chorus>();
             break;
         }
 
