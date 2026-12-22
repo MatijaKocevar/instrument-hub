@@ -5,6 +5,7 @@ import type {
   ControlFxChain,
   ControlFxInsertRequest,
   ControlFxInsertUpdate,
+  ControlFxMeterState,
   ControlFxTunerState,
   ControlPatch,
   ControlPatchSourceRequest,
@@ -60,6 +61,10 @@ export interface InstrumentPageProps {
     slot: number,
     index: number,
   ) => Promise<ControlFxTunerState>;
+  readonly onReadMeter?: (
+    slot: number,
+    index: number,
+  ) => Promise<ControlFxMeterState>;
   readonly onRetryChain?: (slot: number) => void;
   readonly onAssignHotFx?: (
     trackIndex: number,
@@ -96,6 +101,7 @@ export function InstrumentPage({
   onMoveInsert,
   onUpdateInsert,
   onReadTuner,
+  onReadMeter,
   onRetryChain,
   onAssignHotFx,
   onRenameTrack,
@@ -160,6 +166,7 @@ export function InstrumentPage({
                 {...(onMoveInsert !== undefined ? { onMoveInsert } : {})}
                 {...(onUpdateInsert !== undefined ? { onUpdateInsert } : {})}
                 {...(onReadTuner !== undefined ? { onReadTuner } : {})}
+                {...(onReadMeter !== undefined ? { onReadMeter } : {})}
                 active={patch.slot === armedSlot}
                 {...(onRetryChain !== undefined ? { onRetryChain } : {})}
                 {...(onAssignHotFx !== undefined ? { onAssignHotFx } : {})}

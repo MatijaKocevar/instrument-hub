@@ -101,6 +101,23 @@ bool FxChainController::getTunerReading(int slot, int index, AudioEngine::FxTune
     return true;
 }
 
+bool FxChainController::getMeterReading(int slot, int index, AudioEngine::FxMeterReading& reading,
+                                        std::string& error) const {
+    const std::lock_guard<std::mutex> lock(mutex);
+
+    if (slot < 0 || slot >= static_cast<int>(racks.size())) {
+        error = "patch slot is out of range";
+        return false;
+    }
+
+    if (!racks[static_cast<std::size_t>(slot)]->getMeterReading(index, reading)) {
+        error = "the insert has no meter";
+        return false;
+    }
+
+    return true;
+}
+
 bool FxChainController::add(int slot, const AudioEngine::FxInsertConfig& insert, int position,
                             AudioEngine::FxChainSnapshot& snapshot, std::string& error,
                             bool streamActive) {

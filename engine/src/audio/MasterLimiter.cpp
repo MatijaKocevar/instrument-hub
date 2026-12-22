@@ -4,6 +4,12 @@
 
 namespace AudioEngine {
 
+float MasterLimiter::clampThresholdDb(float thresholdDb) noexcept {
+    if (!std::isfinite(thresholdDb)) return defaultThresholdDb;
+
+    return juce::jlimit(minThresholdDb, maxThresholdDb, thresholdDb);
+}
+
 void MasterLimiter::prepare(double sampleRate, float thresholdDb,
                             float releaseMilliseconds) noexcept {
     gain = 1.0f;
@@ -18,15 +24,17 @@ void MasterLimiter::prepare(double sampleRate, float thresholdDb,
 void MasterLimiter::reset() noexcept { gain = 1.0f; }
 
 void MasterLimiter::setThresholdDb(float thresholdDb) noexcept {
-    thresholdInDb = thresholdDb;
-    threshold = juce::Decibels::decibelsToGain(thresholdDb, -100.0f);
+    const float clamped = clampThresholdDb(thresholdDb);
 
-    if (gain > 1.0f) gain = 1.0f;
+    thresholdDbAtomic.store(clamped, std::memory_order_relaxed);
+    thresholdLinear.store(juce::Decibels::decibelsToGain(clamped, -100.0f),
+                          std::memory_order_relaxed);
 }
 
 void MasterLimiter::process(juce::AudioBuffer<float>& buffer, int numSamples) noexcept {
     const int samples = juce::jmin(numSamples, buffer.getNumSamples());
     const int channels = buffer.getNumChannels();
+    const float threshold = thresholdLinear.load(std::memory_order_relaxed);
 
     for (int i = 0; i < samples; ++i) {
         float peak = 0.0f;

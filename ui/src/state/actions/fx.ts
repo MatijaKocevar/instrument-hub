@@ -2,6 +2,7 @@ import type {
   ControlFxChain,
   ControlFxInsertRequest,
   ControlFxInsertUpdate,
+  ControlFxMeterState,
   ControlFxTunerState,
 } from "../../api/client";
 import {
@@ -65,6 +66,14 @@ export function getTuner(
   options?: { signal?: AbortSignal },
 ): Promise<ControlFxTunerState> {
   return ctx().api.getFxTuner(slot, index, options);
+}
+
+export function getFxMeter(
+  slot: number,
+  index: number,
+  options?: { signal?: AbortSignal },
+): Promise<ControlFxMeterState> {
+  return ctx().api.getFxMeter(slot, index, options);
 }
 
 export async function addFxInsert(

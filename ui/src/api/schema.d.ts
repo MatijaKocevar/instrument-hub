@@ -476,9 +476,9 @@ export interface paths {
          * Append or insert an effect
          * @description Creates one insert and places it at `position` (clamped; omitted or -1
          *     appends). Built-in types are `eq`, `compressor`, `delay`, `reverb`,
-         *     `drive` and `tuner`; `vst3` loads a plugin bundle from `path`. The
-         *     response is the complete chain after the change, and the same change is
-         *     published as `event.kind: "patch"` on `/events`.
+         *     `drive`, `limiter` and `tuner`; `vst3` loads a plugin bundle from
+         *     `path`. The response is the complete chain after the change, and the
+         *     same change is published as `event.kind: "patch"` on `/events`.
          *
          *     Effect parameters are validated before anything is applied. See
          *     `FxInsert.parameters` for the built-in keys.
@@ -539,6 +539,34 @@ export interface paths {
          *     equal-tempered note (A4 = 69) and `cents` is the offset from it.
          */
         get: operations["getFxTuner"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/patches/{slot}/fx/{index}/meter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Fixed audio-graph slot index, 0 .. 63. */
+                slot: number;
+                /** @description 0-based insert index in the current chain. */
+                index: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * Read one insert's live meter value
+         * @description Returns the latest gain-reduction reading for the metered insert at
+         *     `index`. Built-in limiters report the current brickwall gain
+         *     reduction in dB (0 means no limiting). Inserts without a meter return
+         *     `404`.
+         */
+        get: operations["getFxMeter"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1912,6 +1940,13 @@ export interface components {
              */
             masterBalance: number;
             /**
+             * @description Ceiling of the master bus brickwall limiter in dBFS. The limiter
+             *     stays at the end of the master bus; the default -0.3 preserves
+             *     existing project behaviour.
+             * @default -0.3
+             */
+            masterLimiterThresholdDb: number;
+            /**
              * @description Linear gain applied to the live audio-input instrument.
              * @default 1
              */
@@ -1930,6 +1965,7 @@ export interface components {
         SettingsPatch: {
             masterGain?: number;
             masterBalance?: number;
+            masterLimiterThresholdDb?: number;
             inputGain?: number;
             midiChannel?: number;
             metronome?: boolean;
@@ -2790,7 +2826,7 @@ export interface components {
              * @description Stable effect type.
              * @enum {string}
              */
-            type: "eq" | "compressor" | "delay" | "reverb" | "drive" | "tuner" | "vst3";
+            type: "eq" | "compressor" | "delay" | "reverb" | "drive" | "limiter" | "tuner" | "vst3";
             /** @enum {string} */
             kind: "builtin" | "vst3";
             /** @description Built-in id, or the plugin's bundle path. */
@@ -2818,6 +2854,10 @@ export interface components {
              *     - `drive`: `model` (0 overdrive, 1 blues, 2 rock, 3 distortion,
              *       4 grunge, 5 fuzz), `drive` (0..1), `tone` (0..1),
              *       `levelDb` (-24..12), `cab` (0/1)
+             *     - `limiter`: `thresholdDb` (-60..0 dB ceiling; `ceilingDb` is
+             *       accepted as an alias), `releaseMs` (1..2000), `makeupDb`
+             *       (-24..24). Stereo-linked brickwall peak limiting; output never
+             *       exceeds the threshold.
              *     - `tuner`: no parameters; the insert is a pass-through analyser
              *     - `vst3`: parameter id or display name -> normalised 0..1 value
              */
@@ -2855,9 +2895,18 @@ export interface components {
             /** @description Input level of the tuner insert, in dBFS. */
             levelDb: number;
         };
+        FxMeter: {
+            slot: number;
+            index: number;
+            /**
+             * @description Current gain reduction in dB; 0 means no limiting and negative
+             *     values indicate how far the limiter is attenuating the signal.
+             */
+            gainReductionDb: number;
+        };
         FxInsertRequest: {
             /** @enum {string} */
-            type: "eq" | "compressor" | "delay" | "reverb" | "drive" | "tuner" | "vst3";
+            type: "eq" | "compressor" | "delay" | "reverb" | "drive" | "limiter" | "tuner" | "vst3";
             /** @description VST3 bundle path; required for `vst3`, ignored otherwise. */
             path?: string;
             /** @description Optional stable id; the bundle path is used for a plugin. */
@@ -4502,6 +4551,50 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             /** @description The patch or insert does not exist, or the insert is not a tuner */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No audio session is attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getFxMeter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Fixed audio-graph slot index, 0 .. 63. */
+                slot: number;
+                /** @description 0-based insert index in the current chain. */
+                index: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The latest insert meter reading */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FxMeter"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description The patch or insert does not exist, or the insert has no meter */
             404: {
                 headers: {
                     [name: string]: unknown;

@@ -4,6 +4,7 @@ import type {
   ControlFxChain,
   ControlFxInsertRequest,
   ControlFxInsertUpdate,
+  ControlFxMeterState,
   ControlFxTunerState,
   ControlPlugin,
   ControlTrack,
@@ -40,6 +41,10 @@ interface InsertChainProps {
     slot: number,
     index: number,
   ) => Promise<ControlFxTunerState>;
+  readonly onReadMeter?: (
+    slot: number,
+    index: number,
+  ) => Promise<ControlFxMeterState>;
   readonly active?: boolean;
   readonly onRetryChain?: (slot: number) => void;
   readonly onAssignHotFx?: (
@@ -63,6 +68,7 @@ export function InsertChain({
   onMoveInsert,
   onUpdateInsert,
   onReadTuner,
+  onReadMeter,
   active = false,
   onRetryChain,
   onAssignHotFx,
@@ -213,6 +219,7 @@ export function InsertChain({
                 {...(onMoveInsert !== undefined ? { onMoveInsert } : {})}
                 {...(onUpdateInsert !== undefined ? { onUpdateInsert } : {})}
                 {...(onReadTuner !== undefined ? { onReadTuner } : {})}
+                {...(onReadMeter !== undefined ? { onReadMeter } : {})}
                 active={active}
                 {...(onAssignHotFx !== undefined ? { onAssignHotFx } : {})}
               />

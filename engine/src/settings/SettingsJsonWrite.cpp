@@ -17,6 +17,7 @@ juce::DynamicObject& objectFor(juce::DynamicObject& parent, const juce::Identifi
 void writeMixer(juce::DynamicObject& object, const MixerSettings& mixer) {
     object.setProperty("masterGain", mixer.masterGain);
     object.setProperty("masterBalance", mixer.masterBalance);
+    object.setProperty("masterLimiterThresholdDb", mixer.masterLimiterThresholdDb);
     object.setProperty("inputGain", mixer.inputGain);
     object.setProperty("midiChannel", mixer.midiChannel);
     object.setProperty("metronome", mixer.metronome);

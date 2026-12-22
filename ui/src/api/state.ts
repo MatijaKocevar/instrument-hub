@@ -188,6 +188,7 @@ export function isControlState(value: unknown): value is ControlState {
     ) &&
     typeof candidate.settings?.masterGain === "number" &&
     typeof candidate.settings?.masterBalance === "number" &&
+    typeof candidate.settings?.masterLimiterThresholdDb === "number" &&
     typeof candidate.transport?.bpm === "number"
   );
 }

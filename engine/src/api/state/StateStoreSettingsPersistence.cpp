@@ -15,6 +15,7 @@ void StateStore::loadStoredSettings() {
 
     settings.masterGain = mixer.masterGain;
     settings.masterBalance = mixer.masterBalance;
+    settings.masterLimiterThresholdDb = mixer.masterLimiterThresholdDb;
     settings.inputGain = mixer.inputGain;
     settings.midiChannel = mixer.midiChannel;
     settings.metronome = mixer.metronome;
@@ -26,6 +27,7 @@ bool StateStore::persistMixerSettings(const SettingsState& next, std::string& er
     auto& mixer = settingsStore->settings().mixer;
     mixer.masterGain = next.masterGain;
     mixer.masterBalance = next.masterBalance;
+    mixer.masterLimiterThresholdDb = next.masterLimiterThresholdDb;
     mixer.inputGain = next.inputGain;
     mixer.midiChannel = next.midiChannel;
     mixer.metronome = next.metronome;

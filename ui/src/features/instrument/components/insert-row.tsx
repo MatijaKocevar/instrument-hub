@@ -3,10 +3,12 @@ import type { ReactElement } from "react";
 import type {
   ControlFxInsert,
   ControlFxInsertUpdate,
+  ControlFxMeterState,
   ControlFxTunerState,
   ControlTrack,
 } from "../../../api/client";
 import { DriveControls } from "./drive-controls";
+import { LimiterControls } from "./limiter-controls";
 import { wetPercent } from "../utils/format";
 import { insertLabel } from "../utils/inserts";
 import { TunerPanel } from "./tuner-panel";
@@ -33,6 +35,10 @@ interface InsertRowProps {
     slot: number,
     index: number,
   ) => Promise<ControlFxTunerState>;
+  readonly onReadMeter?: (
+    slot: number,
+    index: number,
+  ) => Promise<ControlFxMeterState>;
   readonly active?: boolean;
   readonly onAssignHotFx?: (
     trackIndex: number,
@@ -52,6 +58,7 @@ export function InsertRow({
   onMoveInsert,
   onUpdateInsert,
   onReadTuner,
+  onReadMeter,
   active = false,
   onAssignHotFx,
 }: InsertRowProps): ReactElement {
@@ -118,6 +125,26 @@ export function InsertRow({
       ) : insert.type === "drive" ? (
         <DriveControls
           insert={insert}
+          {...(onUpdateInsert !== undefined
+            ? {
+                onUpdate: (update: ControlFxInsertUpdate) => {
+                  onUpdateInsert(slot, index, update);
+                },
+              }
+            : {})}
+        />
+      ) : insert.type === "limiter" ? (
+        <LimiterControls
+          slot={slot}
+          index={index}
+          insert={insert}
+          active={active}
+          {...(onReadMeter !== undefined
+            ? {
+                read: (meterSlot: number, meterIndex: number) =>
+                  onReadMeter(meterSlot, meterIndex),
+              }
+            : {})}
           {...(onUpdateInsert !== undefined
             ? {
                 onUpdate: (update: ControlFxInsertUpdate) => {

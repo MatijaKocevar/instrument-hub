@@ -40,6 +40,8 @@ public:
 
     bool getTunerReading(int index, FxTunerReading& reading) const;
 
+    bool getMeterReading(int index, FxMeterReading& reading) const;
+
     FxInsertSnapshot getInsert(int index) const;
     std::vector<FxInsertSnapshot> snapshots() const;
 

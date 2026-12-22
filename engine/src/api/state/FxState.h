@@ -47,6 +47,12 @@ struct FxTunerState {
     double levelDb = -120.0;
 };
 
+struct FxMeterState {
+    int slot = -1;
+    int index = -1;
+    double gainReductionDb = 0.0;
+};
+
 struct FxInsertRequest {
     std::string type;
     std::string path;
@@ -85,6 +91,7 @@ struct FxCommand {
 
 using FxChainProvider = std::function<bool(int slot, FxChainState&, std::string&)>;
 using FxTunerProvider = std::function<bool(int slot, int index, FxTunerState&, std::string&)>;
+using FxMeterProvider = std::function<bool(int slot, int index, FxMeterState&, std::string&)>;
 using FxCommandHandler =
     std::function<bool(int slot, const FxCommand&, FxChainState&, std::string&)>;
 
@@ -92,5 +99,6 @@ using MasterFxChainProvider = std::function<bool(FxChainState&, std::string&)>;
 using MasterFxCommandHandler = std::function<bool(const FxCommand&, FxChainState&, std::string&)>;
 using MasterGainHandler = std::function<void(double gain)>;
 using MasterBalanceHandler = std::function<void(double balance)>;
+using MasterLimiterThresholdHandler = std::function<void(double thresholdDb)>;
 
 }  // namespace Api

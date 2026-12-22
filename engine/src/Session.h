@@ -179,6 +179,9 @@ public:
     bool getSlotTunerReading(int slot, int index, AudioEngine::FxTunerReading& reading,
                              std::string& error) const;
 
+    bool getSlotFxMeter(int slot, int index, AudioEngine::FxMeterReading& reading,
+                        std::string& error) const;
+
     bool addSlotFx(int slot, const AudioEngine::FxInsertConfig& insert, int position,
                    AudioEngine::FxChainSnapshot& snapshot, std::string& error);
 
@@ -215,6 +218,8 @@ public:
     void setMasterGain(float linearGain) noexcept;
 
     void setMasterBalance(float balance) noexcept;
+
+    void setMasterLimiterThresholdDb(float thresholdDb) noexcept;
 
     void updateFxTransport() noexcept;
 

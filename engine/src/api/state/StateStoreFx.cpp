@@ -16,6 +16,11 @@ void StateStore::setFxTunerProvider(FxTunerProvider provider) {
     fxTunerProvider = std::move(provider);
 }
 
+void StateStore::setFxMeterProvider(FxMeterProvider provider) {
+    const std::lock_guard<std::mutex> lock(mutex);
+    fxMeterProvider = std::move(provider);
+}
+
 void StateStore::setMasterFxHandlers(MasterFxChainProvider provider,
                                      MasterFxCommandHandler handler) {
     const std::lock_guard<std::mutex> lock(mutex);
@@ -31,6 +36,11 @@ void StateStore::setMasterGainHandler(MasterGainHandler handler) {
 void StateStore::setMasterBalanceHandler(MasterBalanceHandler handler) {
     const std::lock_guard<std::mutex> lock(mutex);
     masterBalanceHandler = std::move(handler);
+}
+
+void StateStore::setMasterLimiterThresholdHandler(MasterLimiterThresholdHandler handler) {
+    const std::lock_guard<std::mutex> lock(mutex);
+    masterLimiterThresholdHandler = std::move(handler);
 }
 
 bool StateStore::getFxChain(int slot, FxChainState& chain, std::string& error) const {
@@ -83,6 +93,33 @@ bool StateStore::getFxTuner(int slot, int index, FxTunerState& tuner, std::strin
         return provider(slot, index, tuner, error);
     } catch (...) {
         error = "the tuner reader failed";
+        return false;
+    }
+}
+
+bool StateStore::getFxMeter(int slot, int index, FxMeterState& meter, std::string& error) const {
+    FxMeterProvider provider;
+
+    {
+        const std::lock_guard<std::mutex> lock(mutex);
+
+        if (slot < 0 || slot >= numSlots) {
+            error = "patch slot is out of range";
+            return false;
+        }
+
+        provider = fxMeterProvider;
+    }
+
+    if (provider == nullptr) {
+        error = "no audio session is attached";
+        return false;
+    }
+
+    try {
+        return provider(slot, index, meter, error);
+    } catch (...) {
+        error = "the insert meter reader failed";
         return false;
     }
 }

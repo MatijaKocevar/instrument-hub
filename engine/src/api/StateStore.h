@@ -220,15 +220,21 @@ public:
 
     void setFxTunerProvider(FxTunerProvider provider);
 
+    void setFxMeterProvider(FxMeterProvider provider);
+
     void setMasterFxHandlers(MasterFxChainProvider provider, MasterFxCommandHandler handler);
 
     void setMasterGainHandler(MasterGainHandler handler);
 
     void setMasterBalanceHandler(MasterBalanceHandler handler);
 
+    void setMasterLimiterThresholdHandler(MasterLimiterThresholdHandler handler);
+
     bool getFxChain(int slot, FxChainState& chain, std::string& error) const;
 
     bool getFxTuner(int slot, int index, FxTunerState& tuner, std::string& error) const;
+
+    bool getFxMeter(int slot, int index, FxMeterState& meter, std::string& error) const;
 
     bool applyFxCommand(int slot, const FxCommand& command, FxChainState& chain,
                         std::string& error);
@@ -294,10 +300,12 @@ private:
     FxChainProvider fxProvider;
     FxCommandHandler fxHandler;
     FxTunerProvider fxTunerProvider;
+    FxMeterProvider fxMeterProvider;
     MasterFxChainProvider masterFxProvider;
     MasterFxCommandHandler masterFxHandler;
     MasterGainHandler masterGainHandler;
     MasterBalanceHandler masterBalanceHandler;
+    MasterLimiterThresholdHandler masterLimiterThresholdHandler;
     TrackGainHandler trackGainHandler;
     MidiSourceValidator midiSourceValidator;
     TrackMidiInputHandler trackMidiInputHandler;

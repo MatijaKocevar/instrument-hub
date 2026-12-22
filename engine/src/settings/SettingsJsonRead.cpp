@@ -48,6 +48,8 @@ void readMixer(const juce::var& value, MixerSettings& mixer) {
 
     readNumber(object->getProperty("masterGain"), 0.0, 1.5, mixer.masterGain);
     readNumber(object->getProperty("masterBalance"), -1.0, 1.0, mixer.masterBalance);
+    readNumber(object->getProperty("masterLimiterThresholdDb"), -24.0, 0.0,
+               mixer.masterLimiterThresholdDb);
     readNumber(object->getProperty("inputGain"), 0.0, 2.0, mixer.inputGain);
     readInteger(object->getProperty("midiChannel"), 1, 16, mixer.midiChannel);
 

@@ -3,6 +3,7 @@
 #include "dsp/Compressor.h"
 #include "dsp/Delay.h"
 #include "dsp/Eq.h"
+#include "dsp/Limiter.h"
 #include "dsp/Reverb.h"
 #include "dsp/drive/Drive.h"
 #include "dsp/tuner/Tuner.h"
@@ -54,6 +55,11 @@ bool FxRack::create(const FxInsertConfig& config, double sampleRate, int maximum
 
         case FxInsertType::drive: {
             inner = std::make_unique<ihub::dsp::Drive>();
+            break;
+        }
+
+        case FxInsertType::limiter: {
+            inner = std::make_unique<ihub::dsp::Limiter>();
             break;
         }
 
