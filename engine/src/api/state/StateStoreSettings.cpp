@@ -19,10 +19,13 @@ bool StateStore::updateSettings(const juce::var& patch, std::string& error) {
 
     MasterGainHandler gainHandler;
     MasterBalanceHandler balanceHandler;
+    MasterLimiterThresholdHandler limiterHandler;
     double gain = 0.0;
     double balance = 0.0;
+    double limiterThresholdDb = -0.3;
     bool applyGain = false;
     bool applyBalance = false;
+    bool applyLimiter = false;
 
     {
         const std::lock_guard<std::mutex> lock(mutex);
@@ -48,6 +51,15 @@ bool StateStore::updateSettings(const juce::var& patch, std::string& error) {
 
                 next.masterBalance = parsed;
                 applyBalance = true;
+            } else if (name.toString() == "masterLimiterThresholdDb") {
+                double parsed = 0.0;
+
+                if (!detail::readNumber(value, "masterLimiterThresholdDb", -24.0, 0.0, parsed,
+                                        error))
+                    return false;
+
+                next.masterLimiterThresholdDb = parsed;
+                applyLimiter = true;
             } else if (name.toString() == "inputGain") {
                 double parsed = 0.0;
 
@@ -76,13 +88,16 @@ bool StateStore::updateSettings(const juce::var& patch, std::string& error) {
 
         gain = next.masterGain;
         balance = next.masterBalance;
+        limiterThresholdDb = next.masterLimiterThresholdDb;
         gainHandler = masterGainHandler;
         balanceHandler = masterBalanceHandler;
+        limiterHandler = masterLimiterThresholdHandler;
         settings = next;
     }
 
     if (applyGain && gainHandler != nullptr) gainHandler(gain);
     if (applyBalance && balanceHandler != nullptr) balanceHandler(balance);
+    if (applyLimiter && limiterHandler != nullptr) limiterHandler(limiterThresholdDb);
 
     notifyChanged("settings", -1);
 

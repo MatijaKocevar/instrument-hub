@@ -1,9 +1,11 @@
 #include "audio/FxRack.h"
 
 #include "audio/fx/FxInsertDriveParameters.h"
+#include "audio/fx/FxInsertLimiterParameters.h"
 #include "dsp/Compressor.h"
 #include "dsp/Delay.h"
 #include "dsp/Eq.h"
+#include "dsp/Limiter.h"
 #include "dsp/Reverb.h"
 #include "dsp/drive/Drive.h"
 
@@ -266,6 +268,10 @@ bool FxRack::applyParameters(InsertEffect& effect, const std::map<std::string, f
             return applyDriveParameters(*static_cast<ihub::dsp::Drive*>(processor),
                                         effectParameters, error);
 
+        case FxInsertType::limiter:
+            return applyLimiterParameters(*static_cast<ihub::dsp::Limiter*>(processor),
+                                          effectParameters, error);
+
         case FxInsertType::tuner:
             return true;
 
@@ -309,6 +315,9 @@ std::map<std::string, float> FxRack::readParameters(const InsertEffect& effect) 
 
         case FxInsertType::drive:
             return readDriveParameters(*static_cast<const ihub::dsp::Drive*>(processor));
+
+        case FxInsertType::limiter:
+            return readLimiterParameters(*static_cast<const ihub::dsp::Limiter*>(processor));
 
         case FxInsertType::tuner:
             return {};

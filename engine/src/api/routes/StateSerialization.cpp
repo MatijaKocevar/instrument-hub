@@ -210,6 +210,7 @@ juce::var settingsToVar(const SettingsState& settings) {
 
     object->setProperty("masterGain", settings.masterGain);
     object->setProperty("masterBalance", settings.masterBalance);
+    object->setProperty("masterLimiterThresholdDb", settings.masterLimiterThresholdDb);
     object->setProperty("inputGain", settings.inputGain);
     object->setProperty("midiChannel", settings.midiChannel);
     object->setProperty("metronome", settings.metronome);

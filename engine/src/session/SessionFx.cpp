@@ -16,6 +16,11 @@ bool Session::getSlotTunerReading(int slot, int index, AudioEngine::FxTunerReadi
     return fxChain.getTunerReading(slot, index, reading, error);
 }
 
+bool Session::getSlotFxMeter(int slot, int index, AudioEngine::FxMeterReading& reading,
+                             std::string& error) const {
+    return fxChain.getMeterReading(slot, index, reading, error);
+}
+
 bool Session::addSlotFx(int slot, const AudioEngine::FxInsertConfig& insert, int position,
                         AudioEngine::FxChainSnapshot& snapshot, std::string& error) {
     return fxChain.add(slot, insert, position, snapshot, error, isStreamActive());
@@ -80,6 +85,10 @@ void Session::setMasterGain(float linearGain) noexcept {
 
 void Session::setMasterBalance(float balance) noexcept {
     if (engine != nullptr) engine->getBus().setMasterBalance(balance);
+}
+
+void Session::setMasterLimiterThresholdDb(float thresholdDb) noexcept {
+    if (engine != nullptr) engine->getBus().setMasterLimiterThresholdDb(thresholdDb);
 }
 
 void Session::updateFxTransport() noexcept {

@@ -9,6 +9,7 @@ namespace Api {
 struct SettingsState {
     double masterGain = 0.8;
     double masterBalance = 0.0;
+    double masterLimiterThresholdDb = -0.3;
     double inputGain = 1.0;
     int midiChannel = 1;
     bool metronome = false;

@@ -31,6 +31,9 @@ public:
     void setMasterBalance(float balance) noexcept;
     float getMasterBalance() const noexcept;
 
+    void setMasterLimiterThresholdDb(float thresholdDb) noexcept;
+    float getMasterLimiterThresholdDb() const noexcept;
+
     FxChain& getMasterChain() noexcept { return masterChain; }
     const FxChain& getMasterChain() const noexcept { return masterChain; }
 
@@ -59,6 +62,7 @@ private:
     juce::MidiBuffer masterMidi;
     std::atomic<float> masterGainTarget{1.0f};
     std::atomic<float> masterBalanceTarget{0.0f};
+    std::atomic<float> masterLimiterThresholdDb{MasterLimiter::defaultThresholdDb};
     std::atomic<bool> masterFxEditing{false};
     float masterGain = 1.0f;
     float masterBalance = 0.0f;

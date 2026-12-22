@@ -928,9 +928,9 @@ paths:
       description: |
         Creates one insert and places it at `position` (clamped; omitted or -1
         appends). Built-in types are `eq`, `compressor`, `delay`, `reverb`,
-        `drive` and `tuner`; `vst3` loads a plugin bundle from `path`. The
-        response is the complete chain after the change, and the same change is
-        published as `event.kind: "patch"` on `/events`.
+        `drive`, `limiter` and `tuner`; `vst3` loads a plugin bundle from
+        `path`. The response is the complete chain after the change, and the
+        same change is published as `event.kind: "patch"` on `/events`.
 
         Effect parameters are validated before anything is applied. See
         `FxInsert.parameters` for the built-in keys.
@@ -1182,6 +1182,58 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           description: The patch or insert does not exist, or the insert is not a tuner
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: No audio session is attached
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /patches/{slot}/fx/{index}/meter:
+    parameters:
+      - name: slot
+        in: path
+        required: true
+        description: Fixed audio-graph slot index, 0 .. 63.
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 63
+      - name: index
+        in: path
+        required: true
+        description: 0-based insert index in the current chain.
+        schema:
+          type: integer
+          minimum: 0
+    get:
+      tags: [control]
+      operationId: getFxMeter
+      summary: Read one insert's live meter value
+      description: |
+        Returns the latest gain-reduction reading for the metered insert at
+        `index`. Built-in limiters report the current brickwall gain
+        reduction in dB (0 means no limiting). Inserts without a meter return
+        `404`.
+      security:
+        - tokenHeader: []
+        - bearerAuth: []
+        - {}
+      responses:
+        "200":
+          description: The latest insert meter reading
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FxMeter"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: The patch or insert does not exist, or the insert has no meter
           content:
             application/json:
               schema:
@@ -3727,7 +3779,9 @@ components:
 
     Settings:
       type: object
-      required: [masterGain, masterBalance, inputGain, midiChannel, metronome]
+      required:
+        [masterGain, masterBalance, masterLimiterThresholdDb, inputGain,
+         midiChannel, metronome]
       additionalProperties: false
       properties:
         masterGain:
@@ -3744,6 +3798,15 @@ components:
           description: |
             Stereo balance applied to the master bus. 0 is centre,
             -1 leaves only the left channel and +1 only the right channel.
+        masterLimiterThresholdDb:
+          type: number
+          minimum: -24.0
+          maximum: 0.0
+          default: -0.3
+          description: |
+            Ceiling of the master bus brickwall limiter in dBFS. The limiter
+            stays at the end of the master bus; the default -0.3 preserves
+            existing project behaviour.
         inputGain:
           type: number
           minimum: 0.0
@@ -3774,6 +3837,10 @@ components:
           type: number
           minimum: -1.0
           maximum: 1.0
+        masterLimiterThresholdDb:
+          type: number
+          minimum: -24.0
+          maximum: 0.0
         inputGain:
           type: number
           minimum: 0.0
@@ -5590,7 +5657,7 @@ components:
           description: Position in the chain; 0 is the first insert.
         type:
           type: string
-          enum: [eq, compressor, delay, reverb, drive, tuner, vst3]
+          enum: [eq, compressor, delay, reverb, drive, limiter, tuner, vst3]
           description: Stable effect type.
         kind:
           type: string
@@ -5635,6 +5702,10 @@ components:
             - `drive`: `model` (0 overdrive, 1 blues, 2 rock, 3 distortion,
               4 grunge, 5 fuzz), `drive` (0..1), `tone` (0..1),
               `levelDb` (-24..12), `cab` (0/1)
+            - `limiter`: `thresholdDb` (-60..0 dB ceiling; `ceilingDb` is
+              accepted as an alias), `releaseMs` (1..2000), `makeupDb`
+              (-24..24). Stereo-linked brickwall peak limiting; output never
+              exceeds the threshold.
             - `tuner`: no parameters; the insert is a pass-through analyser
             - `vst3`: parameter id or display name -> normalised 0..1 value
 
@@ -5706,6 +5777,25 @@ components:
           type: number
           description: Input level of the tuner insert, in dBFS.
 
+    FxMeter:
+      type: object
+      required: [slot, index, gainReductionDb]
+      additionalProperties: false
+      properties:
+        slot:
+          type: integer
+          minimum: 0
+        index:
+          type: integer
+          minimum: 0
+        gainReductionDb:
+          type: number
+          minimum: -100
+          maximum: 0
+          description: |
+            Current gain reduction in dB; 0 means no limiting and negative
+            values indicate how far the limiter is attenuating the signal.
+
     FxInsertRequest:
       type: object
       required: [type]
@@ -5713,7 +5803,7 @@ components:
       properties:
         type:
           type: string
-          enum: [eq, compressor, delay, reverb, drive, tuner, vst3]
+          enum: [eq, compressor, delay, reverb, drive, limiter, tuner, vst3]
         path:
           type: string
           description: VST3 bundle path; required for `vst3`, ignored otherwise.

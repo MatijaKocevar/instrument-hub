@@ -6,6 +6,7 @@ import type {
   ControlFxChain,
   ControlFxInsertRequest,
   ControlFxInsertUpdate,
+  ControlFxMeterState,
   ControlFxTunerState,
 } from "./types";
 
@@ -20,6 +21,12 @@ export interface FxEndpoints {
     index: number,
     options?: { signal?: AbortSignal },
   ): Promise<ControlFxTunerState>;
+
+  getFxMeter(
+    slot: number,
+    index: number,
+    options?: { signal?: AbortSignal },
+  ): Promise<ControlFxMeterState>;
 
   addFxInsert(
     slot: number,
@@ -144,6 +151,35 @@ function requireTuner(
   return guard.fail(error, status, what);
 }
 
+function isFxMeter(value: unknown): value is ControlFxMeterState {
+  if (value === null || typeof value !== "object") return false;
+
+  const candidate = value as Partial<ControlFxMeterState>;
+
+  return (
+    typeof candidate.slot === "number" &&
+    typeof candidate.index === "number" &&
+    typeof candidate.gainReductionDb === "number"
+  );
+}
+
+function requireMeter(
+  guard: RequestGuard,
+  data: ControlFxMeterState | undefined,
+  error: unknown,
+  status: number,
+  what: string,
+): ControlFxMeterState {
+  if (data !== undefined) {
+    if (!isFxMeter(data))
+      return guard.reject(`${what} returned an unsupported payload`, status);
+
+    return data;
+  }
+
+  return guard.fail(error, status, what);
+}
+
 export function createFxEndpoints(
   client: Client<paths>,
   guard: RequestGuard,
@@ -183,6 +219,26 @@ export function createFxEndpoints(
         error,
         response.status,
         `GET /patches/${String(slot)}/fx/${String(index)}/tuner`,
+      );
+    },
+
+    async getFxMeter(slot, index, requestOptions) {
+      const { data, error, response } = await client.GET(
+        "/patches/{slot}/fx/{index}/meter",
+        {
+          params: { path: { slot, index } },
+          ...(requestOptions?.signal !== undefined
+            ? { signal: requestOptions.signal }
+            : {}),
+        },
+      );
+
+      return requireMeter(
+        guard,
+        data,
+        error,
+        response.status,
+        `GET /patches/${String(slot)}/fx/${String(index)}/meter`,
       );
     },
 

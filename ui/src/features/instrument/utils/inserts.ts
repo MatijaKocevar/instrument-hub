@@ -8,6 +8,7 @@ export const BUILTIN_INSERT_TYPES = [
   "compressor",
   "delay",
   "reverb",
+  "limiter",
 ] as const;
 
 export type BuiltinInsertType = (typeof BUILTIN_INSERT_TYPES)[number];
@@ -18,6 +19,7 @@ const INSERT_LABELS: Record<string, string> = {
   delay: "Delay",
   reverb: "Reverb",
   drive: "Drive",
+  limiter: "Limiter",
   tuner: "Tuner",
   vst3: "VST3",
 };

@@ -445,10 +445,15 @@ void attachSession(StateStore& state, Server& server, ihub::Session& session) {
 
     session.setMasterGain(static_cast<float>(state.getSettings().masterGain));
     session.setMasterBalance(static_cast<float>(state.getSettings().masterBalance));
+    session.setMasterLimiterThresholdDb(
+        static_cast<float>(state.getSettings().masterLimiterThresholdDb));
     state.setMasterGainHandler(
         [&session](double gain) { session.setMasterGain(static_cast<float>(gain)); });
     state.setMasterBalanceHandler(
         [&session](double balance) { session.setMasterBalance(static_cast<float>(balance)); });
+    state.setMasterLimiterThresholdHandler([&session](double thresholdDb) {
+        session.setMasterLimiterThresholdDb(static_cast<float>(thresholdDb));
+    });
 
     attachTrackState(state, session);
 
@@ -466,6 +471,18 @@ void attachSession(StateStore& state, Server& server, ihub::Session& session) {
             tuner.cents = reading.cents;
             tuner.confidence = reading.confidence;
             tuner.levelDb = reading.levelDb;
+            return true;
+        });
+
+    state.setFxMeterProvider(
+        [&session](int slot, int index, FxMeterState& meter, std::string& error) {
+            AudioEngine::FxMeterReading reading;
+
+            if (!session.getSlotFxMeter(slot, index, reading, error)) return false;
+
+            meter.slot = slot;
+            meter.index = index;
+            meter.gainReductionDb = static_cast<double>(reading.gainReductionDb);
             return true;
         });
 
@@ -599,9 +616,11 @@ void attachSession(StateStore& state, Server& server, ihub::Session& session) {
         session.setSlotStateObserver({});
         session.setPageStatusObserver({});
         state.setFxTunerProvider({});
+        state.setFxMeterProvider({});
         state.setMasterFxHandlers({}, {});
         state.setMasterGainHandler({});
         state.setMasterBalanceHandler({});
+        state.setMasterLimiterThresholdHandler({});
         state.setArrangementProvider({});
         state.setArrangementActiveHandler({});
         state.setArrangementSnapshotProvider({});

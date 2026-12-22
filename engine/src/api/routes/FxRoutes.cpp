@@ -21,6 +21,16 @@ juce::var fxTunerToVar(const FxTunerState& tuner) {
     return root;
 }
 
+juce::var fxMeterToVar(const FxMeterState& meter) {
+    auto root = makeObject();
+    auto* object = root.getDynamicObject();
+
+    object->setProperty("slot", meter.slot);
+    object->setProperty("index", meter.index);
+    object->setProperty("gainReductionDb", meter.gainReductionDb);
+    return root;
+}
+
 }  // namespace
 
 void registerFxRoutes(httplib::Server& server, const RouteContext& context) {
@@ -76,6 +86,29 @@ void registerFxRoutes(httplib::Server& server, const RouteContext& context) {
 
         decorate(context, response);
         setJson(response, 200, fxTunerToVar(tuner));
+    });
+
+    server.Get(R"(/patches/(\d+)/fx/(\d+)/meter)", [context](const httplib::Request& request,
+                                                             httplib::Response& response) {
+        const int slot = readPatchSlot(context, request);
+        const int index = readFxIndex(request);
+
+        if (slot < 0 || index < 0) {
+            setError(response, 404, "patch or insert is out of range");
+            return;
+        }
+
+        FxMeterState meter;
+        std::string error;
+
+        if (!context.state.getFxMeter(slot, index, meter, error)) {
+            const int status = error.find("no audio session") != std::string::npos ? 503 : 404;
+            setError(response, status, error);
+            return;
+        }
+
+        decorate(context, response);
+        setJson(response, 200, fxMeterToVar(meter));
     });
 
     server.Post(R"(/patches/(\d+)/fx)",

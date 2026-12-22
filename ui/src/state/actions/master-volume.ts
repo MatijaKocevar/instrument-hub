@@ -3,7 +3,11 @@ import { clampPan, clampTrackVolumeGain } from "../../features/grid";
 import { ctx } from "../runtime/action-context";
 import { failureToast } from "../utils/errors";
 
-type MasterSettingKey = "masterGain" | "masterBalance";
+type MasterSettingKey =
+  "masterGain" | "masterBalance" | "masterLimiterThresholdDb";
+
+const masterLimiterMinThresholdDb = -24;
+const masterLimiterMaxThresholdDb = 0;
 
 function withMasterSetting(
   state: ControlState,
@@ -46,6 +50,24 @@ export function setMasterBalance(balance: number): Promise<boolean> {
   );
 }
 
+export function setMasterLimiterThreshold(
+  thresholdDb: number,
+): Promise<boolean> {
+  if (!Number.isFinite(thresholdDb)) return Promise.resolve(false);
+
+  const optimistic =
+    thresholdDb >= masterLimiterMinThresholdDb &&
+    thresholdDb <= masterLimiterMaxThresholdDb;
+
+  return applySetting(
+    "Could not set master limiter threshold",
+    "masterLimiterThresholdDb",
+    thresholdDb,
+    () => ctx().api.setMasterLimiterThreshold(thresholdDb),
+    optimistic,
+  );
+}
+
 export function preservePendingMasterVolume(state: ControlState): ControlState {
   const current = ctx().getSnapshot().state;
 
@@ -57,6 +79,7 @@ export function preservePendingMasterVolume(state: ControlState): ControlState {
       ...state.settings,
       masterGain: current.settings.masterGain,
       masterBalance: current.settings.masterBalance,
+      masterLimiterThresholdDb: current.settings.masterLimiterThresholdDb,
     },
   };
 }
@@ -66,6 +89,7 @@ async function applySetting(
   key: MasterSettingKey,
   value: number,
   request: () => Promise<ControlSettings>,
+  optimistic = true,
 ): Promise<boolean> {
   const previous = ctx().getSnapshot().state;
 
@@ -75,7 +99,8 @@ async function applySetting(
   _sequence = sequence;
   _inFlight += 1;
 
-  ctx().patch({ state: withMasterSetting(previous, key, value) });
+  if (optimistic)
+    ctx().patch({ state: withMasterSetting(previous, key, value) });
 
   try {
     const settings = await request();

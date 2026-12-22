@@ -14,6 +14,8 @@ const char* toString(FxInsertType type) noexcept {
             return "reverb";
         case FxInsertType::drive:
             return "drive";
+        case FxInsertType::limiter:
+            return "limiter";
         case FxInsertType::tuner:
             return "tuner";
         case FxInsertType::vst3:
@@ -42,6 +44,10 @@ bool fxInsertTypeFromString(std::string_view text, FxInsertType& type) noexcept 
     }
     if (text == "drive" || text == "distortion" || text == "overdrive") {
         type = FxInsertType::drive;
+        return true;
+    }
+    if (text == "limiter") {
+        type = FxInsertType::limiter;
         return true;
     }
     if (text == "tuner") {
