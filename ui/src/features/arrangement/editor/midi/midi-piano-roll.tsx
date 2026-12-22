@@ -76,7 +76,7 @@ export function MidiPianoRoll({
   return (
     <section
       ref={focus.rootRef}
-      className="[--pr-gutter-width:58px] [--pr-ruler-height:24px] [--pr-velocity-height:62px] [--pr-sustain-height:26px] flex flex-none flex-col h-[clamp(330px,_46vh,_480px)] min-w-[0] min-h-[290px] overflow-hidden [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius)] [background:#202020] shadow-[var(--ih-shadow)] [&:focus-visible]:[outline:1px_solid_var(--ih-accent)] [&:focus-visible]:-outline-offset-[1px] max-[900px]:[--pr-gutter-width:48px] max-[900px]:[--pr-velocity-height:54px] max-[900px]:h-[clamp(300px,_52vh,_430px)] max-[900px]:min-h-[280px] midi-piano-roll"
+      className="[--pr-gutter-width:58px] [--pr-ruler-height:24px] [--pr-velocity-height:62px] [--pr-sustain-height:26px] flex flex-auto flex-col min-w-[0] min-h-[0] overflow-hidden [background:#202020] [&:focus-visible]:[outline:1px_solid_var(--ih-accent)] [&:focus-visible]:-outline-offset-[1px] max-[900px]:[--pr-gutter-width:48px] max-[900px]:[--pr-velocity-height:54px] midi-piano-roll"
       data-testid="piano-roll"
       data-clip-id={clip.id}
       data-clip-name={clip.name}

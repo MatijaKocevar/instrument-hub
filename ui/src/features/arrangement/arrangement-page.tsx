@@ -4,9 +4,12 @@ import type { ReactElement } from "react";
 import type { ControlArrangementClip } from "../../api/client";
 import type { EffectDragPayload } from "../grid";
 import type { ArrangementPageProps } from "./types/arrangement-types";
+import {
+  ArrangementBottomDock,
+  type ArrangementBottomTab,
+} from "./components/arrangement-bottom-dock";
 import { ArrangementTrackControls } from "./components/arrangement-track-controls";
 import { ClipContextMenu } from "./components/clip-context-menu";
-import { ClipInspector } from "./components/clip-inspector";
 import { RecoveryPrompt } from "./components/recovery-prompt";
 import { AudioWaveformEditor } from "./editor/audio/audio-waveform-editor";
 import { MidiPianoRoll } from "./editor/midi/midi-piano-roll";
@@ -105,8 +108,8 @@ export function ArrangementPage({
   });
   const clips = arrangement?.clips ?? [];
   const editingLocked = isRecordingBusyPhase(recording.phase);
-  const duplicateClip = useStableCallback(
-    (clipId: string): Promise<boolean> => onDuplicateClip(clipId, {}),
+  const duplicateClip = useStableCallback((clipId: string): Promise<boolean> =>
+    onDuplicateClip(clipId, {}),
   );
   const editing = useArrangementEditing({
     clips,
@@ -160,11 +163,10 @@ export function ArrangementPage({
   });
   const loading = arrangementLoading || state === null;
   const clipboardCount = editing.clipboard.clipboard?.clips.length ?? 0;
-  const [midiEditorOpen, setMidiEditorOpen] = useState(false);
-  const [audioEditorOpen, setAudioEditorOpen] = useState(false);
-  const [collapsedTrackIds, setCollapsedTrackIds] = useState<ReadonlySet<string>>(
-    readCollapsedTracks,
-  );
+  const [bottomTab, setBottomTab] =
+    useState<ArrangementBottomTab>("instrument");
+  const [collapsedTrackIds, setCollapsedTrackIds] =
+    useState<ReadonlySet<string>>(readCollapsedTracks);
   useEffect(() => {
     try {
       localStorage.setItem(
@@ -209,9 +211,11 @@ export function ArrangementPage({
       onSetTrackMute(slot, muted);
     },
   );
-  const setTrackSolo = useStableCallback((slot: number, solo: boolean): void => {
-    onSetTrackSolo(slot, solo);
-  });
+  const setTrackSolo = useStableCallback(
+    (slot: number, solo: boolean): void => {
+      onSetTrackSolo(slot, solo);
+    },
+  );
   const setTrackVolume = useStableCallback(
     (index: number, gain: number): void => {
       onSetTrackVolume?.(index, gain);
@@ -252,78 +256,48 @@ export function ArrangementPage({
       />
     );
   const singleSelected =
-    editing.selectedClips.length === 1 ? editing.selectedClips[0] : null;
+    editing.selectedClips.length === 1
+      ? (editing.selectedClips[0] ?? null)
+      : null;
   const editorClip =
-    midiEditorOpen &&
+    bottomTab === "editor" &&
     singleSelected !== null &&
     singleSelected !== undefined &&
     singleSelected.type === "midi"
       ? singleSelected
       : null;
   const audioEditorClip =
-    audioEditorOpen &&
+    bottomTab === "editor" &&
     singleSelected !== null &&
     singleSelected !== undefined &&
     singleSelected.type === "audio"
       ? singleSelected
       : null;
   const peakErrors = arrangementPeakErrors ?? EMPTY_PEAK_ERRORS;
-  const hasSelection = editing.selectedClips.length > 0;
 
   useEffect(() => {
-    if (!midiEditorOpen) return;
+    if (bottomTab === "editor" && singleSelected === null)
+      setBottomTab("instrument");
+  }, [bottomTab, singleSelected]);
 
-    if (
-      editing.selectedClips.length !== 1 ||
-      singleSelected === null ||
-      singleSelected === undefined ||
-      singleSelected.type !== "midi"
-    )
-      setMidiEditorOpen(false);
-  }, [editing.selectedClips.length, midiEditorOpen, singleSelected]);
-
-  useEffect(() => {
-    if (!audioEditorOpen) return;
-
-    if (
-      editing.selectedClips.length !== 1 ||
-      singleSelected === null ||
-      singleSelected === undefined ||
-      singleSelected.type !== "audio"
-    )
-      setAudioEditorOpen(false);
-  }, [audioEditorOpen, editing.selectedClips.length, singleSelected]);
-
-  const openMidiEditor = useStableCallback((clipId: string): void => {
+  const openClipEditor = useStableCallback((clipId: string): void => {
     const target = clips.find((clip) => clip.id === clipId);
 
-    if (target === undefined || target.type !== "midi") return;
+    if (target === undefined) return;
 
     editing.selection.selectOnly(clipId);
-    setAudioEditorOpen(false);
-    setMidiEditorOpen(true);
-  });
-
-  const openAudioEditor = useStableCallback((clipId: string): void => {
-    const target = clips.find((clip) => clip.id === clipId);
-
-    if (target === undefined || target.type !== "audio") return;
-
-    editing.selection.selectOnly(clipId);
-    setMidiEditorOpen(false);
-    setAudioEditorOpen(true);
+    setBottomTab("editor");
   });
 
   const onClipDoubleClick = useStableCallback(
     (_event: unknown, clip: ControlArrangementClip): void => {
-      if (clip.type === "midi") openMidiEditor(clip.id);
-      else openAudioEditor(clip.id);
+      openClipEditor(clip.id);
     },
   );
 
   return (
     <section
-      className="[--arrangement-header-width:264px] [--arrangement-inspector-width:272px] [--arrangement-lane-height:78px] [--arrangement-collapsed-height:32px] [--arrangement-ruler-height:30px] flex flex-auto flex-col gap-[var(--ih-space-2)] min-w-[0] min-h-[0] max-[900px]:[--arrangement-header-width:184px] max-[900px]:[--arrangement-lane-height:82px] max-[640px]:[--arrangement-lane-height:82px] arrangement"
+      className="[--arrangement-header-width:264px] [--arrangement-lane-height:78px] [--arrangement-collapsed-height:32px] [--arrangement-ruler-height:30px] flex flex-auto flex-col gap-[var(--ih-space-2)] min-w-[0] min-h-[0] max-[900px]:[--arrangement-header-width:184px] max-[900px]:[--arrangement-lane-height:82px] max-[640px]:[--arrangement-lane-height:82px] arrangement"
       data-testid="arrangement-page"
       data-engine-state={data.engine.state}
       data-engine-active={data.engine.active ? "true" : "false"}
@@ -333,6 +307,7 @@ export function ArrangementPage({
       data-editing-locked={editingLocked ? "true" : "false"}
       data-editor-clip-id={editorClip?.id ?? ""}
       data-audio-editor-clip-id={audioEditorClip?.id ?? ""}
+      data-bottom-tab={bottomTab}
       data-clipboard-count={clipboardCount}
       data-recording={recording.recordingActive ? "true" : "false"}
       data-recording-state={recording.phase}
@@ -407,7 +382,7 @@ export function ArrangementPage({
         </div>
       ) : (
         <div
-          className={`grid ${hasSelection ? "grid-cols-[var(--arrangement-header-width)_minmax(0,_1fr)_var(--arrangement-inspector-width)] max-[1120px]:grid-cols-[var(--arrangement-header-width)_minmax(0,_1fr)]" : "grid-cols-[var(--arrangement-header-width)_minmax(0,_1fr)]"} [align-content:start] items-start flex-auto min-h-[0] overflow-x-hidden overflow-y-auto [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius)] [background:var(--ih-inset)] shadow-[var(--ih-shadow)] [scrollbar-width:thin] max-[640px]:flex max-[640px]:flex-col max-[640px]:overflow-x-hidden max-[640px]:overflow-y-auto arrangement__body`}
+          className="grid grid-cols-[var(--arrangement-header-width)_minmax(0,_1fr)] [align-content:start] items-start flex-auto min-h-[0] overflow-x-hidden overflow-y-auto [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius)] [background:var(--ih-inset)] shadow-[var(--ih-shadow)] [scrollbar-width:thin] max-[640px]:flex max-[640px]:flex-col max-[640px]:overflow-x-hidden max-[640px]:overflow-y-auto arrangement__body"
           data-testid="arrangement-body"
         >
           <TrackHeaderColumn
@@ -419,7 +394,9 @@ export function ArrangementPage({
             onToggleArm={toggleTrackArm}
             onToggleMonitor={toggleTrackMonitor}
             onSelectTrack={selectTrack}
-            {...(onDropEffect !== undefined ? { onDropEffect: dropEffect } : {})}
+            {...(onDropEffect !== undefined
+              ? { onDropEffect: dropEffect }
+              : {})}
             onRenameTrack={renameTrack}
             onSetTrackMute={setTrackMute}
             onSetTrackSolo={setTrackSolo}
@@ -459,92 +436,87 @@ export function ArrangementPage({
             onLoopCommit={onCommitLoop}
             onLoadPeaks={loadPeaks}
           />
-          {hasSelection ? (
-            <ClipInspector
-              selectedClips={editing.selectedClips}
-              tracks={data.tracks}
-              ppq={data.ppq}
-              timeSignature={data.timeSignature}
-              editingLocked={editingLocked}
-              clipboardCount={clipboardCount}
-              audioAssets={data.audioAssets}
-              assetLengthFor={editing.assetLengthFor}
-              onUpdateClip={onUpdateClip}
-              onMoveClip={onMoveClip}
-              onCopySelected={commands.copySelected}
-              onPasteAtPlayhead={commands.pasteAtPlayhead}
-              onDuplicateSelected={commands.duplicateSelected}
-              onSplitSelected={commands.splitSelected}
-              onDeleteSelected={commands.deleteSelected}
-              onEditMidi={openMidiEditor}
-              onEditAudio={openAudioEditor}
-            />
-          ) : null}
         </div>
       )}
 
-      {renderInstrumentPanel === undefined
-        ? null
-        : renderInstrumentPanel(activeTrackControls)}
-
-      {editorClip !== null ? (
-        <MidiPianoRoll
-          clip={editorClip}
-          trackName={
-            data.tracks.find((track) => track.id === editorClip.trackId)
-              ?.name ?? editorClip.trackId
+      {renderInstrumentPanel === undefined ? null : (
+        <ArrangementBottomDock
+          tab={bottomTab}
+          onTabChange={setBottomTab}
+          editorAvailable={singleSelected !== null}
+          editorLabel={
+            singleSelected !== null
+              ? `${singleSelected.name} · ${
+                  data.tracks.find(
+                    (track) => track.id === singleSelected.trackId,
+                  )?.name ?? singleSelected.trackId
+                }`
+              : "Clip Editor"
           }
-          ppq={data.ppq}
-          timeSignature={data.timeSignature}
-          snapEnabled={prefs.snapEnabled}
-          snapTicks={data.snapTicks}
-          transport={data.transport}
-          editingLocked={editingLocked}
-          onReplaceNotes={onReplaceNotes}
-          onQuantizeNotes={onQuantizeNotes}
-          onUpdateClip={onUpdateClip}
-          onSeek={actions.seek}
-          onBlockedEdit={editing.handleBlockedEdit}
-          onClose={() => {
-            setMidiEditorOpen(false);
-          }}
-        />
-      ) : null}
-
-      {audioEditorClip !== null ? (
-        <AudioWaveformEditor
-          clip={audioEditorClip}
-          trackName={
-            data.tracks.find((track) => track.id === audioEditorClip.trackId)
-              ?.name ?? audioEditorClip.trackId
+          instrument={renderInstrumentPanel(activeTrackControls)}
+          editor={
+            <div className="flex flex-auto flex-col min-h-[0] min-w-[0] overflow-hidden [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius)] [background:#202020]">
+              {editorClip !== null ? (
+                <MidiPianoRoll
+                  clip={editorClip}
+                  trackName={
+                    data.tracks.find((track) => track.id === editorClip.trackId)
+                      ?.name ?? editorClip.trackId
+                  }
+                  ppq={data.ppq}
+                  timeSignature={data.timeSignature}
+                  snapEnabled={prefs.snapEnabled}
+                  snapTicks={data.snapTicks}
+                  transport={data.transport}
+                  editingLocked={editingLocked}
+                  onReplaceNotes={onReplaceNotes}
+                  onQuantizeNotes={onQuantizeNotes}
+                  onUpdateClip={onUpdateClip}
+                  onSeek={actions.seek}
+                  onBlockedEdit={editing.handleBlockedEdit}
+                  onClose={() => {
+                    setBottomTab("instrument");
+                  }}
+                />
+              ) : audioEditorClip !== null ? (
+                <AudioWaveformEditor
+                  clip={audioEditorClip}
+                  trackName={
+                    data.tracks.find(
+                      (track) => track.id === audioEditorClip.trackId,
+                    )?.name ?? audioEditorClip.trackId
+                  }
+                  asset={data.audioAssets.find(
+                    (asset) => asset.id === audioEditorClip.assetId,
+                  )}
+                  peaks={arrangementPeaks[audioEditorClip.assetId]}
+                  peakError={peakErrors[audioEditorClip.assetId] ?? ""}
+                  ppq={data.ppq}
+                  timeSignature={data.timeSignature}
+                  snapEnabled={prefs.snapEnabled}
+                  snapTicks={data.snapTicks}
+                  transport={data.transport}
+                  editingLocked={editingLocked}
+                  canUndo={data.canUndo}
+                  canRedo={data.canRedo}
+                  onUpdateClip={onUpdateClip}
+                  onLoadPeaks={onLoadPeaks}
+                  onSplitAtPlayhead={commands.splitSelected}
+                  onDuplicate={commands.duplicateSelected}
+                  onDelete={commands.deleteSelected}
+                  onUndo={actions.undo}
+                  onRedo={actions.redo}
+                  onSeek={actions.seek}
+                  onBlockedEdit={editing.handleBlockedEdit}
+                  onClose={() => {
+                    setBottomTab("instrument");
+                  }}
+                />
+              ) : null}
+            </div>
           }
-          asset={data.audioAssets.find(
-            (asset) => asset.id === audioEditorClip.assetId,
-          )}
-          peaks={arrangementPeaks[audioEditorClip.assetId]}
-          peakError={peakErrors[audioEditorClip.assetId] ?? ""}
-          ppq={data.ppq}
-          timeSignature={data.timeSignature}
-          snapEnabled={prefs.snapEnabled}
-          snapTicks={data.snapTicks}
-          transport={data.transport}
-          editingLocked={editingLocked}
-          canUndo={data.canUndo}
-          canRedo={data.canRedo}
-          onUpdateClip={onUpdateClip}
-          onLoadPeaks={onLoadPeaks}
-          onSplitAtPlayhead={commands.splitSelected}
-          onDuplicate={commands.duplicateSelected}
-          onDelete={commands.deleteSelected}
-          onUndo={actions.undo}
-          onRedo={actions.redo}
-          onSeek={actions.seek}
-          onBlockedEdit={editing.handleBlockedEdit}
-          onClose={() => {
-            setAudioEditorOpen(false);
-          }}
         />
-      ) : null}
+      )}
 
       {commands.menu !== null ? (
         <ClipContextMenu

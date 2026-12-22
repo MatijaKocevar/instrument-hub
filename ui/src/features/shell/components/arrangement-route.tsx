@@ -154,9 +154,7 @@ export function ArrangementRoute({
         )
       }
       renderInstrumentPanel={(extraControls) => (
-        <div className="flex flex-[0_0_360px] h-[360px] min-h-[360px] max-h-[360px] flex-col min-w-[0] overflow-hidden max-[900px]:flex-none max-[900px]:overflow-visible stage__instrument">
-          <InstrumentPanel shell={shell} extraControls={extraControls} />
-        </div>
+        <InstrumentPanel shell={shell} extraControls={extraControls} />
       )}
       />
   );

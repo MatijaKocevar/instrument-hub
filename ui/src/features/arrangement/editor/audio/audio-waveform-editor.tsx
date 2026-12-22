@@ -104,7 +104,7 @@ export function AudioWaveformEditor({
   return (
     <section
       ref={focus.rootRef}
-      className="[--aw-gutter-width:58px] [--aw-ruler-height:24px] flex flex-none flex-col h-[clamp(330px,_46vh,_480px)] min-w-[0] min-h-[290px] overflow-hidden [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius)] [background:#202020] shadow-[var(--ih-shadow)] [&:focus-visible]:[outline:1px_solid_var(--ih-accent)] [&:focus-visible]:-outline-offset-[1px] max-[900px]:[--aw-gutter-width:46px] max-[900px]:h-[clamp(300px,_52vh,_430px)] max-[900px]:min-h-[280px] audio-waveform-editor"
+      className="[--aw-gutter-width:58px] [--aw-ruler-height:24px] flex flex-auto flex-col min-w-[0] min-h-[0] overflow-hidden [background:#202020] [&:focus-visible]:[outline:1px_solid_var(--ih-accent)] [&:focus-visible]:-outline-offset-[1px] max-[900px]:[--aw-gutter-width:46px] audio-waveform-editor"
       data-testid="audio-waveform-editor"
       data-clip-id={clip.id}
       data-asset-id={clip.assetId}
