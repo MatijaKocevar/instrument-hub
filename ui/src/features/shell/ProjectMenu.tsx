@@ -22,6 +22,31 @@ export function ProjectMenu({
     state?.recording?.finalizing === true ||
     state?.transport.recording === true;
   const recordingHint = "Stop recording before saving or closing the project";
+  const saveError = project?.error.trim() ?? "";
+  const saveState =
+    busy || app.projectBusy
+      ? "saving"
+      : saveError.length > 0
+        ? "error"
+        : dirty
+          ? "dirty"
+          : project?.saved === true
+            ? "saved"
+            : path.length > 0
+              ? "unsaved"
+              : "none";
+  const saveLabel =
+    saveState === "saving"
+      ? "Saving…"
+      : saveState === "error"
+        ? "Save failed"
+        : saveState === "dirty"
+          ? "Unsaved changes"
+          : saveState === "saved"
+            ? "Saved"
+            : saveState === "unsaved"
+              ? "Not saved yet"
+              : "No project";
   const [open, setOpen] = useState(false);
   const [panel, setPanel] = useState<ProjectPanel>("none");
   const root = useRef<HTMLDivElement>(null);
@@ -91,6 +116,14 @@ export function ProjectMenu({
             {dirty ? "●" : ""}
           </span>
         </span>
+        <span
+          className={`project-menu__status project-menu__status--${saveState}`}
+          data-testid="project-save-status"
+          data-state={saveState}
+          title={saveError.length > 0 ? saveError : undefined}
+        >
+          {saveLabel}
+        </span>
       </button>
 
       <div
@@ -99,6 +132,28 @@ export function ProjectMenu({
         role="menu"
         hidden={!open}
       >
+        {saveError.length > 0 ? (
+          <div
+            className="project-menu__error"
+            data-testid="project-save-error"
+            role="alert"
+          >
+            <span>{saveError}</span>
+            {!recordingActive && !busy && path.length > 0 ? (
+              <button
+                type="button"
+                className="project-menu__error-button"
+                data-testid="project-retry-save"
+                onClick={() => {
+                  void store.saveProject();
+                  closeMenu();
+                }}
+              >
+                Retry save
+              </button>
+            ) : null}
+          </div>
+        ) : null}
         {recordingActive ? (
           <p
             className="project-menu__recording-hint"

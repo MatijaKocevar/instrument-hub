@@ -43,6 +43,7 @@ import { PluginActions } from "./plugins";
 import { PollLoop } from "./pollLoop";
 import { ProjectActions } from "./project";
 import { RecordingActions } from "./recording";
+import { RecoveryActions } from "./recovery";
 import { refreshSnapshot } from "./refresh";
 import type { AppSnapshot } from "./snapshot";
 import { StateSync } from "./stateSync";
@@ -72,6 +73,7 @@ export class AppStore {
   private readonly arrangement: ArrangementActions;
   private readonly arrangementEdit: ArrangementEditActions;
   private readonly recording: RecordingActions;
+  private readonly recovery: RecoveryActions;
   private readonly fx: FxActions;
   private readonly masterVolume: MasterVolumeActions;
   private readonly masterFx: MasterFxActions;
@@ -108,6 +110,7 @@ export class AppStore {
     this.arrangement = new ArrangementActions(context);
     this.arrangementEdit = new ArrangementEditActions(context);
     this.recording = new RecordingActions(context);
+    this.recovery = new RecoveryActions(context);
     this.masterVolume = new MasterVolumeActions(context);
     this.masterFx = new MasterFxActions(context);
     this.plugins = new PluginActions(context);
@@ -289,6 +292,14 @@ export class AppStore {
     quantizeDurations: boolean,
   ): Promise<boolean> =>
     this.arrangementEdit.quantizeNotes(clipId, gridTicks, quantizeDurations);
+
+  loadRecordingSpool = (): Promise<boolean> => this.recovery.loadSpool();
+
+  recoverRecordingTake = (takeId: string): Promise<boolean> =>
+    this.recovery.recoverTake(takeId);
+
+  discardRecordingTake = (takeId: string): Promise<boolean> =>
+    this.recovery.discardTake(takeId);
 
   startRecording = (): Promise<boolean> => this.recording.start();
 

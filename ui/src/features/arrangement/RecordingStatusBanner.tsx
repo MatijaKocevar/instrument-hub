@@ -1,4 +1,3 @@
-import { useState } from "react";
 import type { ReactElement } from "react";
 
 import type { ControlRecordingState } from "../../api/client";
@@ -18,15 +17,7 @@ export function RecordingStatusBanner({
   tracks,
   loopEnabled,
 }: RecordingStatusBannerProps): ReactElement | null {
-  const [dismissedRecovery, setDismissedRecovery] = useState<number | null>(
-    null,
-  );
   const error = recording?.error.trim() ?? "";
-  const recoverable = recording?.recoverableTakes ?? 0;
-  const showRecovery =
-    recoverable > 0 &&
-    dismissedRecovery !== recoverable &&
-    !isRecordingBusyPhase(phase);
   const droppedEvents = (recording?.tracks ?? []).reduce(
     (total, track) => total + track.droppedEvents,
     0,
@@ -42,11 +33,7 @@ export function RecordingStatusBanner({
   const showArmed =
     (phase === "idle" || phase === "armed") && armedTracks.length > 0;
   const hasContent =
-    error.length > 0 ||
-    phase === "finalizing" ||
-    showWarning ||
-    showRecovery ||
-    showArmed;
+    error.length > 0 || phase === "finalizing" || showWarning || showArmed;
 
   if (!hasContent) return null;
 
@@ -108,31 +95,6 @@ export function RecordingStatusBanner({
               ? " · Loop record: MIDI appends or replaces per track; audio keeps the latest pass"
               : ""}
           </span>
-        </div>
-      ) : null}
-
-      {showRecovery ? (
-        <div
-          className="arrangement-banner arrangement-banner--recovery"
-          role="status"
-          data-testid="arrangement-recovery-prompt"
-          data-recoverable-takes={recoverable}
-        >
-          <span>
-            Recovery found {String(recoverable)} interrupted recording take
-            {recoverable === 1 ? "" : "s"} in the spool — full recovery import
-            arrives in a later step.
-          </span>
-          <button
-            type="button"
-            className="arrangement-banner__button"
-            data-testid="arrangement-recovery-dismiss"
-            onClick={() => {
-              setDismissedRecovery(recoverable);
-            }}
-          >
-            Dismiss
-          </button>
         </div>
       ) : null}
     </div>

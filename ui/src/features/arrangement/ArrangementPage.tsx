@@ -8,6 +8,7 @@ import { ArrangementStatus } from "./ArrangementStatus";
 import { ClipContextMenu } from "./ClipContextMenu";
 import { ClipInspector } from "./ClipInspector";
 import { RecordingStatusBanner } from "./RecordingStatusBanner";
+import { RecoveryPrompt } from "./RecoveryPrompt";
 import { AudioWaveformEditor } from "./editor/audio/AudioWaveformEditor";
 import { MidiPianoRoll } from "./editor/midi/MidiPianoRoll";
 import { TimelineViewport } from "./TimelineViewport";
@@ -36,6 +37,13 @@ export function ArrangementPage({
   arrangementError,
   arrangementPeaks,
   arrangementPeakErrors,
+  spool,
+  spoolLoading,
+  spoolError,
+  spoolBusyTakeId,
+  onRecoverTake,
+  onDiscardTake,
+  onReloadSpool,
   onRetry,
   onReloadMidi,
   onSetMidiInput,
@@ -269,6 +277,18 @@ export function ArrangementPage({
         phase={recording.phase}
         tracks={data.tracks}
         loopEnabled={data.transport?.loop.enabled === true}
+      />
+
+      <RecoveryPrompt
+        spool={spool}
+        loading={spoolLoading}
+        error={spoolError}
+        busyTakeId={spoolBusyTakeId}
+        tracks={data.tracks}
+        recordingActive={recording.recordingActive}
+        onRecover={onRecoverTake}
+        onDiscard={onDiscardTake}
+        onReload={onReloadSpool}
       />
 
       {editing.notice !== null ? (

@@ -17,6 +17,7 @@ public:
     static constexpr juce::int64 maximumMappingBytes = 4 * 1024 * 1024;
     static constexpr juce::int64 maximumPluginStateBytes = 64 * 1024 * 1024;
     static constexpr juce::int64 maximumTotalUncompressedBytes = 2ll * 1024 * 1024 * 1024;
+    static constexpr juce::int64 maximumContainerFileBytes = 3ll * 1024 * 1024 * 1024;
 
     static bool save(const SetFile& set, const juce::File& file, juce::String& error);
 

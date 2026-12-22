@@ -314,6 +314,14 @@ public:
 
     recording::SpoolState reloadSpoolState();
 
+    bool recoverSpoolTake(const std::string& takeId, std::string& error, int& status);
+
+    bool discardSpoolTake(const std::string& takeId, std::string& error, int& status);
+
+    void resetProjectForClose();
+
+    void cleanupUnusedAudioAssets(const std::string& projectFilePath);
+
     std::vector<recording::AudioAssetSummary> getAudioAssetSummaries() const;
 
     std::vector<recording::AudioAsset> getAudioAssets() const;

@@ -26,6 +26,7 @@ export class ProjectActions {
       true,
       "Could not create project",
       "Project created",
+      true,
     );
 
   openProject = (path: string): Promise<boolean> =>
@@ -34,6 +35,7 @@ export class ProjectActions {
       true,
       "Could not open project",
       "Project opened",
+      true,
     );
 
   openProjectDialog = async (): Promise<boolean> => {
@@ -72,9 +74,10 @@ export class ProjectActions {
   closeProject = (): Promise<boolean> =>
     this.run(
       { action: "close" },
-      false,
+      true,
       "Could not close project",
       "Project closed",
+      true,
     );
 
   private chooseProjectPath = async (
@@ -119,14 +122,30 @@ export class ProjectActions {
     reloadState: boolean,
     failureTitle: string,
     successTitle: string,
+    reloadArrangement = false,
   ): Promise<boolean> => {
     this.patch({ projectBusy: true });
 
     try {
       const project = await this.context.api.updateProject(command);
-      const state = reloadState
-        ? await this.context.api.getState()
-        : this.context.getSnapshot().state;
+      const snapshot = this.context.getSnapshot();
+      const [stateResult, arrangementResult] = await Promise.allSettled([
+        reloadState
+          ? this.context.api.getState()
+          : Promise.resolve(snapshot.state),
+        reloadArrangement
+          ? this.context.api.getArrangement()
+          : Promise.resolve(null),
+      ]);
+      const state =
+        stateResult.status === "fulfilled" && stateResult.value !== null
+          ? stateResult.value
+          : snapshot.state;
+      const arrangement =
+        arrangementResult.status === "fulfilled" &&
+        arrangementResult.value !== null
+          ? arrangementResult.value
+          : snapshot.arrangement;
 
       this.patch({
         project,
@@ -138,6 +157,7 @@ export class ProjectActions {
               updatedAt: this.context.now(),
             }
           : {}),
+        ...(reloadArrangement ? { arrangement } : {}),
       });
 
       this.notify({

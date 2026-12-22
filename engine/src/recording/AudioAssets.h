@@ -34,6 +34,8 @@ public:
     void updateMediaPaths(const std::string& assetId, const std::string& wavPath,
                           const std::string& peaksPath);
 
+    bool remove(const std::string& assetId);
+
     void setProjectSampleRate(double newSampleRate);
 
     double getProjectSampleRate() const noexcept;

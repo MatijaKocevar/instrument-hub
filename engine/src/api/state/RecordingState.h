@@ -22,5 +22,7 @@ using RecordingAssetProvider = std::function<bool(
 using RecordingSpoolProvider = std::function<ihub::recording::SpoolState()>;
 using RecordingSpoolReloadHandler =
     std::function<bool(ihub::recording::SpoolState& out, std::string& error)>;
+using RecordingSpoolTakeHandler =
+    std::function<bool(const std::string& takeId, std::string& error, int& status)>;
 
 }  // namespace Api

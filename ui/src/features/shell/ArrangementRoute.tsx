@@ -12,12 +12,18 @@ export function ArrangementRoute({
   const { app, state, store } = shell;
   const revision = state?.arrangement?.revision ?? null;
   const clipCount = state?.arrangement?.clipCount ?? null;
+  const projectPath = state?.project?.path ?? "";
+  const recoverableTakes = state?.recording?.recoverableTakes ?? 0;
 
   useEffect(() => {
     if (revision === null) return;
 
     void store.loadArrangement();
   }, [clipCount, revision, store]);
+
+  useEffect(() => {
+    void store.loadRecordingSpool();
+  }, [projectPath, recoverableTakes, store]);
 
   useEffect(() => {
     const onFocus = (): void => {
@@ -42,6 +48,15 @@ export function ArrangementRoute({
       arrangementError={app.arrangementError}
       arrangementPeaks={app.arrangementPeaks}
       arrangementPeakErrors={app.arrangementPeakErrors}
+      spool={app.spool}
+      spoolLoading={app.spoolLoading}
+      spoolError={app.spoolError}
+      spoolBusyTakeId={app.spoolBusyTakeId}
+      onRecoverTake={(takeId) => store.recoverRecordingTake(takeId)}
+      onDiscardTake={(takeId) => store.discardRecordingTake(takeId)}
+      onReloadSpool={() => {
+        void store.loadRecordingSpool();
+      }}
       onRetry={() => {
         void store.enterArrangement();
       }}

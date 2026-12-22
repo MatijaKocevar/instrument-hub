@@ -8,6 +8,7 @@ import type {
   ControlPairingState,
   ControlPluginList,
   ControlProjectOverview,
+  ControlSpoolState,
   ControlState,
   ControlWaveformPeak,
 } from "../api/client";
@@ -23,6 +24,10 @@ export interface AppSnapshot {
   arrangementError: string | null;
   arrangementPeaks: Readonly<Record<string, readonly ControlWaveformPeak[]>>;
   arrangementPeakErrors: Readonly<Record<string, string>>;
+  spool: ControlSpoolState | null;
+  spoolLoading: boolean;
+  spoolError: string | null;
+  spoolBusyTakeId: string | null;
   audio: ControlAudioState | null;
   error: string | null;
   audioError: string | null;
@@ -67,6 +72,10 @@ export function initialSnapshot(): AppSnapshot {
     arrangementError: null,
     arrangementPeaks: {},
     arrangementPeakErrors: {},
+    spool: null,
+    spoolLoading: false,
+    spoolError: null,
+    spoolBusyTakeId: null,
     audio: null,
     error: null,
     audioError: null,

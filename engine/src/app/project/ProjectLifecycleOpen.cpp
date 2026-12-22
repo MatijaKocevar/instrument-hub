@@ -44,6 +44,8 @@ bool ProjectLifecycle::openProject(const juce::File& file, bool remember, std::s
     }
 
     const auto previousAutosave = currentAutosave();
+    const auto previousPath =
+        previousAutosave != nullptr ? previousAutosave->getState().path : std::string();
 
     if (previousAutosave != nullptr) {
         juce::String saveError;
@@ -58,21 +60,33 @@ bool ProjectLifecycle::openProject(const juce::File& file, bool remember, std::s
     }
 
     const auto previousConfig = session.getConfig();
+    const auto restorePrevious = [&] {
+        juce::String restoreError;
+        const bool rebuilt = rebuildSession(previousConfig, restoreError);
+
+        if (rebuilt && !previousPath.empty()) {
+            auto previousSet = std::make_shared<project::SetFile>();
+            juce::String restoreLoadError;
+
+            if (project::Serializer::load(juce::File(juce::String(previousPath)), *previousSet,
+                                          restoreLoadError)) {
+                std::string restoreStateError;
+                (void)applyProjectState(session, *previousSet, restoreStateError);
+            }
+        }
+
+        if (previousAutosave != nullptr) previousAutosave->resume();
+    };
     juce::String rebuildError;
 
     if (!rebuildSession(config, rebuildError)) {
-        juce::String restoreError;
-        (void)rebuildSession(previousConfig, restoreError);
-
-        if (previousAutosave != nullptr) previousAutosave->resume();
-
+        restorePrevious();
         error = rebuildError.toStdString();
         return false;
     }
 
     if (!applyProjectState(session, *set, stateError)) {
-        if (previousAutosave != nullptr) previousAutosave->resume();
-
+        restorePrevious();
         error = stateError;
         return false;
     }
@@ -81,6 +95,7 @@ bool ProjectLifecycle::openProject(const juce::File& file, bool remember, std::s
     recordProject(file, remember);
     state.notifyChanged("transport", -1);
     state.notifyChanged("arrangement", -1);
+    state.notifyChanged("recording", -1);
     notifyChanged();
 
     OpenedHandler handler;

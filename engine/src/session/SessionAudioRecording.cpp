@@ -1,12 +1,12 @@
 #include "Session.h"
 
 #include "recording/SpoolPaths.h"
+#include "recording/WavFloatFile.h"
 
 #include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
-#include <fstream>
 #include <limits>
 #include <thread>
 
@@ -22,85 +22,6 @@ std::int64_t ticksForSamples(std::int64_t samples, double sampleRate, double bpm
     if (!std::isfinite(ticks) || ticks < 1.0) return 1;
 
     return static_cast<std::int64_t>(std::llround(ticks));
-}
-
-std::uint32_t readU32(const unsigned char* bytes) noexcept {
-    return static_cast<std::uint32_t>(bytes[0]) | (static_cast<std::uint32_t>(bytes[1]) << 8) |
-           (static_cast<std::uint32_t>(bytes[2]) << 16) |
-           (static_cast<std::uint32_t>(bytes[3]) << 24);
-}
-
-std::uint16_t readU16(const unsigned char* bytes) noexcept {
-    return static_cast<std::uint16_t>(static_cast<std::uint16_t>(bytes[0]) |
-                                      (static_cast<std::uint16_t>(bytes[1]) << 8));
-}
-
-void writeU32(unsigned char* bytes, std::uint32_t value) noexcept {
-    bytes[0] = static_cast<unsigned char>(value & 0xFF);
-    bytes[1] = static_cast<unsigned char>((value >> 8) & 0xFF);
-    bytes[2] = static_cast<unsigned char>((value >> 16) & 0xFF);
-    bytes[3] = static_cast<unsigned char>((value >> 24) & 0xFF);
-}
-
-std::int64_t inspectWavFrames(const std::string& path, int fallbackChannels) {
-    std::ifstream stream(path, std::ios::binary | std::ios::ate);
-
-    if (!stream.is_open()) return 0;
-
-    const auto fileSize = static_cast<std::int64_t>(stream.tellg());
-    stream.seekg(0, std::ios::beg);
-
-    unsigned char header[44]{};
-
-    if (!stream.read(reinterpret_cast<char*>(header), sizeof(header))) return 0;
-    if (std::string(reinterpret_cast<char*>(header), 4) != "RIFF") return 0;
-    if (std::string(reinterpret_cast<char*>(header + 8), 4) != "WAVE") return 0;
-
-    const int headerChannels = static_cast<int>(readU16(header + 22));
-    const int channels = headerChannels > 0 ? headerChannels : std::max(1, fallbackChannels);
-    const int bits = static_cast<int>(readU16(header + 34));
-    const int bytesPerSample = bits > 0 ? bits / 8 : 4;
-    const auto bytesPerFrame = static_cast<std::int64_t>(channels) * std::max(1, bytesPerSample);
-
-    if (bytesPerFrame <= 0) return 0;
-
-    const std::int64_t dataBytes = readU32(header + 40);
-    const std::int64_t physicalBytes = std::max<std::int64_t>(0, fileSize - 44);
-    const std::int64_t usableBytes = std::max(dataBytes, physicalBytes);
-    return usableBytes / bytesPerFrame;
-}
-
-void repairWavHeader(const std::string& path, int fallbackChannels) {
-    std::fstream stream(path, std::ios::binary | std::ios::in | std::ios::out);
-
-    if (!stream.is_open()) return;
-
-    unsigned char header[44]{};
-
-    if (!stream.read(reinterpret_cast<char*>(header), sizeof(header))) return;
-    if (std::string(reinterpret_cast<char*>(header), 4) != "RIFF") return;
-    if (std::string(reinterpret_cast<char*>(header + 8), 4) != "WAVE") return;
-
-    stream.seekg(0, std::ios::end);
-    const auto fileSize = static_cast<std::int64_t>(stream.tellg());
-
-    if (fileSize < 44) return;
-
-    const int headerChannels = static_cast<int>(readU16(header + 22));
-    const int channels = headerChannels > 0 ? headerChannels : std::max(1, fallbackChannels);
-    const int bits = static_cast<int>(readU16(header + 34));
-    const int bytesPerSample = bits > 0 ? bits / 8 : 4;
-    const auto bytesPerFrame = static_cast<std::int64_t>(channels) * std::max(1, bytesPerSample);
-
-    if (bytesPerFrame <= 0) return;
-
-    const std::int64_t frames = (fileSize - 44) / bytesPerFrame;
-    const auto dataBytes = static_cast<std::uint32_t>(frames * bytesPerFrame);
-    writeU32(header + 4, 36u + dataBytes);
-    writeU32(header + 40, dataBytes);
-    stream.seekp(0, std::ios::beg);
-    stream.write(reinterpret_cast<const char*>(header), sizeof(header));
-    stream.flush();
 }
 
 }  // namespace
@@ -203,14 +124,24 @@ void Session::markInterruptedTakesLocked(const std::vector<std::string>& activeT
 
         if (take.error.empty()) take.error = "recording was interrupted before finalize";
 
-        const auto frames = inspectWavFrames(take.wavPath, take.channels);
+        const auto info = recording::inspectWavFile(take.wavPath);
 
-        if (frames > 0) {
-            repairWavHeader(take.wavPath, take.channels);
-            take.framesCaptured = std::max(take.framesCaptured, frames);
-            const auto trimmed =
-                std::max<std::int64_t>(0, frames - std::max<std::int64_t>(0, take.trimSamples));
-            take.lengthSamples = std::max(take.lengthSamples, trimmed);
+        if (info.valid && info.frames > 0) {
+            recording::WavFloatInfo repaired;
+            (void)recording::repairWavFileHeader(take.wavPath, &repaired);
+            const auto frames = std::max(info.frames, repaired.frames);
+            const auto channels = info.channels > 0 ? info.channels : take.channels;
+
+            if (channels >= 1 && channels <= 2) take.channels = channels;
+
+            if (std::isfinite(info.sampleRate) &&
+                info.sampleRate >= arrangement::minRecordedSampleRate &&
+                info.sampleRate <= arrangement::maxRecordedSampleRate)
+                take.recordedSampleRate = info.sampleRate;
+
+            const auto trim = std::max<std::int64_t>(0, take.trimSamples);
+            take.framesCaptured = std::max(take.framesCaptured, frames + trim);
+            take.lengthSamples = std::max(take.lengthSamples, frames);
             take.lengthTicks = std::max(
                 take.lengthTicks,
                 ticksForSamples(take.lengthSamples, take.recordedSampleRate, take.recordedBpm));

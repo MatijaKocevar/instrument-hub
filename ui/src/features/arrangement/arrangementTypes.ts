@@ -9,6 +9,7 @@ import type {
   ControlArrangementMidiNote,
   ControlArrangementSnapshot,
   ControlMidiState,
+  ControlSpoolState,
   ControlState,
   ControlTrack,
   ControlTransportPatch,
@@ -47,6 +48,13 @@ export interface ArrangementPageProps {
     Record<string, readonly ControlWaveformPeak[]>
   >;
   readonly arrangementPeakErrors?: Readonly<Record<string, string>>;
+  readonly spool: ControlSpoolState | null;
+  readonly spoolLoading: boolean;
+  readonly spoolError: string | null;
+  readonly spoolBusyTakeId: string | null;
+  readonly onRecoverTake: (takeId: string) => Promise<boolean>;
+  readonly onDiscardTake: (takeId: string) => Promise<boolean>;
+  readonly onReloadSpool: () => void;
   readonly onRetry: () => void;
   readonly onReloadMidi: () => void;
   readonly onSetMidiInput: (

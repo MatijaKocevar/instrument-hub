@@ -13,6 +13,19 @@ ProjectAutosave::ProjectAutosave(juce::File projectFile, int debounceMillisecond
 
 ProjectAutosave::~ProjectAutosave() { shutdown(); }
 
+void ProjectAutosave::retryPending() {
+    if (file == juce::File()) return;
+
+    bool schedule = false;
+
+    {
+        const std::lock_guard<std::mutex> lock(mutex);
+        schedule = active && !suspended && dirty;
+    }
+
+    if (schedule) startTimer(debounceMs);
+}
+
 void ProjectAutosave::suspend() {
     stopTimer();
 

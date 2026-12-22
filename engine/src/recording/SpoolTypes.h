@@ -36,6 +36,7 @@ struct SpoolTake {
     std::string error;
     std::int64_t startedAtMs = 0;
     std::int64_t updatedAtMs = 0;
+    bool recoverable = false;
 };
 
 struct SpoolState {

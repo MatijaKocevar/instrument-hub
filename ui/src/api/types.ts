@@ -39,6 +39,8 @@ export type ControlArrangementAudioAsset =
 export type ControlRecordingState = components["schemas"]["RecordingState"];
 export type ControlRecordingActionResponse =
   components["schemas"]["RecordingActionResponse"];
+export type ControlSpoolTake = components["schemas"]["SpoolTake"];
+export type ControlSpoolState = components["schemas"]["SpoolState"];
 export type ControlAudioAsset = components["schemas"]["AudioAsset"];
 export type ControlWaveformPeak = components["schemas"]["WaveformPeak"];
 export type ControlAudioState = components["schemas"]["AudioState"];

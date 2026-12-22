@@ -123,6 +123,48 @@ void registerRecordingRoutes(httplib::Server& server, const RouteContext& contex
                     decorate(context, response);
                     setJson(response, 200, spoolStateToVar(spool));
                 });
+
+    server.Post(
+        R"(/recording/spool/takes/([^/]+)/recover)",
+        [context](const httplib::Request& request, httplib::Response& response) {
+            std::string error;
+
+            if (!readEmptyActionBody(request, error)) {
+                setError(response, 400, error);
+                return;
+            }
+
+            int status = 400;
+
+            if (!context.state.recoverRecordingSpoolTake(request.matches[1].str(), error, status)) {
+                setError(response, status, error);
+                return;
+            }
+
+            decorate(context, response);
+            setJson(response, 200, spoolStateToVar(context.state.getRecordingSpool()));
+        });
+
+    server.Post(
+        R"(/recording/spool/takes/([^/]+)/discard)",
+        [context](const httplib::Request& request, httplib::Response& response) {
+            std::string error;
+
+            if (!readEmptyActionBody(request, error)) {
+                setError(response, 400, error);
+                return;
+            }
+
+            int status = 400;
+
+            if (!context.state.discardRecordingSpoolTake(request.matches[1].str(), error, status)) {
+                setError(response, status, error);
+                return;
+            }
+
+            decorate(context, response);
+            setJson(response, 200, spoolStateToVar(context.state.getRecordingSpool()));
+        });
 }
 
 }  // namespace Api::Routes
