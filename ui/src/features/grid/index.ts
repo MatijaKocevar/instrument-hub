@@ -1,20 +1,20 @@
-export { GridView, type GridViewProps } from "./GridView";
-export { MasterTrack, type MasterTrackProps } from "./MasterTrack";
-export { MasterVolumeFader } from "./MasterVolumeFader";
-export type { MasterFxEntry } from "./MasterFxToggle";
+export { GridView, type GridViewProps } from "./grid-view";
+export { MasterTrack, type MasterTrackProps } from "./components/master-track";
+export { MasterVolumeFader } from "./components/master-volume-fader";
+export type { MasterFxEntry } from "./components/master-fx-toggle";
 export {
   clampColourIndex,
   EMPTY_COLOUR,
   trackColourForIndex,
   TRACK_COLOURS,
-} from "./colours";
-export { clampPan, formatPan } from "./format";
+} from "./utils/colours";
+export { clampPan, formatPan } from "./utils/format";
 export {
   gridFromState,
   type GridLayout,
   type GridModel,
   type GridPageStatus,
-} from "./model";
+} from "./utils/model";
 export {
   createTrackGridModel,
   TRACK_GRID_ROWS,
@@ -24,7 +24,7 @@ export {
   type TrackGridRowSpec,
   type TrackGridTrackInput,
   type TrackStatus,
-} from "./trackModel";
+} from "./utils/track-model";
 export {
   clampTrackVolumeGain,
   TRACK_DEFAULT_GAIN,
@@ -45,26 +45,29 @@ export {
   trackVolumeStepForGain,
   type TrackVolumeStep,
   type TrackVolumeTick,
-} from "./trackVolume";
-export { TrackGridRow, type TrackGridRowProps } from "./TrackGridRow";
-export { TrackFxToggle } from "./TrackFxToggle";
-export { TrackSelectCell } from "./TrackSelectCell";
-export { TrackVolumeFader } from "./TrackVolumeFader";
-export { TrackMeterProvider } from "./TrackMeterProvider";
+} from "./utils/track-volume";
+export {
+  TrackGridRow,
+  type TrackGridRowProps,
+} from "./components/track-grid-row";
+export { TrackFxToggle } from "./components/track-fx-toggle";
+export { TrackSelectCell } from "./components/track-select-cell";
+export { TrackVolumeFader } from "./components/track-volume-fader";
+export { TrackMeterProvider } from "./components/track-meter-provider";
 export {
   TrackGridTable,
   type TrackGridActions,
   type TrackGridTableProps,
-} from "./TrackGridTable";
-export { EMPTY_METERS, parseMeterFrame } from "./meterFrame";
-export type { MeterSnapshot, MeterSlotReading } from "./meterFrame";
-export { MeterStore } from "./MeterStore";
-export type { MeterStoreOptions } from "./MeterStore";
+} from "./components/track-grid-table";
+export { EMPTY_METERS, parseMeterFrame } from "./utils/meter-frame";
+export type { MeterSnapshot, MeterSlotReading } from "./utils/meter-frame";
+export { MeterStore } from "./utils/meter-store";
+export type { MeterStoreOptions } from "./utils/meter-store";
 export type {
   MeterSocketEvent,
   MeterSocketEventLike,
   MeterSocketFactory,
   MeterSocketLike,
-} from "./meterSocket";
-export { metersUrlFor } from "./metersUrl";
-export { useMeters } from "./useMeters";
+} from "./utils/meter-socket";
+export { metersUrlFor } from "./utils/meters-url";
+export { useMeters } from "./hooks/use-meters";

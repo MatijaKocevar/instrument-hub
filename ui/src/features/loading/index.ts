@@ -1,2 +1,2 @@
-export { Skeleton, type SkeletonProps } from "./Skeleton";
-export { Spinner, type SpinnerProps } from "./Spinner";
+export { Skeleton, type SkeletonProps } from "./components/skeleton";
+export { Spinner, type SpinnerProps } from "./components/spinner";

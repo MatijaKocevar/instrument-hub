@@ -9,7 +9,7 @@ import {
   trackDbForGain,
   trackVolumeStepForGain,
 } from "../features/grid";
-import type { ActionContext } from "./actionContext";
+import type { ActionContext } from "./action-context";
 import { failureToast } from "./errors";
 
 function trackAt(

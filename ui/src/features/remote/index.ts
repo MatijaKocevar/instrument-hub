@@ -1,11 +1,11 @@
-export { RemoteRoute } from "./RemoteRoute";
-export { RemoteView, type RemoteViewProps } from "./RemoteView";
+export { RemoteRoute } from "./remote-route";
+export { RemoteView, type RemoteViewProps } from "./components/remote-view";
 export {
   INITIAL_LINK,
   MeterLink,
   type MeterLinkOptions,
   type RemoteLinkSnapshot,
-} from "./MeterLink";
+} from "./utils/meter-link";
 export {
   EMPTY_REMOTE,
   isRemotePath,
@@ -13,7 +13,7 @@ export {
   type RemoteConnection,
   type RemoteModel,
   type RemotePatch,
-} from "./model";
+} from "./utils/model";
 export {
   contrastLabel,
   DEFAULT_REMOTE_CONTRAST,
@@ -24,13 +24,13 @@ export {
   saveRemoteContrast,
   type ContrastStorage,
   type RemoteContrast,
-} from "./theme";
-export { useRemoteLink } from "./useRemoteLink";
-export { useWakeLock } from "./useWakeLock";
-export { WakeLockController } from "./WakeLockController";
+} from "./utils/theme";
+export { useRemoteLink } from "./hooks/use-remote-link";
+export { useWakeLock } from "./hooks/use-wake-lock";
+export { WakeLockController } from "./utils/wake-lock-controller";
 export type {
   WakeLockCapableNavigator,
   WakeLockControllerOptions,
   WakeLockSentinelLike,
   WakeLockStatus,
-} from "./wakeLockTypes";
+} from "./types/wake-lock-types";

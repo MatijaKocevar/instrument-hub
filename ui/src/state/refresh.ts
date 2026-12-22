@@ -1,7 +1,7 @@
 import { ApiError, type ControlApi, type ControlState } from "../api/client";
 import { messageOf } from "./errors";
 import type { AppSnapshot } from "./snapshot";
-import type { ToastInput } from "./toastTypes";
+import type { ToastInput } from "./toast-types";
 
 export interface RefreshDeps {
   readonly api: ControlApi;

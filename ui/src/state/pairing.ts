@@ -4,8 +4,8 @@ import {
   isPairingCode,
   savePairingToken,
   type TokenStorage,
-} from "../features/pairing/model";
-import type { ActionContext } from "./actionContext";
+} from "../features/pairing";
+import type { ActionContext } from "./action-context";
 import { failureToast, messageOf } from "./errors";
 
 export interface PairingServices {

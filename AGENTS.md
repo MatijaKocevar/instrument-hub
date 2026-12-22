@@ -46,7 +46,7 @@ How it is wired:
   frames (`0x01` + raw MIDI bytes). Each connection becomes a virtual keyboard
   input; held notes are released when the socket closes.
 - The bridge controller lives in
-  `ui/src/features/remote/RemoteRoute.tsx`, above the stage/MIDI view switch.
+  `ui/src/features/remote/remote-route.tsx`, above the stage/MIDI view switch.
   It keeps the WebSocket and the MIDI input listener alive while the user
   changes tracks. The stage header shows **MIDI ON**.
 - `AuthGuard` trusts loopback requests. The desktop UI therefore keeps
@@ -214,6 +214,22 @@ the wrong thing. Optimise for comprehension, not for fewer files.
   `ui/src/features/shell/`; public surfaces through `index.ts`.
   C++ uses one class per header, with implementation split across `.cpp`
   files by concern.
+- UI feature slices keep their own `components/`, `hooks/`, `utils/`, and
+  `types/` folders; sub-areas (for example `arrangement/editor/audio`)
+  repeat the same split. Entry components and `index.ts` stay at the slice
+  root. Shared code belongs only in `api/`, `state/`, and the Tailwind
+  dynamic-class lookup `ui/src/class-variants.ts`; do not create generic
+  shared UI folders.
+- All UI file and folder names are kebab-case (`arrangement-page.tsx`,
+  `use-arrangement-engine.ts`); exported React identifiers stay PascalCase.
+  `ui/src/api/schema.d.ts` is generated and exempt.
+- UI styling uses Tailwind utilities directly in `className`. Do not add
+  per-feature CSS files or CSS folders. The only stylesheet is
+  `ui/src/styles.css` (Tailwind entry, theme/base layer, keyframes).
+- Global state is the Zustand store in `ui/src/state/`. Components read
+  state through `useAppSelector` selectors, never a whole-snapshot context;
+  do not reintroduce a React context store provider or a hand-rolled store
+  core.
 - Generated code (`ui/src/api/schema.d.ts`) and `third_party/` are exempt.
 
 C++ formatting is owned by `.clang-format`; run `scripts/format.sh --changed`

@@ -1,7 +1,10 @@
-export { PairingGate, type PairingGateProps } from "./PairingGate";
-export { PairingPanel, type PairingPanelProps } from "./PairingPanel";
-export { QrCodeImage, type QrCodeImageProps } from "./QrCodeImage";
-export { encodeQr, qrPathData, type QrCode, type QrOptions } from "./qr";
+export { PairingGate, type PairingGateProps } from "./pairing-gate";
+export {
+  PairingPanel,
+  type PairingPanelProps,
+} from "./components/pairing-panel";
+export { QrCodeImage, type QrCodeImageProps } from "./components/qr-code-image";
+export { encodeQr, qrPathData, type QrCode, type QrOptions } from "./utils/qr";
 export {
   clearPairingToken,
   codeFromSearch,
@@ -15,4 +18,4 @@ export {
   savePairingToken,
   spacedPairingCode,
   type TokenStorage,
-} from "./model";
+} from "./utils/model";

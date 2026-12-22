@@ -3,7 +3,7 @@ import type {
   ControlTransport,
   ControlTransportPatch,
 } from "../api/client";
-import type { ActionContext } from "./actionContext";
+import type { ActionContext } from "./action-context";
 import { failureToast } from "./errors";
 
 const TICKS_PER_QUARTER = 960;

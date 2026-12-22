@@ -1,12 +1,11 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
-import App from "./App";
+import App from "./app";
 import { createControlApi } from "./api/client";
 import { loadPairingToken } from "./features/pairing";
 import { RemoteRoute, isRemotePath } from "./features/remote";
 import { ToastViewport } from "./features/toasts";
-import { AppStoreProvider } from "./state/AppStoreContext";
 import { AppStore } from "./state/store";
 import "./styles.css";
 
@@ -34,10 +33,8 @@ if (container === null)
 
 createRoot(container).render(
   <StrictMode>
-    <AppStoreProvider store={store}>
-      {isRemoteRoute ? <RemoteRoute /> : <App />}
-      <ToastViewport surface={isRemoteRoute ? "remote" : "desktop"} />
-    </AppStoreProvider>
+    {isRemoteRoute ? <RemoteRoute /> : <App />}
+    <ToastViewport surface={isRemoteRoute ? "remote" : "desktop"} />
   </StrictMode>,
 );
 

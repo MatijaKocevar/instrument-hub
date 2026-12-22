@@ -1,2 +1,2 @@
-export { AppShell, type AppShellProps } from "./AppShell";
-export { ProjectMenu } from "./ProjectMenu";
+export { AppShell, type AppShellProps } from "./app-shell";
+export { ProjectMenu } from "./components/project-menu";

@@ -1,4 +1,4 @@
-export { MidiPanel, type MidiPanelProps } from "./MidiPanel";
+export { MidiPanel, type MidiPanelProps } from "./midi-panel";
 export {
   isLaunchpadDaInput,
   midiGridConfigured,
@@ -12,4 +12,4 @@ export {
   midiPortLabel,
   midiRoleLabel,
   type MidiInputRole,
-} from "./model";
+} from "./utils/model";

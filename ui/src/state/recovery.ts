@@ -1,4 +1,4 @@
-import type { ActionContext } from "./actionContext";
+import type { ActionContext } from "./action-context";
 import { failureToast, messageOf } from "./errors";
 
 export class RecoveryActions {

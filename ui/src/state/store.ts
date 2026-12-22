@@ -19,48 +19,47 @@ import type {
   ArrangementClipPatch,
   ArrangementTrackPatch,
 } from "../api/arrangement";
-import type { ActionContext } from "./actionContext";
+import type { ActionContext } from "./action-context";
 import { ArrangementActions } from "./arrangement";
-import { ArrangementEditActions } from "./arrangementEdit";
+import { ArrangementEditActions } from "./arrangement-edit";
 import { AudioActions } from "./audio";
 import { FxActions } from "./fx";
 import { MidiActions } from "./midi";
-import { MasterFxActions } from "./masterFx";
-import { MasterVolumeActions } from "./masterVolume";
+import { MasterFxActions } from "./master-fx";
+import { MasterVolumeActions } from "./master-volume";
 import {
   resolveAppStoreOptions,
   type AppStoreOptions,
   type ResolvedAppStoreOptions,
 } from "./options";
 import { PairingActions } from "./pairing";
-import { PatchArmActions } from "./patchArm";
-import { PatchCaptureActions } from "./patchCapture";
-import { PatchEditorActions } from "./patchEditor";
-import { PatchReloadActions } from "./patchReload";
-import { PatchSourceActions } from "./patchSource";
-import { PatchUpdateActions } from "./patchUpdate";
+import { PatchArmActions } from "./patch-arm";
+import { PatchCaptureActions } from "./patch-capture";
+import { PatchEditorActions } from "./patch-editor";
+import { PatchReloadActions } from "./patch-reload";
+import { PatchSourceActions } from "./patch-source";
+import { PatchUpdateActions } from "./patch-update";
 import { PluginActions } from "./plugins";
-import { PollLoop } from "./pollLoop";
+import { PollLoop } from "./poll-loop";
 import { ProjectActions } from "./project";
 import { RecordingActions } from "./recording";
 import { RecoveryActions } from "./recovery";
 import { refreshSnapshot } from "./refresh";
 import type { AppSnapshot } from "./snapshot";
-import { StateSync } from "./stateSync";
-import { StoreCore } from "./storeCore";
-import { ToastCenter } from "./toastCenter";
-import type { Toast, ToastInput } from "./toastTypes";
+import { StateSync } from "./state-sync";
+import { appStore, setActiveAppStore } from "./app-store";
+import { ToastCenter } from "./toast-center";
+import type { Toast, ToastInput } from "./toast-types";
 import { TrackActions } from "./track";
 import { TransportActions } from "./transport";
 
 export type { AppStoreOptions } from "./options";
 export type { AppSnapshot, ConnectionPhase } from "./snapshot";
-export type { Toast, ToastInput, ToastSeverity } from "./toastTypes";
+export type { Toast, ToastInput, ToastSeverity } from "./toast-types";
 
 export class AppStore {
   private readonly api: ControlApi;
   private readonly options: ResolvedAppStoreOptions;
-  private readonly core: StoreCore;
   private readonly toasts = new ToastCenter();
   private readonly polling: PollLoop;
   private readonly sync: StateSync;
@@ -88,13 +87,15 @@ export class AppStore {
   constructor(api: ControlApi, options: AppStoreOptions = {}) {
     this.api = api;
     this.options = resolveAppStoreOptions(options);
-    this.core = new StoreCore();
+    setActiveAppStore(this);
 
     const context: ActionContext = {
       api,
       now: this.options.now,
-      getSnapshot: this.core.getSnapshot,
-      patch: this.core.patch,
+      getSnapshot: () => appStore.getState(),
+      patch: (change) => {
+        appStore.setState(change);
+      },
       notify: this.toasts.notify,
     };
 
@@ -129,7 +130,7 @@ export class AppStore {
     this.polling = new PollLoop(
       this.options,
       () => this.load(),
-      () => this.core.getSnapshot().failedAttempts,
+      () => appStore.getState().failedAttempts,
     );
 
     this.sync = new StateSync({
@@ -137,9 +138,9 @@ export class AppStore {
       socketFactory: this.options.stateSocketFactory,
       reconnectBaseMs: this.options.retryBaseMs,
       reconnectMaxMs: this.options.retryMaxMs,
-      currentState: () => this.core.getSnapshot().state,
+      currentState: () => appStore.getState().state,
       applyState: (state) => {
-        this.core.patch({
+        appStore.setState({
           phase: "ready",
           state: this.withPendingState(state),
           error: null,
@@ -149,7 +150,7 @@ export class AppStore {
         });
       },
       onLiveChange: (live) => {
-        if (this.core.getSnapshot().live !== live) this.core.patch({ live });
+        if (appStore.getState().live !== live) appStore.setState({ live });
       },
       onAuxiliaryChange: () => {
         void this.refresh();
@@ -157,7 +158,7 @@ export class AppStore {
     });
   }
 
-  getSnapshot = (): AppSnapshot => this.core.getSnapshot();
+  getSnapshot = (): AppSnapshot => appStore.getState();
 
   get baseUrl(): string {
     return this.api.baseUrl;
@@ -167,13 +168,7 @@ export class AppStore {
     return this.api.token;
   }
 
-  subscribe = (listener: () => void): (() => void) =>
-    this.core.subscribe(listener);
-
-  getToasts = (): readonly Toast[] => this.toasts.getSnapshot();
-
-  subscribeToasts = (listener: () => void): (() => void) =>
-    this.toasts.subscribe(listener);
+  getToasts = (): readonly Toast[] => appStore.getState().toasts;
 
   notify = (input: ToastInput): void => {
     this.toasts.notify(input);
@@ -468,8 +463,10 @@ export class AppStore {
     return refreshSnapshot({
       api: this.api,
       now: this.options.now,
-      getSnapshot: this.core.getSnapshot,
-      patch: this.core.patch,
+      getSnapshot: () => appStore.getState(),
+      patch: (change) => {
+        appStore.setState(change);
+      },
       notify: this.toasts.notify,
       resolveToast: this.toasts.resolve,
       preservePending: (state) => this.withPendingState(state),

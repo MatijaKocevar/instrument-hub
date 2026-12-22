@@ -1,6 +1,7 @@
 import { defineConfig } from "vite";
 import type { Plugin } from "vite";
 import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
 
 const uiRouteFallback: Plugin = {
   name: "ui-route-fallback",
@@ -25,7 +26,7 @@ const uiRouteFallback: Plugin = {
 };
 
 export default defineConfig({
-  plugins: [react(), uiRouteFallback],
+  plugins: [react(), tailwindcss(), uiRouteFallback],
   base: "./",
   server: {
     host: "0.0.0.0",

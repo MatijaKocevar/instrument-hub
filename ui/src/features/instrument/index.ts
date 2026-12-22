@@ -1,6 +1,6 @@
-export { InstrumentPage, type InstrumentPageProps } from "./InstrumentPage";
-export { InsertChain } from "./InsertChain";
-export { MasterPage, type MasterPageProps } from "./MasterPage";
+export { InstrumentPage, type InstrumentPageProps } from "./instrument-page";
+export { InsertChain } from "./components/insert-chain";
+export { MasterPage, type MasterPageProps } from "./master-page";
 export {
   chainWithBypass,
   chainWithInsertUpdate,
@@ -8,7 +8,7 @@ export {
   chainWithoutInsert,
   moveOrder,
   withChainLatency,
-} from "./chain";
+} from "./utils/chain";
 export {
   DRIVE_PRESETS,
   driveModelLabel,
@@ -16,7 +16,7 @@ export {
   drivePresetForModel,
   insertRequestForDrivePreset,
   type DrivePreset,
-} from "./drive";
+} from "./utils/drive";
 export {
   FADER_MAX_DB,
   FADER_MIN_DB,
@@ -26,7 +26,7 @@ export {
   formatStateSize,
   gainFromDb,
   wetPercent,
-} from "./format";
+} from "./utils/format";
 export {
   BUILTIN_INSERT_TYPES,
   insertLabel,
@@ -34,18 +34,18 @@ export {
   insertRequestForPlugin,
   uniqueInsertId,
   type BuiltinInsertType,
-} from "./inserts";
+} from "./utils/inserts";
 export {
   effectPlugins,
   followsArmedSlot,
   instrumentPlugins,
   patchForInstrumentSlot,
-} from "./selection";
+} from "./utils/selection";
 export {
   isPluginSource,
   sourceKindLabel,
   sourceRequestForEmpty,
   sourceRequestForInitTone,
   sourceRequestForPlugin,
-} from "./source";
-export { hotFxName, patchForTrack, trackForSlot } from "./tracks";
+} from "./utils/source";
+export { hotFxName, patchForTrack, trackForSlot } from "./utils/tracks";

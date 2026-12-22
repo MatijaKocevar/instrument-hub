@@ -1,5 +1,5 @@
 import { ApiError } from "../api/client";
-import type { ToastInput } from "./toastTypes";
+import type { ToastInput } from "./toast-types";
 
 export function messageOf(error: unknown): string {
   if (error instanceof Error && error.message.length > 0) return error.message;

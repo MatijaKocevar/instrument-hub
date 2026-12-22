@@ -1,9 +1,15 @@
 export {
   AudioSettingsPanel,
   type AudioSettingsPanelProps,
-} from "./AudioSettingsPanel";
-export { DevicePicker, type DevicePickerProps } from "./DevicePicker";
-export { WifiMidiPanel, type WifiMidiPanelProps } from "./WifiMidiPanel";
+} from "./audio-settings-panel";
+export {
+  DevicePicker,
+  type DevicePickerProps,
+} from "./components/device-picker";
+export {
+  WifiMidiPanel,
+  type WifiMidiPanelProps,
+} from "./components/wifi-midi-panel";
 export {
   activeChannels,
   bufferSizePatch,
@@ -24,5 +30,5 @@ export {
   toggleChannel,
   unavailableReason,
   uniqueDevices,
-} from "./model";
-export type { RestoreFallback } from "./model";
+} from "./utils/model";
+export type { RestoreFallback } from "./utils/model";

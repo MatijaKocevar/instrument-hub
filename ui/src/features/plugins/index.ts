@@ -1,4 +1,4 @@
-export { PluginsPage, type PluginsPageProps } from "./PluginsPage";
+export { PluginsPage, type PluginsPageProps } from "./plugins-page";
 export {
   filterPlugins,
   formatScanTime,
@@ -9,4 +9,4 @@ export {
   pluginKind,
   usedByPlugin,
   type PluginAssignment,
-} from "./model";
+} from "./utils/model";

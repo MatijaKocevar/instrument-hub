@@ -1,7 +1,7 @@
 import type { ArrangementTrackPatch } from "../api/arrangement";
 import type { ControlArrangementSnapshot } from "../api/client";
-import { clampSnapTicks } from "../features/arrangement/timelineModel";
-import type { ActionContext } from "./actionContext";
+import { clampSnapTicks } from "../features/arrangement";
+import type { ActionContext } from "./action-context";
 import { failureToast, messageOf } from "./errors";
 
 interface PendingTrackPatch {

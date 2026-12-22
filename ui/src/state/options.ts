@@ -1,8 +1,8 @@
-import type { TokenStorage } from "../features/pairing/model";
+import type { TokenStorage } from "../features/pairing/utils/model";
 import {
   defaultStateSocketFactory,
   type StateSocketFactory,
-} from "./stateSocket";
+} from "./state-socket";
 
 export interface AppStoreOptions {
   pollIntervalMs?: number;

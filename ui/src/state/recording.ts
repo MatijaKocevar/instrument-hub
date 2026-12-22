@@ -1,5 +1,5 @@
 import type { ControlRecordingActionResponse } from "../api/client";
-import type { ActionContext } from "./actionContext";
+import type { ActionContext } from "./action-context";
 import { failureToast } from "./errors";
 
 export class RecordingActions {
