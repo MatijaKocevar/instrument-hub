@@ -476,7 +476,7 @@ export interface paths {
          * Append or insert an effect
          * @description Creates one insert and places it at `position` (clamped; omitted or -1
          *     appends). Built-in types are `eq`, `compressor`, `delay`, `reverb`,
-         *     `drive`, `limiter`, `gate`, `deesser` and `tuner`; `vst3` loads a plugin bundle from
+         *     `drive`, `limiter`, `gate`, `deesser`, `chorus` and `tuner`; `vst3` loads a plugin bundle from
          *     `path`. The response is the complete chain after the change, and the
          *     same change is published as `event.kind: "patch"` on `/events`.
          *
@@ -2829,7 +2829,7 @@ export interface components {
              * @description Stable effect type.
              * @enum {string}
              */
-            type: "eq" | "compressor" | "delay" | "reverb" | "drive" | "limiter" | "gate" | "deesser" | "tuner" | "vst3";
+            type: "eq" | "compressor" | "delay" | "reverb" | "drive" | "limiter" | "gate" | "deesser" | "chorus" | "tuner" | "vst3";
             /** @enum {string} */
             kind: "builtin" | "vst3";
             /** @description Built-in id, or the plugin's bundle path. */
@@ -2875,6 +2875,17 @@ export interface components {
              *       `releaseMs` (1..1000). Stereo-linked bandpass detector applies
              *       dynamic gain reduction to the signal when sibilant energy
              *       exceeds the threshold.
+             *     - `chorus`: `rateHz` (0.05..8 Hz LFO rate; `rate` is an alias),
+             *       `depth` (0..1 modulation depth), `delayMs` (1..40 ms centre
+             *       delay; `centreDelayMs`, `centerDelayMs` and `delay` are aliases),
+             *       `feedback` (0..0.9), `stereoWidth` (0..1 LFO phase offset
+             *       between left and right; `width` and `stereo` are aliases).
+             *       Smoothly interpolated modulated delay line with a fixed dry path
+             *       plus wet signal; the dry/wet balance is controlled by the
+             *       insert `wet` field (or `parameters.mix`, which maps to `wet`).
+             *       `stereoWidth` above 0 widens the stereo image with a quadrature
+             *       LFO offset that keeps the dry path in phase for mono
+             *       compatibility.
              *     - `tuner`: no parameters; the insert is a pass-through analyser
              *     - `vst3`: parameter id or display name -> normalised 0..1 value
              */
@@ -2929,7 +2940,7 @@ export interface components {
         };
         FxInsertRequest: {
             /** @enum {string} */
-            type: "eq" | "compressor" | "delay" | "reverb" | "drive" | "limiter" | "gate" | "deesser" | "tuner" | "vst3";
+            type: "eq" | "compressor" | "delay" | "reverb" | "drive" | "limiter" | "gate" | "deesser" | "chorus" | "tuner" | "vst3";
             /** @description VST3 bundle path; required for `vst3`, ignored otherwise. */
             path?: string;
             /** @description Optional stable id; the bundle path is used for a plugin. */

@@ -7,6 +7,7 @@ import type {
   ControlFxTunerState,
   ControlTrack,
 } from "../../../api/client";
+import { ChorusControls } from "./chorus-controls";
 import { DeEsserControls } from "./deesser-controls";
 import { DriveControls } from "./drive-controls";
 import { GateControls } from "./gate-controls";
@@ -187,6 +188,17 @@ export function InsertRow({
                   onReadMeter(meterSlot, meterIndex),
               }
             : {})}
+          {...(onUpdateInsert !== undefined
+            ? {
+                onUpdate: (update: ControlFxInsertUpdate) => {
+                  onUpdateInsert(slot, index, update);
+                },
+              }
+            : {})}
+        />
+      ) : insert.type === "chorus" ? (
+        <ChorusControls
+          insert={insert}
           {...(onUpdateInsert !== undefined
             ? {
                 onUpdate: (update: ControlFxInsertUpdate) => {
