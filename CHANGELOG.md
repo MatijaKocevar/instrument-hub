@@ -38,6 +38,13 @@ and the project uses semantic versioning.
   layouts, accessible dialog/menu focus handling and offline/reconnecting
   banners.
 
+### Fixed
+
+- Reopening or switching a project while staying on the Arrangement page
+  reactivates the multitrack engine so clips play immediately instead of
+  leaving playback disabled, and leaving the page during pending activation
+  waits for it to settle before deactivating.
+
 ## [0.3.0] - 2026-11-15
 
 ### Added

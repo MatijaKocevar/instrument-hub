@@ -316,6 +316,11 @@ export class ArrangementActions {
     if (state.transport.playing || state.transport.recording || recording)
       return false;
 
+    if (this.activeInFlight !== null) {
+      await this.activeInFlight;
+      return this.leaveArrangementIfSafe();
+    }
+
     if (state.arrangement?.active !== true) return true;
 
     return this.setActive(false, false);
