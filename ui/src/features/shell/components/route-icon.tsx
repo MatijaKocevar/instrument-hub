@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 
-import type { ShellRoute } from "../../../state/router";
+import type { ShellRoute } from "../../../state/utils/router";
 
 export function RouteIcon({
   route,

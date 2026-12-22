@@ -7,16 +7,16 @@ import {
   trackForSlot,
 } from "../../instrument";
 import { pluginAssignmentsFromState } from "../../plugins";
-import { useAppSelector, useAppStore } from "../../../state/app-store";
+import { useAppSelector } from "../../../state/app-store";
+import * as actions from "../../../state/actions";
 import {
   masterFromSearch,
   type RouterState,
   type ShellRoute,
-} from "../../../state/router";
+} from "../../../state/utils/router";
 
 export function useShellData(router: RouterState) {
   const app = useAppSelector((snapshot) => snapshot);
-  const store = useAppStore();
   const state = app.state;
   const grid = useMemo(() => gridFromState(state), [state]);
   const pluginAssignments = useMemo(
@@ -43,15 +43,15 @@ export function useShellData(router: RouterState) {
   const prefetchRoute = useCallback(
     (route: ShellRoute): void => {
       if (route === "plugins" && app.plugins === null && !app.pluginBusy)
-        void store.loadPlugins();
+        void actions.loadPlugins();
 
       if (route === "audio" && app.midi === null && !app.midiBusy)
-        void store.loadMidi();
+        void actions.loadMidi();
 
       if (route === "arrangement") {
-        if (app.midi === null && !app.midiBusy) void store.loadMidi();
+        if (app.midi === null && !app.midiBusy) void actions.loadMidi();
         if (app.arrangement === null && !app.arrangementLoading)
-          void store.loadArrangement();
+          void actions.loadArrangement();
       }
     },
     [
@@ -61,7 +61,6 @@ export function useShellData(router: RouterState) {
       app.midiBusy,
       app.pluginBusy,
       app.plugins,
-      store,
     ],
   );
 
@@ -70,36 +69,35 @@ export function useShellData(router: RouterState) {
 
     prefetched.current = true;
 
-    if (app.plugins === null && !app.pluginBusy) void store.loadPlugins();
-    if (app.midi === null && !app.midiBusy) void store.loadMidi();
-  }, [app.midi, app.midiBusy, app.pluginBusy, app.plugins, hasState, store]);
+    if (app.plugins === null && !app.pluginBusy) void actions.loadPlugins();
+    if (app.midi === null && !app.midiBusy) void actions.loadMidi();
+  }, [app.midi, app.midiBusy, app.pluginBusy, app.plugins, hasState]);
 
   useEffect(() => {
     if (!hasState) return;
 
     if (master) {
-      void store.loadMasterFxChain({ force: true });
+      void actions.loadMasterFxChain({ force: true });
     } else if (instrumentSlot !== null) {
-      void store.loadFxChain(instrumentSlot);
+      void actions.loadFxChain(instrumentSlot);
     }
 
-    const snapshot = store.getSnapshot();
+    const snapshot = actions.getSnapshot();
 
     if (snapshot.plugins === null && !snapshot.pluginBusy)
-      void store.loadPlugins();
-  }, [hasState, instrumentSlot, master, store]);
+      void actions.loadPlugins();
+  }, [hasState, instrumentSlot, master]);
 
   useEffect(() => {
     if (router.route !== "audio" && router.route !== "arrangement") return;
 
-    const snapshot = store.getSnapshot();
+    const snapshot = actions.getSnapshot();
 
-    if (snapshot.midi === null && !snapshot.midiBusy) void store.loadMidi();
-  }, [router.route, store]);
+    if (snapshot.midi === null && !snapshot.midiBusy) void actions.loadMidi();
+  }, [router.route]);
 
   return {
     app,
-    store,
     state,
     live: app.live,
     grid,

@@ -61,7 +61,7 @@ export {
 } from "./components/track-grid-table";
 export { EMPTY_METERS, parseMeterFrame } from "./utils/meter-frame";
 export type { MeterSnapshot, MeterSlotReading } from "./utils/meter-frame";
-export { MeterStore } from "./utils/meter-store";
+export { createMeterStore, type MeterStore } from "./utils/meter-store";
 export type { MeterStoreOptions } from "./utils/meter-store";
 export type {
   MeterSocketEvent,

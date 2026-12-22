@@ -1,18 +1,17 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 
-import { MeterStore } from "../../grid";
-import { MeterLink, type RemoteLinkSnapshot } from "../utils/meter-link";
+import { createMeterStore } from "../../grid";
+import { createMeterLink, type RemoteLinkSnapshot } from "../utils/meter-link";
 
 export function useRemoteLink(url: string): RemoteLinkSnapshot {
-  const [link] = useState(
-    () =>
-      new MeterLink(
-        new MeterStore({
-          url,
-          reconnectBaseMs: 250,
-          reconnectMaxMs: 2000,
-        }),
-      ),
+  const [link] = useState(() =>
+    createMeterLink(
+      createMeterStore({
+        url,
+        reconnectBaseMs: 250,
+        reconnectMaxMs: 2000,
+      }),
+    ),
   );
 
   useEffect(() => {

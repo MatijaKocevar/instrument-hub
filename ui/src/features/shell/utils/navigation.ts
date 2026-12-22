@@ -1,5 +1,5 @@
 import type { ConnectionPhase } from "../../../state/store";
-import type { ShellRoute } from "../../../state/router";
+import type { ShellRoute } from "../../../state/utils/router";
 
 export interface NavItem {
   readonly route: ShellRoute;

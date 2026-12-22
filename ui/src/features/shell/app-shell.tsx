@@ -1,7 +1,7 @@
 import { variantClass } from "../../class-variants";
 import type { ReactElement } from "react";
 
-import type { RouterState } from "../../state/router";
+import type { RouterState } from "../../state/utils/router";
 import { useArrangementEngine } from "../arrangement";
 import {
   useConnectionToasts,
@@ -21,6 +21,7 @@ import {
   NARROW_BREAKPOINT,
   useViewportWidth,
 } from "./hooks/use-viewport-width";
+import * as actions from "../../state/actions";
 
 export interface AppShellProps {
   readonly router: RouterState;
@@ -34,9 +35,9 @@ export function AppShell({
   const shell = useShellData(router);
   const width = useViewportWidth(viewportWidth);
   const narrow = width < NARROW_BREAKPOINT;
-  const { app, store, state, grid, instrumentPatch } = shell;
+  const { app, state, grid, instrumentPatch } = shell;
 
-  useArrangementEngine(router.route, state, store);
+  useArrangementEngine(router.route, state);
 
   useConnectionToasts(app.phase, app.error);
   useGridStatusToasts(grid.pluginPage);
@@ -51,7 +52,7 @@ export function AppShell({
     prefetch: shell.prefetchRoute,
     phase: app.phase,
     lanEnabled: app.pairing?.lanEnabled === true,
-    paired: store.token !== null,
+    paired: actions.token() !== null,
     version: shell.version,
   };
 

@@ -1,10 +1,11 @@
 import type { ReactElement } from "react";
 
 import { GridView, metersUrlFor } from "../../grid";
-import { masterStagePath, type RouterState } from "../../../state/router";
+import { masterStagePath, type RouterState } from "../../../state/utils/router";
 import { InstrumentPanel } from "./instrument-panel";
 import { LatencyIndicator } from "./latency-indicator";
 import type { ShellData } from "../hooks/use-shell-data";
+import * as actions from "../../../state/actions";
 
 export function GridRoute({
   router,
@@ -13,7 +14,7 @@ export function GridRoute({
   readonly router: RouterState;
   readonly shell: ShellData;
 }): ReactElement {
-  const { app, state, grid, store, master } = shell;
+  const { app, state, grid, master } = shell;
 
   return (
     <div
@@ -29,7 +30,7 @@ export function GridRoute({
       <div className="flex flex-[0_0_46%] min-w-[0] min-h-[15rem] max-[900px]:flex-none max-[900px]:h-[24rem] stage__mixer">
         <GridView
           model={grid}
-          metersUrl={metersUrlFor(store.baseUrl, store.token)}
+          metersUrl={metersUrlFor(actions.baseUrl(), actions.token())}
           loading={state === null}
           masterGain={state?.settings.masterGain ?? 1}
           masterBalance={state?.settings.masterBalance ?? 0}
@@ -38,34 +39,34 @@ export function GridRoute({
           onSelectTrack={(index) => {
             if (master) router.navigate("/grid");
 
-            void store.selectTrack(index);
+            void actions.selectTrack(index);
           }}
           onToggleTrackFx={(index, hot) => {
-            void store.toggleTrackFx(index, hot);
+            void actions.toggleTrackFx(index, hot);
           }}
           onSetTrackVolume={(index, gain) => {
-            void store.setTrackVolume(index, gain);
+            void actions.setTrackVolume(index, gain);
           }}
           onRenameTrack={(index, name) => {
-            void store.renameTrack(index, name);
+            void actions.renameTrack(index, name);
           }}
           onPanChange={(slot, pan) => {
-            void store.updatePatch(slot, { pan });
+            void actions.updatePatch(slot, { pan });
           }}
           onMuteChange={(slot, mute) => {
-            void store.updatePatch(slot, { mute });
+            void actions.updatePatch(slot, { mute });
           }}
           onSoloChange={(slot, solo) => {
-            void store.updatePatch(slot, { solo });
+            void actions.updatePatch(slot, { solo });
           }}
           onSetMasterGain={(gain) => {
-            void store.setMasterGain(gain);
+            void actions.setMasterGain(gain);
           }}
           onSetMasterBalance={(balance) => {
-            void store.setMasterBalance(balance);
+            void actions.setMasterBalance(balance);
           }}
           onToggleMasterFx={(index, bypassed) => {
-            void store.setMasterFxBypass(index, bypassed);
+            void actions.setMasterFxBypass(index, bypassed);
           }}
           onOpenMaster={() => {
             router.navigate(masterStagePath());

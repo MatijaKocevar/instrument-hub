@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 
-import type { ConnectionPhase } from "../../../state/snapshot";
+import type { ConnectionPhase } from "../../../state/types/snapshot";
 import type { ArrangementEngineSummary } from "../types/arrangement-types";
 
 interface ArrangementStatusProps {

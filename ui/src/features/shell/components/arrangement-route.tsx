@@ -1,16 +1,17 @@
 import { useEffect } from "react";
 import type { ReactElement } from "react";
 
-import { projectStatusOf } from "../../../state/project-status";
+import { projectStatusOf } from "../../../state/utils/project-status";
 import { ArrangementPage } from "../../arrangement";
 import type { ShellData } from "../hooks/use-shell-data";
+import * as actions from "../../../state/actions";
 
 export function ArrangementRoute({
   shell,
 }: {
   readonly shell: ShellData;
 }): ReactElement {
-  const { app, state, store } = shell;
+  const { app, state } = shell;
   const revision = state?.arrangement?.revision ?? null;
   const clipCount = state?.arrangement?.clipCount ?? null;
   const projectPath = state?.project?.path ?? "";
@@ -19,16 +20,16 @@ export function ArrangementRoute({
   useEffect(() => {
     if (revision === null) return;
 
-    void store.loadArrangement();
-  }, [clipCount, projectPath, revision, store]);
+    void actions.loadArrangement();
+  }, [clipCount, projectPath, revision]);
 
   useEffect(() => {
-    void store.loadRecordingSpool();
-  }, [projectPath, recoverableTakes, store]);
+    void actions.loadRecordingSpool();
+  }, [projectPath, recoverableTakes]);
 
   useEffect(() => {
     const onFocus = (): void => {
-      void store.loadArrangement();
+      void actions.loadArrangement();
     };
 
     window.addEventListener("focus", onFocus);
@@ -36,7 +37,7 @@ export function ArrangementRoute({
     return () => {
       window.removeEventListener("focus", onFocus);
     };
-  }, [store]);
+  }, []);
 
   const project = projectStatusOf(state, app.projectBusy);
 
@@ -58,58 +59,62 @@ export function ArrangementRoute({
       spoolLoading={app.spoolLoading}
       spoolError={app.spoolError}
       spoolBusyTakeId={app.spoolBusyTakeId}
-      onRecoverTake={(takeId) => store.recoverRecordingTake(takeId)}
-      onDiscardTake={(takeId) => store.discardRecordingTake(takeId)}
+      onRecoverTake={(takeId) => actions.recoverRecordingTake(takeId)}
+      onDiscardTake={(takeId) => actions.discardRecordingTake(takeId)}
       onReloadSpool={() => {
-        void store.loadRecordingSpool();
+        void actions.loadRecordingSpool();
       }}
       onRetry={() => {
-        void store.enterArrangement();
+        void actions.enterArrangement();
       }}
       onReloadMidi={() => {
-        void store.loadMidi();
+        void actions.loadMidi();
       }}
       onSetMidiInput={(index, midiInput) =>
-        store.setTrackMidiInput(index, midiInput)
+        actions.setTrackMidiInput(index, midiInput)
       }
       onRenameTrack={(index, name) => {
-        void store.renameTrack(index, name);
+        void actions.renameTrack(index, name);
       }}
       onSetTrackMute={(slot, muted) => {
-        void store.updatePatch(slot, { mute: muted });
+        void actions.updatePatch(slot, { mute: muted });
       }}
       onSetTrackSolo={(slot, solo) => {
-        void store.updatePatch(slot, { solo });
+        void actions.updatePatch(slot, { solo });
       }}
       onLoadPeaks={(assetId, force) => {
-        void store.loadArrangementPeaks(assetId, force === true);
+        void actions.loadArrangementPeaks(assetId, force === true);
       }}
-      onUpdateTransport={(patch) => store.updateTransport(patch)}
+      onUpdateTransport={(patch) => actions.updateTransport(patch)}
       onPatchTrack={(trackId, patch) =>
-        store.patchArrangementTrack(trackId, patch)
+        actions.patchArrangementTrack(trackId, patch)
       }
-      onSetSnapTicks={(snapTicks) => store.setArrangementSnapTicks(snapTicks)}
-      onUndo={() => store.undoArrangement()}
-      onRedo={() => store.redoArrangement()}
-      onStartRecording={() => store.startRecording()}
-      onStopRecording={() => store.stopRecording()}
-      onMoveClip={(clipId, move) => store.moveArrangementClip(clipId, move)}
+      onSetSnapTicks={(snapTicks) => actions.setArrangementSnapTicks(snapTicks)}
+      onUndo={() => actions.undoArrangement()}
+      onRedo={() => actions.redoArrangement()}
+      onStartRecording={() => actions.startRecording()}
+      onStopRecording={() => actions.stopRecording()}
+      onMoveClip={(clipId, move) => actions.moveArrangementClip(clipId, move)}
       onUpdateClip={(clipId, patch) =>
-        store.updateArrangementClip(clipId, patch)
+        actions.updateArrangementClip(clipId, patch)
       }
-      onDeleteClip={(clipId) => store.deleteArrangementClip(clipId)}
+      onDeleteClip={(clipId) => actions.deleteArrangementClip(clipId)}
       onSplitClip={(clipId, splitTick) =>
-        store.splitArrangementClip(clipId, splitTick)
+        actions.splitArrangementClip(clipId, splitTick)
       }
       onDuplicateClip={(clipId, duplicate) =>
-        store.duplicateArrangementClip(clipId, duplicate)
+        actions.duplicateArrangementClip(clipId, duplicate)
       }
-      onCreateClip={(clip) => store.createArrangementClip(clip)}
+      onCreateClip={(clip) => actions.createArrangementClip(clip)}
       onReplaceNotes={(clipId, notes) =>
-        store.replaceArrangementClipNotes(clipId, notes)
+        actions.replaceArrangementClipNotes(clipId, notes)
       }
       onQuantizeNotes={(clipId, gridTicks, quantizeDurations) =>
-        store.quantizeArrangementClipNotes(clipId, gridTicks, quantizeDurations)
+        actions.quantizeArrangementClipNotes(
+          clipId,
+          gridTicks,
+          quantizeDurations,
+        )
       }
     />
   );

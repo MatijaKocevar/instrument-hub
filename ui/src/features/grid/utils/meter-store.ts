@@ -5,7 +5,7 @@ import {
   type MeterSlotReading,
 } from "./meter-frame";
 import { defaultSocketFactory, type MeterSocketFactory } from "./meter-socket";
-import { MeterTransport } from "./meter-transport";
+import { createMeterTransport } from "./meter-transport";
 
 export interface MeterStoreOptions {
   url: string;
@@ -14,52 +14,24 @@ export interface MeterStoreOptions {
   reconnectMaxMs?: number;
 }
 
-export class MeterStore {
-  private readonly listeners = new Set<() => void>();
-  private readonly transport: MeterTransport;
+export interface MeterStore {
+  getSnapshot(): MeterSnapshot;
+  subscribe(listener: () => void): () => void;
+  start(): void;
+  stop(): void;
+}
 
-  private snapshot: MeterSnapshot = EMPTY_METERS;
+export function createMeterStore(options: MeterStoreOptions): MeterStore {
+  const listeners = new Set<() => void>();
+  let snapshot: MeterSnapshot = EMPTY_METERS;
 
-  constructor(options: MeterStoreOptions) {
-    this.transport = new MeterTransport({
-      url: options.url,
-      socketFactory: options.socketFactory ?? defaultSocketFactory,
-      reconnectBaseMs: options.reconnectBaseMs ?? 250,
-      reconnectMaxMs: options.reconnectMaxMs ?? 5000,
-      onOpen: () => {
-        this.patch({ connected: true });
-      },
-      onMessage: (data) => {
-        this.ingest(data);
-      },
-      onDisconnect: () => {
-        this.patch({ connected: false, slots: {}, masterPeak: 0 });
-      },
-    });
-  }
+  const patch = (change: Partial<MeterSnapshot>): void => {
+    snapshot = { ...snapshot, ...change };
 
-  getSnapshot = (): MeterSnapshot => this.snapshot;
-
-  subscribe = (listener: () => void): (() => void) => {
-    this.listeners.add(listener);
-
-    return () => {
-      this.listeners.delete(listener);
-    };
+    for (const listener of listeners) listener();
   };
 
-  start(): void {
-    this.transport.start();
-  }
-
-  stop(): void {
-    this.transport.stop();
-
-    if (this.snapshot !== EMPTY_METERS)
-      this.patch({ connected: false, slots: {}, masterPeak: 0 });
-  }
-
-  ingest(value: unknown): boolean {
+  const ingest = (value: unknown): boolean => {
     const frame = parseMeterFrame(value);
 
     if (frame === null) return false;
@@ -68,7 +40,7 @@ export class MeterStore {
 
     for (const reading of frame.slots) slots[reading.slot] = reading;
 
-    this.patch({
+    patch({
       sequence: frame.sequence,
       timestampMs: frame.timestampMs,
       masterPeak: frame.masterPeak,
@@ -76,11 +48,43 @@ export class MeterStore {
     });
 
     return true;
-  }
+  };
 
-  private patch(change: Partial<MeterSnapshot>): void {
-    this.snapshot = { ...this.snapshot, ...change };
+  const transport = createMeterTransport({
+    url: options.url,
+    socketFactory: options.socketFactory ?? defaultSocketFactory,
+    reconnectBaseMs: options.reconnectBaseMs ?? 250,
+    reconnectMaxMs: options.reconnectMaxMs ?? 5000,
+    onOpen: () => {
+      patch({ connected: true });
+    },
+    onMessage: (data) => {
+      ingest(data);
+    },
+    onDisconnect: () => {
+      patch({ connected: false, slots: {}, masterPeak: 0 });
+    },
+  });
 
-    for (const listener of this.listeners) listener();
-  }
+  return {
+    getSnapshot(): MeterSnapshot {
+      return snapshot;
+    },
+    subscribe(listener: () => void): () => void {
+      listeners.add(listener);
+
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    start(): void {
+      transport.start();
+    },
+    stop(): void {
+      transport.stop();
+
+      if (snapshot !== EMPTY_METERS)
+        patch({ connected: false, slots: {}, masterPeak: 0 });
+    },
+  };
 }

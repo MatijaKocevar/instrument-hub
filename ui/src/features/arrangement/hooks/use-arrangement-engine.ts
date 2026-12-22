@@ -1,13 +1,12 @@
 import { useEffect, useRef } from "react";
 
 import type { ControlState } from "../../../api/client";
-import type { ShellRoute } from "../../../state/router";
-import type { AppStore } from "../../../state/store";
+import type { ShellRoute } from "../../../state/utils/router";
+import * as actions from "../../../state/actions";
 
 export function useArrangementEngine(
   route: ShellRoute,
   state: ControlState | null,
-  store: AppStore,
 ): void {
   const pendingLeave = useRef(false);
   const safe =
@@ -25,13 +24,13 @@ export function useArrangementEngine(
 
     if (projectPath.length === 0 || arrangementActive) return;
 
-    void store.enterArrangement();
-  }, [arrangementActive, projectPath, route, store]);
+    void actions.enterArrangement();
+  }, [arrangementActive, projectPath, route]);
 
   useEffect(() => {
     if (route === "arrangement" || !pendingLeave.current || !safe) return;
 
     pendingLeave.current = false;
-    void store.leaveArrangementIfSafe();
-  }, [route, safe, store]);
+    void actions.leaveArrangementIfSafe();
+  }, [route, safe]);
 }

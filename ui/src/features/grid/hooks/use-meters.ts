@@ -1,10 +1,10 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 
-import { MeterStore, type MeterStoreOptions } from "../utils/meter-store";
+import { createMeterStore, type MeterStoreOptions } from "../utils/meter-store";
 import type { MeterSnapshot } from "../utils/meter-frame";
 
 export function useMeters(options: MeterStoreOptions): MeterSnapshot {
-  const [store] = useState(() => new MeterStore(options));
+  const [store] = useState(() => createMeterStore(options));
 
   useEffect(() => {
     store.start();

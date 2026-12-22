@@ -3,13 +3,14 @@ import type { ReactElement } from "react";
 import { AudioSettingsPanel, WifiMidiPanel } from "../../audio-settings";
 import { MidiPanel } from "../../midi";
 import type { ShellData } from "../hooks/use-shell-data";
+import * as actions from "../../../state/actions";
 
 export function AudioRoute({
   shell,
 }: {
   readonly shell: ShellData;
 }): ReactElement {
-  const { app, state, store } = shell;
+  const { app, state } = shell;
 
   return (
     <section
@@ -25,22 +26,22 @@ export function AudioRoute({
         wizardBusy={app.audioWizardBusy}
         loading={state === null && app.audio === null}
         onChange={(patch) => {
-          void store.updateAudio(patch);
+          void actions.updateAudio(patch);
         }}
         onMeasure={(source) => {
-          void store.measureLatency(source);
+          void actions.measureLatency(source);
         }}
         onRecommend={() => {
-          void store.recommendAudioSetup();
+          void actions.recommendAudioSetup();
         }}
         onApplySetup={() => {
-          void store.applyAudioSetup();
+          void actions.applyAudioSetup();
         }}
         onDismissSetup={() => {
-          store.dismissAudioWizard();
+          actions.dismissAudioWizard();
         }}
         onRetry={() => {
-          void store.refresh();
+          void actions.refresh();
         }}
         wifiPanel={
           <WifiMidiPanel
@@ -48,7 +49,7 @@ export function AudioRoute({
             audio={app.audio}
             busy={app.midiBusy}
             onMeasure={(id) => {
-              void store.measureMidiLatency(id);
+              void actions.measureMidiLatency(id);
             }}
           />
         }
@@ -59,10 +60,10 @@ export function AudioRoute({
             busy={app.midiBusy}
             loading={app.midi === null}
             onChangeInput={(patch) => {
-              void store.updateMidiInput(patch);
+              void actions.updateMidiInput(patch);
             }}
             onRefreshMidi={() => {
-              void store.refreshMidi();
+              void actions.refreshMidi();
             }}
           />
         }

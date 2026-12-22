@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 
-import { useAppSelector, useAppStore } from "../../state/app-store";
+import { useAppSelector } from "../../state/app-store";
+import * as actions from "../../state/actions";
 import { ToastCard } from "./components/toast-card";
 
 export interface ToastViewportProps {
@@ -10,7 +11,6 @@ export interface ToastViewportProps {
 export function ToastViewport({
   surface = "desktop",
 }: ToastViewportProps): ReactElement {
-  const store = useAppStore();
   const toasts = useAppSelector((state) => state.toasts);
 
   return (
@@ -26,7 +26,7 @@ export function ToastViewport({
           className="min-h-[28px] p-[2px_9px] [border:1px_solid_var(--ih-border)] rounded-[999px] [background:var(--ih-shell)] text-[var(--ih-muted)] [font:inherit] text-[11px] font-semibold cursor-pointer pointer-events-auto shadow-[var(--ih-shadow)] [&:hover]:[border-color:var(--ih-border-strong)] [&:hover]:[background:var(--ih-panel-raised)] [&:hover]:text-[var(--ih-text-bright)] max-[900px]:self-end [.toast-stack[data-surface=remote]_&]:self-end toast-stack__clear"
           type="button"
           data-testid="toast-clear-all"
-          onClick={store.clearToasts}
+          onClick={actions.clearToasts}
         >
           Clear all
         </button>
@@ -37,7 +37,7 @@ export function ToastViewport({
           <ToastCard
             key={toast.id}
             toast={toast}
-            onDismiss={store.dismissToast}
+            onDismiss={actions.dismissToast}
           />
         ))}
       </div>

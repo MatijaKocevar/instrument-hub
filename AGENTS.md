@@ -227,9 +227,11 @@ the wrong thing. Optimise for comprehension, not for fewer files.
   per-feature CSS files or CSS folders. The only stylesheet is
   `ui/src/styles.css` (Tailwind entry, theme/base layer, keyframes).
 - Global state is the Zustand store in `ui/src/state/`. Components read
-  state through `useAppSelector` selectors, never a whole-snapshot context;
-  do not reintroduce a React context store provider or a hand-rolled store
-  core.
+  state through `useAppSelector` selectors and call exported functions from
+  `ui/src/state/actions.ts`; do not add class-based stores or action layers,
+  React context store providers, or hand-rolled store cores. Keep `state/`
+  grouped: root store/lifecycle/barrel files, `actions/` topic modules,
+  `runtime/` polling/sync services, `types/` shared types, `utils/` helpers.
 - Generated code (`ui/src/api/schema.d.ts`) and `third_party/` are exempt.
 
 C++ formatting is owned by `.clang-format`; run `scripts/format.sh --changed`

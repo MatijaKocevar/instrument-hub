@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { WakeLockController } from "../utils/wake-lock-controller";
+import { createWakeLockController } from "../utils/wake-lock-controller";
 import type {
   WakeLockCapableNavigator,
   WakeLockStatus,
@@ -18,7 +18,7 @@ export function useWakeLock(
         ? null
         : (navigator as unknown as WakeLockCapableNavigator));
 
-    const controller = new WakeLockController({
+    const controller = createWakeLockController({
       navigator: target,
       onStatus: setStatus,
     });

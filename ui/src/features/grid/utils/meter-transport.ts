@@ -10,89 +10,88 @@ export interface MeterTransportOptions {
   readonly onDisconnect: () => void;
 }
 
-export class MeterTransport {
-  private readonly options: MeterTransportOptions;
-  private socket: MeterSocketLike | null = null;
-  private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
-  private reconnectDelayMs: number;
-  private running = false;
+export interface MeterTransport {
+  start(): void;
+  stop(): void;
+}
 
-  constructor(options: MeterTransportOptions) {
-    this.options = options;
-    this.reconnectDelayMs = options.reconnectBaseMs;
-  }
+export function createMeterTransport(
+  options: MeterTransportOptions,
+): MeterTransport {
+  let socket: MeterSocketLike | null = null;
+  let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  let reconnectDelayMs = options.reconnectBaseMs;
+  let running = false;
 
-  start(): void {
-    if (this.running) return;
+  const scheduleReconnect = (): void => {
+    if (!running || reconnectTimer !== null) return;
 
-    this.running = true;
-    this.connect();
-  }
+    const delay = reconnectDelayMs;
+    reconnectDelayMs = Math.min(options.reconnectMaxMs, reconnectDelayMs * 2);
 
-  stop(): void {
-    this.running = false;
+    reconnectTimer = setTimeout(() => {
+      reconnectTimer = null;
+      connect();
+    }, delay);
+  };
 
-    if (this.reconnectTimer !== null) {
-      clearTimeout(this.reconnectTimer);
-      this.reconnectTimer = null;
-    }
+  const connect = (): void => {
+    if (!running || options.url.length === 0) return;
 
-    const socket = this.socket;
-    this.socket = null;
-    socket?.close();
-  }
-
-  private connect(): void {
-    if (!this.running || this.options.url.length === 0) return;
-
-    let socket: MeterSocketLike;
+    let nextSocket: MeterSocketLike;
 
     try {
-      socket = this.options.socketFactory(this.options.url);
+      nextSocket = options.socketFactory(options.url);
     } catch {
-      this.scheduleReconnect();
+      scheduleReconnect();
       return;
     }
 
-    this.socket = socket;
+    socket = nextSocket;
 
-    socket.addEventListener("open", () => {
-      if (this.socket !== socket) return;
+    nextSocket.addEventListener("open", () => {
+      if (socket !== nextSocket) return;
 
-      this.reconnectDelayMs = this.options.reconnectBaseMs;
-      this.options.onOpen();
+      reconnectDelayMs = options.reconnectBaseMs;
+      options.onOpen();
     });
 
-    socket.addEventListener("message", (event) => {
-      if (this.socket !== socket) return;
+    nextSocket.addEventListener("message", (event) => {
+      if (socket !== nextSocket) return;
 
-      this.options.onMessage(event.data);
+      options.onMessage(event.data);
     });
 
     const disconnect = (): void => {
-      if (this.socket !== socket) return;
+      if (socket !== nextSocket) return;
 
-      this.socket = null;
-      this.options.onDisconnect();
-      this.scheduleReconnect();
+      socket = null;
+      options.onDisconnect();
+      scheduleReconnect();
     };
 
-    socket.addEventListener("close", disconnect);
-    socket.addEventListener("error", disconnect);
-  }
+    nextSocket.addEventListener("close", disconnect);
+    nextSocket.addEventListener("error", disconnect);
+  };
 
-  private scheduleReconnect(): void {
-    if (!this.running || this.reconnectTimer !== null) return;
+  return {
+    start(): void {
+      if (running) return;
 
-    const delay = this.reconnectDelayMs;
-    this.reconnectDelayMs = Math.min(
-      this.options.reconnectMaxMs,
-      this.reconnectDelayMs * 2,
-    );
+      running = true;
+      connect();
+    },
+    stop(): void {
+      running = false;
 
-    this.reconnectTimer = setTimeout(() => {
-      this.reconnectTimer = null;
-      this.connect();
-    }, delay);
-  }
+      if (reconnectTimer !== null) {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+      }
+
+      const current = socket;
+      socket = null;
+      current?.close();
+    },
+  };
 }

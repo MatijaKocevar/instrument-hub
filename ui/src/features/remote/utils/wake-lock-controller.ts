@@ -1,114 +1,111 @@
 import type {
-  WakeLockCapableNavigator,
   WakeLockControllerOptions,
   WakeLockSentinelLike,
   WakeLockStatus,
 } from "../types/wake-lock-types";
 
-export class WakeLockController {
-  private readonly navigator: WakeLockCapableNavigator | null;
-  private readonly onStatus: ((status: WakeLockStatus) => void) | undefined;
+export interface WakeLockController {
+  start(): Promise<WakeLockStatus>;
+  release(): Promise<void>;
+  visibilityChanged(visible?: boolean): Promise<WakeLockStatus>;
+}
 
-  private sentinel: WakeLockSentinelLike | null = null;
-  private statusValue: WakeLockStatus = "idle";
-  private started = false;
-  private requesting: Promise<WakeLockStatus> | null = null;
+export function createWakeLockController(
+  options: WakeLockControllerOptions = {},
+): WakeLockController {
+  const navigatorLike = options.navigator ?? null;
+  const onStatus = options.onStatus;
+  let sentinel: WakeLockSentinelLike | null = null;
+  let statusValue: WakeLockStatus = "idle";
+  let started = false;
+  let requesting: Promise<WakeLockStatus> | null = null;
 
-  constructor(options: WakeLockControllerOptions = {}) {
-    this.navigator = options.navigator ?? null;
-    this.onStatus = options.onStatus;
-  }
+  const set = (status: WakeLockStatus): void => {
+    if (statusValue === status) return;
 
-  get status(): WakeLockStatus {
-    return this.statusValue;
-  }
+    statusValue = status;
+    onStatus?.(status);
+  };
 
-  start(): Promise<WakeLockStatus> {
-    this.started = true;
+  const acquire = (): Promise<WakeLockStatus> => {
+    if (!started) return Promise.resolve(statusValue);
 
-    return this.acquire();
-  }
-
-  acquire(): Promise<WakeLockStatus> {
-    if (!this.started) return Promise.resolve(this.statusValue);
-
-    const api = this.navigator?.wakeLock;
+    const api = navigatorLike?.wakeLock;
 
     if (api === undefined) {
-      this.set("unavailable");
+      set("unavailable");
       return Promise.resolve("unavailable");
     }
 
-    if (this.sentinel !== null && !this.sentinel.released) {
-      this.set("active");
+    if (sentinel !== null && !sentinel.released) {
+      set("active");
       return Promise.resolve("active");
     }
 
-    if (this.requesting !== null) return this.requesting;
+    if (requesting !== null) return requesting;
 
-    this.set("requesting");
+    set("requesting");
 
-    this.requesting = Promise.resolve()
+    requesting = Promise.resolve()
       .then(() => api.request("screen"))
-      .then((sentinel) => {
-        this.sentinel = sentinel;
+      .then((nextSentinel) => {
+        sentinel = nextSentinel;
 
-        sentinel.addEventListener?.("release", () => {
-          if (this.sentinel === sentinel) this.sentinel = null;
+        nextSentinel.addEventListener?.("release", () => {
+          if (sentinel === nextSentinel) sentinel = null;
 
-          if (this.started) this.set("idle");
+          if (started) set("idle");
         });
 
-        this.set("active");
+        set("active");
         return "active" as const;
       })
       .catch(() => {
-        this.sentinel = null;
-        this.set("denied");
+        sentinel = null;
+        set("denied");
         return "denied" as const;
       })
       .finally(() => {
-        this.requesting = null;
+        requesting = null;
       });
 
-    return this.requesting;
-  }
+    return requesting;
+  };
 
-  async release(): Promise<void> {
-    this.started = false;
+  return {
+    start(): Promise<WakeLockStatus> {
+      started = true;
 
-    const sentinel = this.sentinel;
-    this.sentinel = null;
-    this.set("idle");
+      return acquire();
+    },
+    async release(): Promise<void> {
+      started = false;
 
-    if (sentinel !== null && !sentinel.released) {
-      try {
-        await sentinel.release();
-      } catch {}
-    }
-  }
+      const current = sentinel;
+      sentinel = null;
+      set("idle");
 
-  visibilityChanged(visible = true): Promise<WakeLockStatus> {
-    if (!this.started) return Promise.resolve(this.statusValue);
+      if (current !== null && !current.released) {
+        try {
+          await current.release();
+        } catch {}
+      }
+    },
+    visibilityChanged(visible = true): Promise<WakeLockStatus> {
+      if (!started) return Promise.resolve(statusValue);
 
-    if (!visible) {
-      const sentinel = this.sentinel;
-      this.sentinel = null;
-      this.set("idle");
+      if (!visible) {
+        const current = sentinel;
+        sentinel = null;
+        set("idle");
 
-      if (sentinel !== null && !sentinel.released)
-        void sentinel.release().catch(() => {});
+        if (current !== null && !current.released)
+          void current.release().catch(() => {});
 
-      return Promise.resolve("idle");
-    }
+        return Promise.resolve("idle");
+      }
 
-    return this.acquire();
-  }
-
-  private set(status: WakeLockStatus): void {
-    if (this.statusValue === status) return;
-
-    this.statusValue = status;
-    this.onStatus?.(status);
-  }
+      return acquire();
+    },
+  };
 }

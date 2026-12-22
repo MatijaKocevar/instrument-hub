@@ -6,7 +6,7 @@ import { createControlApi } from "./api/client";
 import { loadPairingToken } from "./features/pairing";
 import { RemoteRoute, isRemotePath } from "./features/remote";
 import { ToastViewport } from "./features/toasts";
-import { AppStore } from "./state/store";
+import { initializeAppStore, refresh, start } from "./state/store";
 import "./styles.css";
 
 function defaultApiBaseUrl(): string {
@@ -22,7 +22,7 @@ const token = import.meta.env.VITE_API_TOKEN ?? loadPairingToken();
 
 const isRemoteRoute = isRemotePath(window.location.pathname);
 
-const store = new AppStore(createControlApi({ baseUrl: apiBaseUrl, token }), {
+initializeAppStore(createControlApi({ baseUrl: apiBaseUrl, token }), {
   storage: typeof localStorage === "undefined" ? null : localStorage,
 });
 
@@ -38,13 +38,13 @@ createRoot(container).render(
   </StrictMode>,
 );
 
-store.start();
+start();
 
 if (typeof window !== "undefined") {
   window.addEventListener("online", () => {
-    void store.refresh();
+    void refresh();
   });
   window.addEventListener("focus", () => {
-    void store.refresh();
+    void refresh();
   });
 }

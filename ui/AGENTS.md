@@ -19,7 +19,9 @@ Rules for `ui/src/` in addition to the repository `AGENTS.md`.
   `features/`. `src/styles.css` is the only stylesheet and holds the
   Tailwind imports, base/theme variables, and keyframes.
 - Global state is the Zustand store in `src/state/app-store.ts`. Use
-  `useAppSelector` with focused selectors for state and `useAppStore` for
-  actions. Do not add React context store providers.
+  `useAppSelector` with focused selectors for state and exported functions
+  from `src/state/actions.ts` for actions. Do not add class-based stores or
+  action layers, or React context store providers. Keep `src/state/`
+  grouped as root files, `actions/`, `runtime/`, `types/`, and `utils/`.
 - Run `pnpm typecheck` and `pnpm run build` in `ui/` after changes. Do not
   create test files or test tooling.

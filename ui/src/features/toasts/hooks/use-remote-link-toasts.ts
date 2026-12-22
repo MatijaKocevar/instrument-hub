@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 
-import { useAppStore } from "../../../state/app-store";
+import * as actions from "../../../state/actions";
 import type { RemoteConnection, RemoteLinkSnapshot } from "../../remote";
 
 const KEY = "remote-link";
@@ -9,7 +9,6 @@ export function useRemoteLinkToasts(
   connection: RemoteConnection,
   link: RemoteLinkSnapshot | null,
 ): void {
-  const store = useAppStore();
   const wasLost = useRef(false);
   const lost =
     connection !== "offline" &&
@@ -19,7 +18,7 @@ export function useRemoteLinkToasts(
 
   useEffect(() => {
     if (connection === "offline") {
-      if (wasLost.current) store.dismissToastKey(KEY);
+      if (wasLost.current) actions.dismissToastKey(KEY);
 
       wasLost.current = false;
       return;
@@ -27,7 +26,7 @@ export function useRemoteLinkToasts(
 
     if (lost) {
       wasLost.current = true;
-      store.notify({
+      actions.notify({
         severity: "warning",
         title: "Live link lost",
         detail: "Reconnecting automatically — the set list stays usable.",
@@ -40,10 +39,10 @@ export function useRemoteLinkToasts(
     if (!wasLost.current) return;
 
     wasLost.current = false;
-    store.resolveToast(KEY, {
+    actions.resolveToast(KEY, {
       severity: "success",
       title: "Live link restored",
       key: KEY,
     });
-  }, [connection, lost, store]);
+  }, [connection, lost]);
 }

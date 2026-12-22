@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { loadMidiClientId } from "../utils/client-id";
-import { MidiLatency } from "../utils/midi-latency";
-import { MidiTelemetry } from "../utils/midi-telemetry";
+import { createMidiLatency } from "../utils/midi-latency";
+import {
+  createMidiTelemetry,
+  type MidiTelemetry,
+} from "../utils/midi-telemetry";
 import { useMidiAccess, type MidiPermission } from "./use-midi-access";
 import {
   useMidiBridgeLink,
@@ -38,8 +41,8 @@ export function useMidiBridgeController(
 ): MidiBridgeController {
   const clientId = useMemo(() => loadMidiClientId(), []);
   const access = useMidiAccess();
-  const telemetry = useMemo(() => new MidiTelemetry(), []);
-  const latency = useMemo(() => new MidiLatency(), []);
+  const telemetry = useMemo(() => createMidiTelemetry(), []);
+  const latency = useMemo(() => createMidiLatency(), []);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [bridgeOn, setBridgeOnState] = useState(false);
 

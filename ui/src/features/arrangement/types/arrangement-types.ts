@@ -15,8 +15,8 @@ import type {
   ControlTransportPatch,
   ControlWaveformPeak,
 } from "../../../api/client";
-import type { ConnectionPhase } from "../../../state/snapshot";
-import type { ProjectStatus } from "../../../state/project-status";
+import type { ConnectionPhase } from "../../../state/types/snapshot";
+import type { ProjectStatus } from "../../../state/utils/project-status";
 
 export type TrackRecordMode = "midi" | "audio";
 

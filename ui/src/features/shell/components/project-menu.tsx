@@ -1,8 +1,9 @@
 import { variantClass } from "../../../class-variants";
 import { useEffect, useRef, useState, type ReactElement } from "react";
 
-import { projectStatusOf } from "../../../state/project-status";
+import { projectStatusOf } from "../../../state/utils/project-status";
 import type { ShellData } from "../hooks/use-shell-data";
+import * as actions from "../../../state/actions";
 
 type ProjectPanel = "none" | "recent";
 
@@ -11,7 +12,7 @@ export function ProjectMenu({
 }: {
   readonly shell: ShellData;
 }): ReactElement {
-  const { app, state, store } = shell;
+  const { app, state } = shell;
   const recentlyUsed = app.project?.recent ?? [];
   const busy = app.projectBusy;
   const status = projectStatusOf(state, busy);
@@ -132,7 +133,7 @@ export function ProjectMenu({
                 className="self-start p-[2px_7px] [border:1px_solid_rgb(217_97_97_/_45%)] rounded-[4px] [background:transparent] text-[#f3c6c6] [font:inherit] text-[11px] cursor-pointer [&:hover]:[border-color:#efb0b0] project-menu__error-button"
                 data-testid="project-retry-save"
                 onClick={() => {
-                  void store.saveProject();
+                  void actions.saveProject();
                   closeMenu();
                 }}
               >
@@ -158,7 +159,7 @@ export function ProjectMenu({
           disabled={busy || recordingActive}
           title={recordingActive ? recordingHint : undefined}
           onClick={() => {
-            void store.newProject();
+            void actions.newProject();
             closeMenu();
           }}
         >
@@ -172,7 +173,7 @@ export function ProjectMenu({
           disabled={busy || recordingActive}
           title={recordingActive ? recordingHint : undefined}
           onClick={() => {
-            void store.openProjectDialog();
+            void actions.openProjectDialog();
             closeMenu();
           }}
         >
@@ -192,7 +193,7 @@ export function ProjectMenu({
                 : "Save project"
           }
           onClick={() => {
-            void store.saveProject();
+            void actions.saveProject();
             closeMenu();
           }}
         >
@@ -233,7 +234,7 @@ export function ProjectMenu({
                 : "Save project as…"
           }
           onClick={() => {
-            void store.saveProjectAsDialog();
+            void actions.saveProjectAsDialog();
             closeMenu();
           }}
         >
@@ -253,7 +254,7 @@ export function ProjectMenu({
                 : "Close project"
           }
           onClick={() => {
-            void store.closeProject();
+            void actions.closeProject();
             closeMenu();
           }}
         >
@@ -280,7 +281,7 @@ export function ProjectMenu({
                     disabled={busy || recordingActive}
                     title={recordingActive ? recordingHint : undefined}
                     onClick={() => {
-                      void store.openProject(entry.path);
+                      void actions.openProject(entry.path);
                       closeMenu();
                     }}
                   >

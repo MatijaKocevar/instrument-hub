@@ -2,6 +2,7 @@ import type { ReactElement } from "react";
 
 import { followsArmedSlot, InstrumentPage, MasterPage } from "../../instrument";
 import type { ShellData } from "../hooks/use-shell-data";
+import * as actions from "../../../state/actions";
 
 export function InstrumentPanel({
   shell,
@@ -10,7 +11,6 @@ export function InstrumentPanel({
 }): ReactElement {
   const {
     app,
-    store,
     state,
     armedSlot,
     master,
@@ -30,22 +30,22 @@ export function InstrumentPanel({
         balance={state?.settings.masterBalance ?? 0}
         loading={state === null}
         onAddInsert={(insert) => {
-          void store.addMasterFxInsert(insert);
+          void actions.addMasterFxInsert(insert);
         }}
         onRemoveInsert={(index) => {
-          void store.removeMasterFxInsert(index);
+          void actions.removeMasterFxInsert(index);
         }}
         onToggleBypass={(index, bypassed) => {
-          void store.setMasterFxBypass(index, bypassed);
+          void actions.setMasterFxBypass(index, bypassed);
         }}
         onMoveInsert={(from, to) => {
-          void store.moveMasterFxInsert(from, to);
+          void actions.moveMasterFxInsert(from, to);
         }}
         onUpdateInsert={(index, update) => {
-          void store.updateMasterFxInsert(index, update);
+          void actions.updateMasterFxInsert(index, update);
         }}
         onRetryChain={() => {
-          void store.loadMasterFxChain({ force: true });
+          void actions.loadMasterFxChain({ force: true });
         }}
       />
     );
@@ -70,41 +70,41 @@ export function InstrumentPanel({
       track={track}
       loading={state === null}
       onSourceChange={(slot, source) => {
-        void store.changeInstrumentSource(slot, source);
+        void actions.changeInstrumentSource(slot, source);
       }}
       onOpenEditor={(slot) => {
-        void store.openInstrumentEditor(slot);
+        void actions.openInstrumentEditor(slot);
       }}
       onReloadPlugin={(slot) => {
-        void store.reloadInstrumentPlugin(slot);
+        void actions.reloadInstrumentPlugin(slot);
       }}
       onCaptureState={(slot) => {
-        void store.savePatchSound(slot);
+        void actions.savePatchSound(slot);
       }}
       onAddInsert={(slot, insert) => {
-        void store.addFxInsert(slot, insert);
+        void actions.addFxInsert(slot, insert);
       }}
       onRemoveInsert={(slot, index) => {
-        void store.removeFxInsert(slot, index);
+        void actions.removeFxInsert(slot, index);
       }}
       onToggleBypass={(slot, index, bypassed) => {
-        void store.updateFxInsert(slot, index, { bypassed });
+        void actions.updateFxInsert(slot, index, { bypassed });
       }}
       onMoveInsert={(slot, from, to) => {
-        void store.moveFxInsert(slot, from, to);
+        void actions.moveFxInsert(slot, from, to);
       }}
       onUpdateInsert={(slot, index, update) => {
-        void store.updateFxInsert(slot, index, update);
+        void actions.updateFxInsert(slot, index, update);
       }}
-      onReadTuner={(slot, index) => store.getTuner(slot, index)}
+      onReadTuner={(slot, index) => actions.getTuner(slot, index)}
       onRetryChain={(slot) => {
-        void store.loadFxChain(slot, { force: true });
+        void actions.loadFxChain(slot, { force: true });
       }}
       onAssignHotFx={(trackIndex, hot, insertId) => {
-        void store.assignTrackHotFx(trackIndex, hot, insertId);
+        void actions.assignTrackHotFx(trackIndex, hot, insertId);
       }}
       onRenameTrack={(trackIndex, name) => {
-        void store.renameTrack(trackIndex, name);
+        void actions.renameTrack(trackIndex, name);
       }}
     />
   );

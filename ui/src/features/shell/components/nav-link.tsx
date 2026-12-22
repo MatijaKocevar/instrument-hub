@@ -1,7 +1,7 @@
 import { utilityClasses } from "../../../class-variants";
 import type { ReactElement } from "react";
 
-import { pathForRoute, type ShellRoute } from "../../../state/router";
+import { pathForRoute, type ShellRoute } from "../../../state/utils/router";
 import { RouteIcon } from "./route-icon";
 import type { NavItem } from "../utils/navigation";
 

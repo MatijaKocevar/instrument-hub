@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 
 import type { ControlPatch } from "../../../api/client";
-import { useAppStore } from "../../../state/app-store";
+import * as actions from "../../../state/actions";
 
 interface PatchError {
   readonly slot: number;
@@ -9,7 +9,6 @@ interface PatchError {
 }
 
 export function usePatchStatusToasts(patch: ControlPatch | null): void {
-  const store = useAppStore();
   const previous = useRef<PatchError | null>(null);
 
   useEffect(() => {
@@ -17,7 +16,7 @@ export function usePatchStatusToasts(patch: ControlPatch | null): void {
     const slot = patch?.slot ?? -1;
 
     if (prior !== null && prior.slot !== slot)
-      store.dismissToastKey(`patch:${String(prior.slot)}`);
+      actions.dismissToastKey(`patch:${String(prior.slot)}`);
 
     previous.current =
       patch === null ? null : { slot, error: patch.error ?? "" };
@@ -28,7 +27,7 @@ export function usePatchStatusToasts(patch: ControlPatch | null): void {
 
     if (error.length > 0) {
       if (prior === null || prior.slot !== slot || prior.error !== error) {
-        store.notify({
+        actions.notify({
           severity: "error",
           title: "Instrument problem",
           detail: error,
@@ -40,11 +39,11 @@ export function usePatchStatusToasts(patch: ControlPatch | null): void {
     }
 
     if (prior !== null && prior.slot === slot && prior.error.length > 0) {
-      store.resolveToast(`patch:${String(slot)}`, {
+      actions.resolveToast(`patch:${String(slot)}`, {
         severity: "success",
         title: "Instrument ready",
         key: `patch:${String(slot)}`,
       });
     }
-  }, [patch, store]);
+  }, [patch]);
 }

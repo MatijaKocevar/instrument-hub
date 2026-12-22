@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 
-import type { RouterState } from "../../../state/router";
+import type { RouterState } from "../../../state/utils/router";
 import { ArrangementRoute } from "./arrangement-route";
 import { AudioRoute } from "./audio-route";
 import { GridRoute } from "./grid-route";

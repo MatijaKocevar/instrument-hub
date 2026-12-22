@@ -7,7 +7,8 @@ import {
   type ReactElement,
 } from "react";
 
-import { useAppSelector, useAppStore } from "../../state/app-store";
+import { useAppSelector } from "../../state/app-store";
+import * as actions from "../../state/actions";
 import { MidiBridgeStage } from "../midi-bridge";
 import { useMidiBridgeController } from "../midi-bridge/hooks/use-midi-bridge-controller";
 import { codeFromSearch, PairingGate } from "../pairing";
@@ -40,10 +41,9 @@ export function RemoteRoute(): ReactElement {
   const unauthorized = useAppSelector((state) => state.unauthorized);
   const pairing = useAppSelector((state) => state.pairing);
   const pairingBusy = useAppSelector((state) => state.pairingBusy);
-  const store = useAppStore();
   const midiBridge = useMidiBridgeController({
-    baseUrl: store.baseUrl,
-    token: store.token,
+    baseUrl: actions.baseUrl(),
+    token: actions.token(),
   });
 
   useConnectionToasts(phase, error);
@@ -64,14 +64,14 @@ export function RemoteRoute(): ReactElement {
   useEffect(() => {
     if (
       initialCode === null ||
-      store.token !== null ||
+      actions.token() !== null ||
       attempted.current === initialCode
     )
       return;
 
     attempted.current = initialCode;
-    void store.pair(initialCode);
-  }, [initialCode, store]);
+    void actions.pair(initialCode);
+  }, [initialCode]);
 
   useEffect(() => {
     if (unauthorized || typeof window === "undefined") return;
@@ -104,7 +104,7 @@ export function RemoteRoute(): ReactElement {
         busy={pairingBusy}
         initialCode={initialCode}
         onPair={(code) => {
-          void store.pair(code);
+          void actions.pair(code);
         }}
       />
     );

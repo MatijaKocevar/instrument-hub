@@ -1,4 +1,4 @@
-import { MeterStore } from "../../grid";
+import type { MeterStore } from "../../grid";
 
 export interface RemoteLinkSnapshot {
   readonly connected: boolean;
@@ -18,6 +18,13 @@ export interface MeterLinkOptions {
   now?: () => number;
 }
 
+export interface MeterLink {
+  getSnapshot(): RemoteLinkSnapshot;
+  subscribe(listener: () => void): () => void;
+  start(): void;
+  stop(): void;
+}
+
 function sameLink(a: RemoteLinkSnapshot, b: RemoteLinkSnapshot): boolean {
   return (
     a.connected === b.connected &&
@@ -35,76 +42,73 @@ export function linkPhase(link: RemoteLinkSnapshot | null): string {
   return link.everConnected ? "lost" : "connecting";
 }
 
-export class MeterLink {
-  private readonly meters: MeterStore;
-  private readonly now: () => number;
-  private readonly listeners = new Set<() => void>();
+export function createMeterLink(
+  meters: MeterStore,
+  options: MeterLinkOptions = {},
+): MeterLink {
+  const now = options.now ?? (() => Date.now());
+  const listeners = new Set<() => void>();
+  let snapshot: RemoteLinkSnapshot = INITIAL_LINK;
+  let unsubscribe: (() => void) | null = null;
+  let lastLiveAt: number | null = null;
+  let wasConnected = false;
 
-  private snapshot: RemoteLinkSnapshot = INITIAL_LINK;
-  private unsubscribe: (() => void) | null = null;
-  private lastLiveAt: number | null = null;
-  private wasConnected = false;
+  const publish = (next: RemoteLinkSnapshot): void => {
+    if (sameLink(snapshot, next)) return;
 
-  constructor(meters: MeterStore, options: MeterLinkOptions = {}) {
-    this.meters = meters;
-    this.now = options.now ?? (() => Date.now());
-  }
+    snapshot = next;
 
-  getSnapshot = (): RemoteLinkSnapshot => this.snapshot;
-
-  subscribe = (listener: () => void): (() => void) => {
-    this.listeners.add(listener);
-
-    return () => {
-      this.listeners.delete(listener);
-    };
+    for (const listener of listeners) listener();
   };
 
-  start(): void {
-    if (this.unsubscribe !== null) return;
+  const sync = (): void => {
+    const metersSnapshot = meters.getSnapshot();
 
-    this.unsubscribe = this.meters.subscribe(this.sync);
-    this.sync();
-    this.meters.start();
-  }
+    if (metersSnapshot.connected) lastLiveAt = now();
 
-  stop(): void {
-    this.unsubscribe?.();
-    this.unsubscribe = null;
-
-    this.meters.stop();
-
-    this.lastLiveAt = null;
-    this.wasConnected = false;
-    this.publish(INITIAL_LINK);
-  }
-
-  private sync = (): void => {
-    const meters = this.meters.getSnapshot();
-
-    if (meters.connected) this.lastLiveAt = this.now();
-
-    const failures = meters.connected
+    const failures = metersSnapshot.connected
       ? 0
-      : this.wasConnected
-        ? this.snapshot.failures + 1
-        : this.snapshot.failures;
+      : wasConnected
+        ? snapshot.failures + 1
+        : snapshot.failures;
 
-    this.wasConnected = meters.connected;
+    wasConnected = metersSnapshot.connected;
 
-    this.publish({
-      connected: meters.connected,
-      everConnected: this.snapshot.everConnected || meters.connected,
-      lastLiveAt: this.lastLiveAt,
+    publish({
+      connected: metersSnapshot.connected,
+      everConnected: snapshot.everConnected || metersSnapshot.connected,
+      lastLiveAt,
       failures,
     });
   };
 
-  private publish(next: RemoteLinkSnapshot): void {
-    if (sameLink(this.snapshot, next)) return;
+  return {
+    getSnapshot(): RemoteLinkSnapshot {
+      return snapshot;
+    },
+    subscribe(listener: () => void): () => void {
+      listeners.add(listener);
 
-    this.snapshot = next;
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    start(): void {
+      if (unsubscribe !== null) return;
 
-    for (const listener of this.listeners) listener();
-  }
+      unsubscribe = meters.subscribe(sync);
+      sync();
+      meters.start();
+    },
+    stop(): void {
+      unsubscribe?.();
+      unsubscribe = null;
+
+      meters.stop();
+
+      lastLiveAt = null;
+      wasConnected = false;
+      publish(INITIAL_LINK);
+    },
+  };
 }

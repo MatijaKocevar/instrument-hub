@@ -41,49 +41,48 @@ function summarize(samples: readonly number[]): Summary | null {
   return { p50: at(0.5), p95: at(0.95) };
 }
 
-export class MidiLatency implements MidiProbeSink {
-  private browserSamples: number[] = [];
-  private rttSamples: number[] = [];
-  private pendingRtt: number[] = [];
-  private pendingBrowser: number[] = [];
-  private sampleCount = 0;
+export function createMidiLatency(): MidiProbeSink {
+  let browserSamples: number[] = [];
+  let rttSamples: number[] = [];
+  let pendingRtt: number[] = [];
+  let pendingBrowser: number[] = [];
+  let sampleCount = 0;
 
-  recordEvent(startedAt: number, eventTimeStamp: number): void {
-    const queued = startedAt - eventTimeStamp;
+  return {
+    recordEvent(startedAt: number, eventTimeStamp: number): void {
+      const queued = startedAt - eventTimeStamp;
 
-    if (queued < 0 || queued >= 2000) return;
+      if (queued < 0 || queued >= 2000) return;
 
-    add(this.browserSamples, queued);
-    add(this.pendingBrowser, queued);
-  }
+      add(browserSamples, queued);
+      add(pendingBrowser, queued);
+    },
+    recordRtt(rttMs: number): void {
+      if (!Number.isFinite(rttMs) || rttMs < 0) return;
 
-  recordRtt(rttMs: number): void {
-    if (!Number.isFinite(rttMs) || rttMs < 0) return;
+      add(rttSamples, rttMs);
+      add(pendingRtt, rttMs);
+      sampleCount += 1;
+    },
+    report(): LatencyReport | null {
+      if (pendingRtt.length === 0 && pendingBrowser.length === 0) return null;
 
-    add(this.rttSamples, rttMs);
-    add(this.pendingRtt, rttMs);
-    this.sampleCount += 1;
-  }
+      const rtt = summarize(rttSamples);
+      const browser = summarize(browserSamples);
+      const report: LatencyReport = {
+        rttMs: rtt?.p50 ?? 0,
+        p95Ms: rtt?.p95 ?? 0,
+        browserMs: browser?.p50 ?? 0,
+        browserP95Ms: browser?.p95 ?? 0,
+        samples: sampleCount,
+        rtt: pendingRtt,
+        browser: pendingBrowser,
+      };
 
-  report(): LatencyReport | null {
-    if (this.pendingRtt.length === 0 && this.pendingBrowser.length === 0)
-      return null;
+      pendingRtt = [];
+      pendingBrowser = [];
 
-    const rtt = summarize(this.rttSamples);
-    const browser = summarize(this.browserSamples);
-    const report: LatencyReport = {
-      rttMs: rtt?.p50 ?? 0,
-      p95Ms: rtt?.p95 ?? 0,
-      browserMs: browser?.p50 ?? 0,
-      browserP95Ms: browser?.p95 ?? 0,
-      samples: this.sampleCount,
-      rtt: this.pendingRtt,
-      browser: this.pendingBrowser,
-    };
-
-    this.pendingRtt = [];
-    this.pendingBrowser = [];
-
-    return report;
-  }
+      return report;
+    },
+  };
 }

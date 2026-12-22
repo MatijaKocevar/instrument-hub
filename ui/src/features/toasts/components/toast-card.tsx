@@ -1,7 +1,7 @@
 import { variantClass } from "../../../class-variants";
 import { useState, type ReactElement } from "react";
 
-import type { Toast } from "../../../state/toast-types";
+import type { Toast } from "../../../state/types/toast-types";
 import { ToastIcon } from "./toast-icon";
 import { useAutoDismiss } from "../hooks/use-auto-dismiss";
 

@@ -2,7 +2,8 @@ export { RemoteRoute } from "./remote-route";
 export { RemoteView, type RemoteViewProps } from "./components/remote-view";
 export {
   INITIAL_LINK,
-  MeterLink,
+  createMeterLink,
+  type MeterLink,
   type MeterLinkOptions,
   type RemoteLinkSnapshot,
 } from "./utils/meter-link";
@@ -27,7 +28,10 @@ export {
 } from "./utils/theme";
 export { useRemoteLink } from "./hooks/use-remote-link";
 export { useWakeLock } from "./hooks/use-wake-lock";
-export { WakeLockController } from "./utils/wake-lock-controller";
+export {
+  createWakeLockController,
+  type WakeLockController,
+} from "./utils/wake-lock-controller";
 export type {
   WakeLockCapableNavigator,
   WakeLockControllerOptions,

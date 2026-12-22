@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState, type ReactElement } from "react";
 
 import { metersUrlFor } from "../../grid";
-import { useAppSelector, useAppStore } from "../../../state/app-store";
+import { useAppSelector } from "../../../state/app-store";
+import * as actions from "../../../state/actions";
 import { useRemoteLinkToasts } from "../../toasts";
 import { RemoteView } from "./remote-view";
 import { remoteFromState } from "../utils/model";
@@ -28,12 +29,11 @@ export function RemoteStage({
 }): ReactElement {
   const state = useAppSelector((snapshot) => snapshot.state);
   const phase = useAppSelector((snapshot) => snapshot.phase);
-  const store = useAppStore();
   const model = useMemo(() => remoteFromState(state), [state]);
 
   const metersUrl = useMemo(
-    () => metersUrlFor(store.baseUrl, store.token),
-    [store.baseUrl, store.token],
+    () => metersUrlFor(actions.baseUrl(), actions.token()),
+    [actions.baseUrl(), actions.token()],
   );
   const link = useRemoteLink(metersUrl);
   const wakeLock = useWakeLock();
@@ -46,7 +46,7 @@ export function RemoteStage({
 
   useEffect(() => {
     const onVisibilityChange = (): void => {
-      if (document.visibilityState === "visible") void store.refresh();
+      if (document.visibilityState === "visible") void actions.refresh();
     };
 
     document.addEventListener("visibilitychange", onVisibilityChange);
@@ -54,7 +54,7 @@ export function RemoteStage({
     return () => {
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [store]);
+  }, []);
 
   const toggleContrast = (): void => {
     setContrast((current) => {
@@ -75,7 +75,7 @@ export function RemoteStage({
       wakeLock={wakeLock}
       onToggleContrast={toggleContrast}
       onSelect={(slot) => {
-        void store.armSlot(slot);
+        void actions.armSlot(slot);
       }}
       onOpenMidi={onOpenMidi}
       midiOn={midiOn}

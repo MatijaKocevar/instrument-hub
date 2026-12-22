@@ -1,12 +1,11 @@
 import { useEffect, useRef } from "react";
 
-import { useAppStore } from "../../../state/app-store";
+import * as actions from "../../../state/actions";
 import type { GridPageStatus } from "../../grid";
 
 const KEY = "instruments";
 
 export function useGridStatusToasts(page: GridPageStatus | null): void {
-  const store = useAppStore();
   const previous = useRef<string | null>(null);
 
   useEffect(() => {
@@ -21,7 +20,7 @@ export function useGridStatusToasts(page: GridPageStatus | null): void {
     previous.current = status;
 
     if (status === "recovering") {
-      store.notify({
+      actions.notify({
         severity: "warning",
         title: "Restoring instruments…",
         detail:
@@ -35,7 +34,7 @@ export function useGridStatusToasts(page: GridPageStatus | null): void {
     }
 
     if (status === "failed") {
-      store.notify({
+      actions.notify({
         severity: "error",
         title: "Instruments unavailable",
         detail:
@@ -49,11 +48,11 @@ export function useGridStatusToasts(page: GridPageStatus | null): void {
     }
 
     if (prior === "recovering" || prior === "failed") {
-      store.resolveToast(KEY, {
+      actions.resolveToast(KEY, {
         severity: "success",
         title: "Instruments ready",
         key: KEY,
       });
     }
-  }, [page?.error, page?.status, store]);
+  }, [page?.error, page?.status]);
 }

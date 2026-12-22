@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 
-import type { Toast, ToastSeverity } from "../../../state/toast-types";
+import type { Toast, ToastSeverity } from "../../../state/types/toast-types";
 
 const DURATION_MS: Record<ToastSeverity, number> = {
   error: 10_000,

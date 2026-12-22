@@ -2,13 +2,14 @@ import type { ReactElement } from "react";
 
 import { PluginsPage } from "../../plugins";
 import type { ShellData } from "../hooks/use-shell-data";
+import * as actions from "../../../state/actions";
 
 export function PluginsRoute({
   shell,
 }: {
   readonly shell: ShellData;
 }): ReactElement {
-  const { app, store, pluginAssignments } = shell;
+  const { app, pluginAssignments } = shell;
 
   return (
     <PluginsPage
@@ -17,10 +18,10 @@ export function PluginsRoute({
       unavailable={app.pluginError !== null}
       busy={app.pluginBusy}
       onRescan={() => {
-        void store.rescanPlugins();
+        void actions.rescanPlugins();
       }}
       onReload={() => {
-        void store.loadPlugins();
+        void actions.loadPlugins();
       }}
     />
   );

@@ -2,7 +2,7 @@ import type { ReactElement } from "react";
 
 import { RemoteRoute } from "./features/remote";
 import { AppShell } from "./features/shell";
-import { useRouter } from "./state/router";
+import { useRouter } from "./state/utils/router";
 
 interface AppProps {
   readonly initialPath?: string;

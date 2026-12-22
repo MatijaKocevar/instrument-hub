@@ -7,32 +7,42 @@ export interface MidiTelemetrySnapshot {
 
 const INITIAL: MidiTelemetrySnapshot = { count: 0, lastEvent: "—" };
 
-export class MidiTelemetry {
-  private snapshot: MidiTelemetrySnapshot = INITIAL;
-  private readonly listeners = new Set<() => void>();
+export interface MidiTelemetry {
+  getSnapshot(): MidiTelemetrySnapshot;
+  subscribe(listener: () => void): () => void;
+  record(data: Uint8Array): void;
+  reset(lastEvent: string): void;
+}
 
-  getSnapshot = (): MidiTelemetrySnapshot => this.snapshot;
+export function createMidiTelemetry(): MidiTelemetry {
+  let snapshot: MidiTelemetrySnapshot = INITIAL;
+  const listeners = new Set<() => void>();
 
-  subscribe = (listener: () => void): (() => void) => {
-    this.listeners.add(listener);
+  const publish = (next: MidiTelemetrySnapshot): void => {
+    snapshot = next;
 
-    return () => {
-      this.listeners.delete(listener);
-    };
+    for (const listener of listeners) listener();
   };
 
-  record(data: Uint8Array): void {
-    this.snapshot = {
-      count: this.snapshot.count + 1,
-      lastEvent: describeMidiData(data),
-    };
+  return {
+    getSnapshot(): MidiTelemetrySnapshot {
+      return snapshot;
+    },
+    subscribe(listener: () => void): () => void {
+      listeners.add(listener);
 
-    for (const listener of this.listeners) listener();
-  }
-
-  reset(lastEvent: string): void {
-    this.snapshot = { count: 0, lastEvent };
-
-    for (const listener of this.listeners) listener();
-  }
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    record(data: Uint8Array): void {
+      publish({
+        count: snapshot.count + 1,
+        lastEvent: describeMidiData(data),
+      });
+    },
+    reset(lastEvent: string): void {
+      publish({ count: 0, lastEvent });
+    },
+  };
 }

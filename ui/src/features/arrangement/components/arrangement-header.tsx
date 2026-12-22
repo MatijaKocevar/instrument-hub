@@ -1,7 +1,7 @@
 import { variantClass } from "../../../class-variants";
 import type { ReactElement } from "react";
 
-import type { ProjectStatus } from "../../../state/project-status";
+import type { ProjectStatus } from "../../../state/utils/project-status";
 import type { ArrangementEngineSummary } from "../types/arrangement-types";
 
 interface ArrangementHeaderProps {

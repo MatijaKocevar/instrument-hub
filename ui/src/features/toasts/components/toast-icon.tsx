@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 
-import type { ToastSeverity } from "../../../state/toast-types";
+import type { ToastSeverity } from "../../../state/types/toast-types";
 
 export interface ToastIconProps {
   readonly severity: ToastSeverity;

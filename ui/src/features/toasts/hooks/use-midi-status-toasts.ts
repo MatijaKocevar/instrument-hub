@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 
 import type { ControlMidiState } from "../../../api/client";
-import { useAppStore } from "../../../state/app-store";
+import * as actions from "../../../state/actions";
 
 interface InputError {
   readonly name: string;
@@ -11,7 +11,6 @@ interface InputError {
 const DEVICE_KEY = "midi-device";
 
 export function useMidiStatusToasts(midi: ControlMidiState | null): void {
-  const store = useAppStore();
   const previousDevice = useRef("");
   const previousInputs = useRef(new Map<string, InputError>());
 
@@ -21,7 +20,7 @@ export function useMidiStatusToasts(midi: ControlMidiState | null): void {
     previousDevice.current = deviceError;
 
     if (deviceError.length > 0 && priorDevice !== deviceError) {
-      store.notify({
+      actions.notify({
         severity: "warning",
         title: "MIDI device problem",
         detail: deviceError,
@@ -29,7 +28,7 @@ export function useMidiStatusToasts(midi: ControlMidiState | null): void {
         sticky: true,
       });
     } else if (priorDevice.length > 0 && deviceError.length === 0) {
-      store.resolveToast(DEVICE_KEY, {
+      actions.resolveToast(DEVICE_KEY, {
         severity: "success",
         title: "MIDI ready",
         key: DEVICE_KEY,
@@ -49,7 +48,7 @@ export function useMidiStatusToasts(midi: ControlMidiState | null): void {
 
       if (prior?.error === input.error) continue;
 
-      store.notify({
+      actions.notify({
         severity: "warning",
         title: `MIDI input · ${input.name}`,
         detail: input.error,
@@ -59,9 +58,9 @@ export function useMidiStatusToasts(midi: ControlMidiState | null): void {
     }
 
     for (const id of previousInputs.current.keys()) {
-      if (!next.has(id)) store.dismissToastKey(`midi-input:${id}`);
+      if (!next.has(id)) actions.dismissToastKey(`midi-input:${id}`);
     }
 
     previousInputs.current = next;
-  }, [midi, store]);
+  }, [midi]);
 }
