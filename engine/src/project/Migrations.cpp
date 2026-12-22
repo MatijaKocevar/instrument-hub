@@ -104,6 +104,21 @@ bool migrateV2ToV3(juce::var& root, juce::String& error) {
     return true;
 }
 
+juce::var makeDefaultLoop() {
+    auto loop = juce::var(new juce::DynamicObject());
+    loop.getDynamicObject()->setProperty("enabled", false);
+    loop.getDynamicObject()->setProperty("startTick", static_cast<juce::int64>(0));
+    loop.getDynamicObject()->setProperty("endTick", static_cast<juce::int64>(4 * 4 * 960));
+    return loop;
+}
+
+juce::var makeDefaultTimeSignature() {
+    auto signature = juce::var(new juce::DynamicObject());
+    signature.getDynamicObject()->setProperty("numerator", 4);
+    signature.getDynamicObject()->setProperty("denominator", 4);
+    return signature;
+}
+
 bool migrateV4ToV5(juce::var& root, juce::String& error) {
     auto* set = root.getDynamicObject();
 
@@ -112,44 +127,61 @@ bool migrateV4ToV5(juce::var& root, juce::String& error) {
         return false;
     }
 
-    if (!set->hasProperty("arrangement")) {
-        auto arrangement = juce::var(new juce::DynamicObject());
-        auto* arrangementObject = arrangement.getDynamicObject();
+    auto* arrangement = set->getProperties().getVarPointer("arrangement");
 
-        auto settings = juce::var(new juce::DynamicObject());
-        settings.getDynamicObject()->setProperty("snapTicks", static_cast<juce::int64>(240));
-        arrangementObject->setProperty("settings", settings);
-        arrangementObject->setProperty("tracks", juce::Array<juce::var>());
-        arrangementObject->setProperty("clips", juce::Array<juce::var>());
-        set->setProperty("arrangement", arrangement);
+    if (arrangement == nullptr || !arrangement->isObject()) {
+        auto created = juce::var(new juce::DynamicObject());
+        set->setProperty("arrangement", created);
+        arrangement = set->getProperties().getVarPointer("arrangement");
     }
+
+    auto* arrangementObject = arrangement->getDynamicObject();
+    auto* settings = arrangementObject->getProperties().getVarPointer("settings");
+
+    if (settings == nullptr || !settings->isObject()) {
+        auto createdSettings = juce::var(new juce::DynamicObject());
+        arrangementObject->setProperty("settings", createdSettings);
+        settings = arrangementObject->getProperties().getVarPointer("settings");
+    }
+
+    auto* settingsObject = settings->getDynamicObject();
+
+    if (!settingsObject->hasProperty("snapTicks"))
+        settingsObject->setProperty("snapTicks", static_cast<juce::int64>(240));
+
+    if (!settingsObject->hasProperty("recordingLatencyCompensationMs"))
+        settingsObject->setProperty("recordingLatencyCompensationMs", 0.0);
+
+    if (!arrangementObject->hasProperty("tracks"))
+        arrangementObject->setProperty("tracks", juce::Array<juce::var>());
+
+    if (!arrangementObject->hasProperty("clips"))
+        arrangementObject->setProperty("clips", juce::Array<juce::var>());
 
     auto* transport = set->getProperties().getVarPointer("transport");
 
-    if (transport != nullptr && transport->isObject()) {
-        auto* transportObject = transport->getDynamicObject();
-
-        if (!transportObject->hasProperty("loop")) {
-            auto loop = juce::var(new juce::DynamicObject());
-            loop.getDynamicObject()->setProperty("enabled", false);
-            loop.getDynamicObject()->setProperty("startTick", static_cast<juce::int64>(0));
-            loop.getDynamicObject()->setProperty("endTick", static_cast<juce::int64>(4 * 4 * 960));
-            transportObject->setProperty("loop", loop);
-        }
-
-        if (!transportObject->hasProperty("timeSignature")) {
-            auto signature = juce::var(new juce::DynamicObject());
-            signature.getDynamicObject()->setProperty("numerator", 4);
-            signature.getDynamicObject()->setProperty("denominator", 4);
-            transportObject->setProperty("timeSignature", signature);
-        }
-
-        if (!transportObject->hasProperty("metronome"))
-            transportObject->setProperty("metronome", false);
-
-        if (!transportObject->hasProperty("countInBars"))
-            transportObject->setProperty("countInBars", 0);
+    if (transport == nullptr || !transport->isObject()) {
+        auto created = juce::var(new juce::DynamicObject());
+        created.getDynamicObject()->setProperty("bpm", 120.0);
+        created.getDynamicObject()->setProperty("positionPpq", 0.0);
+        created.getDynamicObject()->setProperty("playing", false);
+        set->setProperty("transport", created);
+        transport = set->getProperties().getVarPointer("transport");
     }
+
+    auto* transportObject = transport->getDynamicObject();
+
+    if (!transportObject->hasProperty("loop"))
+        transportObject->setProperty("loop", makeDefaultLoop());
+
+    if (!transportObject->hasProperty("timeSignature"))
+        transportObject->setProperty("timeSignature", makeDefaultTimeSignature());
+
+    if (!transportObject->hasProperty("metronome"))
+        transportObject->setProperty("metronome", false);
+
+    if (!transportObject->hasProperty("countInBars"))
+        transportObject->setProperty("countInBars", 0);
 
     return true;
 }

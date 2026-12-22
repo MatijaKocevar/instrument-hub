@@ -38,6 +38,8 @@ public:
 
     bool saveNow(juce::String* error = nullptr, bool force = false);
 
+    void retryPending();
+
     void suspend();
     void resume();
     void shutdown();

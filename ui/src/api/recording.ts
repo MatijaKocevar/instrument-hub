@@ -5,6 +5,8 @@ import type { paths } from "./schema";
 import type {
   ControlAudioAsset,
   ControlRecordingActionResponse,
+  ControlSpoolState,
+  ControlSpoolTake,
   ControlWaveformPeak,
 } from "./types";
 
@@ -14,6 +16,20 @@ export interface RecordingEndpoints {
     options?: { signal?: AbortSignal },
   ): Promise<ControlAudioAsset>;
 
+  getRecordingSpool(options?: {
+    signal?: AbortSignal;
+  }): Promise<ControlSpoolState>;
+
+  recoverRecordingTake(
+    takeId: string,
+    options?: { signal?: AbortSignal },
+  ): Promise<ControlSpoolState>;
+
+  discardRecordingTake(
+    takeId: string,
+    options?: { signal?: AbortSignal },
+  ): Promise<ControlSpoolState>;
+
   startRecording(options?: {
     signal?: AbortSignal;
   }): Promise<ControlRecordingActionResponse>;
@@ -21,6 +37,39 @@ export interface RecordingEndpoints {
   stopRecording(options?: {
     signal?: AbortSignal;
   }): Promise<ControlRecordingActionResponse>;
+}
+
+function isSpoolTake(value: unknown): value is ControlSpoolTake {
+  if (value === null || typeof value !== "object") return false;
+
+  const take = value as Partial<ControlSpoolTake>;
+
+  return (
+    typeof take.takeId === "string" &&
+    typeof take.status === "string" &&
+    typeof take.projectPath === "string" &&
+    typeof take.trackId === "string" &&
+    typeof take.wavPath === "string" &&
+    typeof take.lengthSamples === "number" &&
+    typeof take.recordedSampleRate === "number" &&
+    typeof take.recoverable === "boolean"
+  );
+}
+
+function isSpoolState(value: unknown): value is ControlSpoolState {
+  if (value === null || typeof value !== "object") return false;
+
+  const spool = value as Partial<ControlSpoolState>;
+
+  return (
+    typeof spool.projectPath === "string" &&
+    typeof spool.directory === "string" &&
+    typeof spool.journalPath === "string" &&
+    typeof spool.journalExists === "boolean" &&
+    typeof spool.recoverableTakes === "number" &&
+    Array.isArray(spool.takes) &&
+    spool.takes.every(isSpoolTake)
+  );
 }
 
 function isPeak(value: unknown): value is ControlWaveformPeak {
@@ -73,6 +122,34 @@ export function createRecordingEndpoints(
   client: Client<paths>,
   guard: RequestGuard,
 ): RecordingEndpoints {
+  const spoolAction = async (
+    takeId: string,
+    action: "recover" | "discard",
+    requestOptions?: { signal?: AbortSignal },
+  ): Promise<ControlSpoolState> => {
+    const path =
+      action === "recover"
+        ? "/recording/spool/takes/{takeId}/recover"
+        : "/recording/spool/takes/{takeId}/discard";
+    const { data, error, response } = await client.POST(path, {
+      params: { path: { takeId } },
+      body: {},
+      ...(requestOptions?.signal !== undefined
+        ? { signal: requestOptions.signal }
+        : {}),
+    });
+
+    if (data !== undefined && isSpoolState(data)) return data;
+
+    return guard.fail(
+      error,
+      response.status,
+      action === "recover"
+        ? `POST /recording/spool/takes/${takeId}/recover`
+        : `POST /recording/spool/takes/${takeId}/discard`,
+    );
+  };
+
   const recordAction = async (
     action: "start" | "stop",
     requestOptions?: { signal?: AbortSignal },
@@ -116,6 +193,24 @@ export function createRecordingEndpoints(
         `GET /recording/assets/${assetId}`,
       );
     },
+
+    async getRecordingSpool(requestOptions) {
+      const { data, error, response } = await client.GET("/recording/spool", {
+        ...(requestOptions?.signal !== undefined
+          ? { signal: requestOptions.signal }
+          : {}),
+      });
+
+      if (data !== undefined && isSpoolState(data)) return data;
+
+      return guard.fail(error, response.status, "GET /recording/spool");
+    },
+
+    recoverRecordingTake: (takeId, requestOptions) =>
+      spoolAction(takeId, "recover", requestOptions),
+
+    discardRecordingTake: (takeId, requestOptions) =>
+      spoolAction(takeId, "discard", requestOptions),
 
     startRecording: (requestOptions) => recordAction("start", requestOptions),
     stopRecording: (requestOptions) => recordAction("stop", requestOptions),

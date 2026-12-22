@@ -34,6 +34,8 @@ public:
     bool redo(std::int64_t expectedRevision, ArrangementSnapshot& out, std::string& error,
               int& status);
 
+    std::vector<std::string> referencedAudioAssetIds() const;
+
 private:
     ArrangementSnapshot snapshotLocked() const;
 

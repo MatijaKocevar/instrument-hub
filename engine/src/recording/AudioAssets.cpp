@@ -207,6 +207,27 @@ void AudioAssetStore::updateMediaPaths(const std::string& assetId, const std::st
     }
 }
 
+bool AudioAssetStore::remove(const std::string& assetId) {
+    bool removed = false;
+
+    {
+        const std::lock_guard<std::mutex> lock(mutex);
+        const auto newEnd = std::remove_if(
+            assets.begin(), assets.end(),
+            [&assetId](const Record& item) { return item.asset.summary.id == assetId; });
+
+        if (newEnd != assets.end()) {
+            assets.erase(newEnd, assets.end());
+            ++nextGeneration;
+            removed = true;
+        }
+    }
+
+    if (removed) changeRevision.fetch_add(1, std::memory_order_acq_rel);
+
+    return removed;
+}
+
 bool AudioAssetStore::find(const std::string& assetId, AudioAsset& out) const {
     const std::lock_guard<std::mutex> lock(mutex);
     const auto found = std::find_if(assets.begin(), assets.end(), [&assetId](const Record& item) {

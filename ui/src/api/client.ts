@@ -68,6 +68,8 @@ export type {
   ControlRecordingActionResponse,
   ControlRecordingState,
   ControlSettings,
+  ControlSpoolState,
+  ControlSpoolTake,
   ControlSlot,
   ControlState,
   ControlTrack,

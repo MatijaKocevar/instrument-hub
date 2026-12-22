@@ -186,6 +186,9 @@ bool SetFile::validate(juce::String& error) const {
     if (audioAssets.size() > 1024) return fail("a project can reference at most 1024 audio assets");
 
     std::set<std::string> usedAssetIds;
+    std::map<std::string, std::int64_t> assetLengths;
+    std::uint64_t totalDecodedMediaBytes = 0;
+    constexpr std::uint64_t maximumProjectDecodedMediaBytes = 2ull * 1024ull * 1024ull * 1024ull;
 
     for (const auto& asset : audioAssets) {
         if (!ihub::arrangement::isValidAssetId(asset.id))
@@ -217,15 +220,54 @@ bool SetFile::validate(juce::String& error) const {
             return fail("audio asset " + juce::String(asset.id) +
                         " lengthSamples must be non-negative");
 
+        const auto maximumFrames =
+            static_cast<std::int64_t>(ihub::media::maximumDecodedAssetBytes /
+                                      (static_cast<std::uint64_t>(asset.channels) * sizeof(float)));
+
+        if (asset.lengthSamples > maximumFrames)
+            return fail("audio asset " + juce::String(asset.id) +
+                        " lengthSamples exceeds the 256 MiB decoded media budget");
+
+        const auto assetBytes = static_cast<std::uint64_t>(asset.lengthSamples) *
+                                static_cast<std::uint64_t>(asset.channels) * sizeof(float);
+        totalDecodedMediaBytes += assetBytes;
+
+        if (totalDecodedMediaBytes > maximumProjectDecodedMediaBytes)
+            return fail("project audio media exceeds the 2 GiB decoded media budget");
+
         if (asset.peakBucketFrames < 1 || asset.peakBucketFrames > 65536)
             return fail("audio asset " + juce::String(asset.id) +
                         " peakBucketFrames is out of range");
+
+        if (asset.peaks.size() > 1'000'000)
+            return fail("audio asset " + juce::String(asset.id) +
+                        " has too many waveform peak buckets");
 
         for (const auto& peak : asset.peaks) {
             if (!std::isfinite(peak.minimum) || !std::isfinite(peak.maximum)) {
                 return fail("audio asset " + juce::String(asset.id) +
                             " contains non-finite waveform peaks");
             }
+        }
+
+        assetLengths[asset.id] = asset.lengthSamples;
+    }
+
+    for (const auto& clip : arrangement.clips) {
+        const auto* audio = std::get_if<ihub::arrangement::AudioClip>(&clip);
+        if (audio == nullptr) continue;
+
+        const auto foundAsset = assetLengths.find(audio->assetId);
+        if (foundAsset == assetLengths.end()) continue;
+
+        if (audio->sourceOffsetSamples > foundAsset->second ||
+            audio->lengthSamples > foundAsset->second - audio->sourceOffsetSamples) {
+            return fail("clip " + juce::String(audio->id) +
+                        ": sourceOffsetSamples + lengthSamples (" +
+                        juce::String(static_cast<juce::int64>(audio->sourceOffsetSamples +
+                                                              audio->lengthSamples)) +
+                        ") exceeds audio asset " + juce::String(audio->assetId) + " length " +
+                        juce::String(static_cast<juce::int64>(foundAsset->second)));
         }
     }
 

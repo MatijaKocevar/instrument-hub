@@ -91,6 +91,12 @@ bool Serializer::load(const juce::File& file, SetFile& destination, juce::String
         return false;
     }
 
+    if (file.getSize() <= 0 || file.getSize() > maximumContainerFileBytes) {
+        error =
+            "set container has an unsupported size (" + juce::String(file.getSize()) + " bytes)";
+        return false;
+    }
+
     juce::ZipFile zip(file);
 
     if (zip.getNumEntries() <= 0) {
@@ -149,6 +155,8 @@ bool Serializer::load(const juce::File& file, SetFile& destination, juce::String
     if (mappingData.getSize() > 0)
         set.mappingYaml.assign(static_cast<const char*>(mappingData.getData()),
                                mappingData.getSize());
+
+    if (!set.validate(error)) return false;
 
     if (!serializer::extractAudioMediaEntries(zip, file, set, error)) return false;
 

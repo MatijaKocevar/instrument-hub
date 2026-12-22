@@ -230,6 +230,17 @@ bool applyFxCommandTo(const FxCommand& command, const FxCommandTarget& target,
     chain = toFxChainState(snapshot);
     return true;
 }
+
+void notifyRecordingStopped(StateStore& state) {
+    const bool producedClips = !state.getRecording().finalizedClips.empty();
+    const bool dirty = state.getProjectState().dirty;
+
+    if (producedClips || dirty) state.noteArrangementEdit();
+
+    state.notifyChanged("recording", -1);
+
+    if (producedClips) state.notifyChanged("arrangement", -1);
+}
 }  // namespace
 
 void attachSession(StateStore& state, Server& server, ihub::Session& session) {
@@ -482,12 +493,7 @@ void attachSession(StateStore& state, Server& server, ihub::Session& session) {
                 return false;
             }
 
-            if (!session.getRecordingStatus().finalizedClips.empty()) {
-                state.noteArrangementEdit();
-                state.notifyChanged("arrangement", -1);
-            }
-
-            state.notifyChanged("recording", -1);
+            notifyRecordingStopped(state);
         }
 
         if (object->hasProperty("playing") && next.playing) {
@@ -607,6 +613,8 @@ void attachSession(StateStore& state, Server& server, ihub::Session& session) {
         state.setRecordingAssetProvider({});
         state.setRecordingSpoolProvider({});
         state.setRecordingSpoolReloadHandler({});
+        state.setRecordingSpoolRecoverHandler({});
+        state.setRecordingSpoolDiscardHandler({});
         state.setTrackMidiInputHandler({});
         state.setTrackMidiActivityProvider({});
     });
@@ -679,12 +687,7 @@ void attachSession(StateStore& state, Server& server, ihub::Session& session) {
                 return false;
             }
 
-            if (!session.getRecordingStatus().finalizedClips.empty()) {
-                state.noteArrangementEdit();
-                state.notifyChanged("arrangement", -1);
-            }
-
-            state.notifyChanged("recording", -1);
+            notifyRecordingStopped(state);
             state.notifyChanged("transport", -1);
         }
 
@@ -810,6 +813,24 @@ void attachSession(StateStore& state, Server& server, ihub::Session& session) {
             return true;
         });
 
+    state.setRecordingSpoolRecoverHandler(
+        [&session, &state](const std::string& takeId, std::string& error, int& status) {
+            if (!session.recoverSpoolTake(takeId, error, status)) return false;
+
+            state.noteArrangementEdit();
+            state.notifyChanged("arrangement", -1);
+            state.notifyChanged("recording", -1);
+            return true;
+        });
+
+    state.setRecordingSpoolDiscardHandler(
+        [&session, &state](const std::string& takeId, std::string& error, int& status) {
+            if (!session.discardSpoolTake(takeId, error, status)) return false;
+
+            state.notifyChanged("recording", -1);
+            return true;
+        });
+
     state.setRecordingStartHandler([&session, &state](std::string& error, int& status) {
         const bool started = session.startRecording(error, status);
 
@@ -826,11 +847,7 @@ void attachSession(StateStore& state, Server& server, ihub::Session& session) {
             return false;
         }
 
-        if (!session.getRecordingStatus().finalizedClips.empty()) {
-            state.noteArrangementEdit();
-            state.notifyChanged("arrangement", -1);
-        }
-
+        notifyRecordingStopped(state);
         return true;
     });
 

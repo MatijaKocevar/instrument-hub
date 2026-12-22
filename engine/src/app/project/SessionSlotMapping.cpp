@@ -77,7 +77,9 @@ void applyProjectSlot(const project::SlotConfig& source, SessionSlotConfig& slot
                 source.instrument.pluginFormat.empty() ? "VST3" : source.instrument.pluginFormat;
             slot.path = juce::String(source.instrument.pluginPath);
 
-            if (slot.path.isEmpty() && juce::File(juce::String(slot.pluginId)).exists())
+            if (slot.path.isEmpty() && !slot.pluginId.empty() &&
+                juce::File::isAbsolutePath(juce::String(slot.pluginId)) &&
+                juce::File(juce::String(slot.pluginId)).exists())
                 slot.path = juce::String(slot.pluginId);
 
             slot.kind = slot.path.isEmpty() ? SessionSlotKind::empty : SessionSlotKind::plugin;

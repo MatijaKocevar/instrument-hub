@@ -114,6 +114,12 @@ public:
     void setRecordingSpoolReloadHandler(RecordingSpoolReloadHandler handler);
     bool reloadRecordingSpool(ihub::recording::SpoolState& out, std::string& error);
 
+    void setRecordingSpoolRecoverHandler(RecordingSpoolTakeHandler handler);
+    bool recoverRecordingSpoolTake(const std::string& takeId, std::string& error, int& status);
+
+    void setRecordingSpoolDiscardHandler(RecordingSpoolTakeHandler handler);
+    bool discardRecordingSpoolTake(const std::string& takeId, std::string& error, int& status);
+
     void setSlotRuntimeProvider(SlotRuntimeProvider provider);
 
     ProjectSaveState getProjectState() const;
@@ -308,6 +314,8 @@ private:
     RecordingAssetProvider recordingAssetProvider;
     RecordingSpoolProvider recordingSpoolProvider;
     RecordingSpoolReloadHandler recordingSpoolReloadHandler;
+    RecordingSpoolTakeHandler recordingSpoolRecoverHandler;
+    RecordingSpoolTakeHandler recordingSpoolDiscardHandler;
     SlotRuntimeProvider slotRuntimeProvider;
     ProjectStateProvider projectStateProvider;
 

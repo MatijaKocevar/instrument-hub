@@ -84,6 +84,7 @@ juce::var spoolTakeToVar(const ihub::recording::SpoolTake& take) {
     object->setProperty("error", juce::String(take.error));
     object->setProperty("startedAtMs", static_cast<juce::int64>(take.startedAtMs));
     object->setProperty("updatedAtMs", static_cast<juce::int64>(take.updatedAtMs));
+    object->setProperty("recoverable", take.recoverable);
 
     if (!take.clipId.empty() && take.lengthSamples >= 1 && take.lengthTicks >= 1 &&
         !take.assetId.empty()) {

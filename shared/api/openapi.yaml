@@ -409,11 +409,16 @@ paths:
         use a temporary file, flush, `.bak` copy and atomic rename so autosave
         cannot leave a partial `.ihub`; finalized recording media is copied
         from `<project>.spool/` into `<project>.media/` before archiving.
-        Opening validates every media entry, extracts it atomically into
-        `<project>.media/`, then decodes asynchronously with status visible in
-        `/state.arrangement.audioAssets` and `/arrangement.audioAssets`.
-        Deleting a clip or saving never deletes shared or unreferenced media
-        files automatically.
+        Opening validates the manifest, every media entry and size budget
+        before staging media atomically into `<project>.media/`, then decodes
+        asynchronously with status visible in `/state.arrangement.audioAssets`
+        and `/arrangement.audioAssets`. A newer unknown schema version,
+        oversized container/asset or corrupt clip reference returns a clear
+        error without closing the currently open project. Saving succeeds
+        while the transport is playing; `save`, `save-as`, `close`, `new` and
+        `open` are rejected with `400` while recording is active. Explicit
+        save prunes unreferenced audio assets and their project-media files
+        only when no current or undo/redo clip references them.
       security:
         - tokenHeader: []
         - bearerAuth: []
@@ -1847,10 +1852,12 @@ paths:
         Returns the crash-safe spool journal for the current project:
         spool directory, journal path, whether the journal exists on disk, and
         all recorded takes with status `recording`, `finalized`, `interrupted`
-        or `failed`. In-progress takes that are no longer active in this
-        process are reported as `interrupted`; `recoverableTakes` counts
-        interrupted takes with an existing WAV file. Files only created by
-        this project are ever written or removed from the spool.
+        or `failed`, including project path, track, clip and asset metadata.
+        In-progress takes that are no longer active in this process are
+        reported as `interrupted`; `recoverable` marks interrupted takes that
+        belong to the current project and have a readable WAV file;
+        `recoverableTakes` counts them. Files only created by this project are
+        ever written or removed from the spool.
       security:
         - tokenHeader: []
         - bearerAuth: []
@@ -1897,6 +1904,124 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "503":
+          description: The server has no audio session attached
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /recording/spool/takes/{takeId}/recover:
+    post:
+      tags: [control]
+      operationId: recoverRecordingSpoolTake
+      summary: Restore an interrupted recording take into the arrangement
+      description: |
+        Repairs the interrupted take's WAV header, validates it against the
+        project media/duration budgets, copies it and generated waveform peaks
+        into `<project>.media/`, registers an audio asset, adds an audio clip
+        at the recorded track/start tick/length with the take's name, colour,
+        gain, fades and mute state, and marks the spool take `finalized`.
+        Rejects `409` while recording is active or when the take belongs to
+        another project / is already finalized, and `404` for an unknown take.
+        Only files created in the project spool and media directories by this
+        project are touched.
+      security:
+        - tokenHeader: []
+        - bearerAuth: []
+        - {}
+      parameters:
+        - name: takeId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecordingActionRequest"
+      responses:
+        "200":
+          description: Updated spool state after restoring the take
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpoolState"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Unknown recording take
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Recording is active, the take is finalized or belongs to another project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: The server has no audio session attached
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /recording/spool/takes/{takeId}/discard:
+    post:
+      tags: [control]
+      operationId: discardRecordingSpoolTake
+      summary: Discard an interrupted or failed recording take
+      description: |
+        Explicitly removes a non-finalized spool take created by the current
+        project from the journal and deletes only its WAV and peaks files
+        inside the project spool directory. Interrupted takes are never
+        deleted automatically; finalized takes and active recordings are
+        rejected with `409`.
+      security:
+        - tokenHeader: []
+        - bearerAuth: []
+        - {}
+      parameters:
+        - name: takeId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecordingActionRequest"
+      responses:
+        "200":
+          description: Updated spool state after discarding the take
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpoolState"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Unknown recording take
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Recording is active, the take is finalized or belongs to another project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "503":
           description: The server has no audio session attached
           content:
@@ -4794,7 +4919,7 @@ components:
         recoverableTakes:
           type: integer
           minimum: 0
-          description: Interrupted spool takes with an existing WAV file that can be recovered later.
+          description: Interrupted spool takes that belong to this project and have an existing WAV file that can be recovered later.
 
     WaveformPeak:
       type: object
@@ -4900,9 +5025,14 @@ components:
          peaksPath, startTick, lengthTicks, lengthSamples, framesCaptured,
          recordedSampleRate, recordedBpm, channels, peakBucketFrames,
          droppedFrames, glitch, trimSamples, name, colour, gainDb, fadeInTicks,
-         fadeOutTicks, muted, error, startedAtMs, updatedAtMs]
+         fadeOutTicks, muted, error, startedAtMs, updatedAtMs, recoverable]
       additionalProperties: false
       properties:
+        recoverable:
+          type: boolean
+          description: |
+            True when this interrupted take belongs to the current project and
+            has an existing WAV file that can be restored.
         takeId:
           type: string
         status:

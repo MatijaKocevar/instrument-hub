@@ -200,4 +200,22 @@ bool ArrangementModel::redo(std::int64_t expectedRevision, ArrangementSnapshot& 
     return true;
 }
 
+std::vector<std::string> ArrangementModel::referencedAudioAssetIds() const {
+    const std::lock_guard<std::mutex> lock(mutex);
+    std::set<std::string> ids;
+
+    const auto collect = [&ids](const ArrangementData& candidate) {
+        for (const auto& clip : candidate.clips) {
+            if (const auto* audio = std::get_if<AudioClip>(&clip)) ids.insert(audio->assetId);
+        }
+    };
+
+    collect(data);
+
+    for (const auto& entry : undoStack) collect(entry);
+    for (const auto& entry : redoStack) collect(entry);
+
+    return {ids.begin(), ids.end()};
+}
+
 }  // namespace ihub::arrangement

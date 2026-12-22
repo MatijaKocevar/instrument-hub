@@ -201,11 +201,16 @@ export interface paths {
          *     use a temporary file, flush, `.bak` copy and atomic rename so autosave
          *     cannot leave a partial `.ihub`; finalized recording media is copied
          *     from `<project>.spool/` into `<project>.media/` before archiving.
-         *     Opening validates every media entry, extracts it atomically into
-         *     `<project>.media/`, then decodes asynchronously with status visible in
-         *     `/state.arrangement.audioAssets` and `/arrangement.audioAssets`.
-         *     Deleting a clip or saving never deletes shared or unreferenced media
-         *     files automatically.
+         *     Opening validates the manifest, every media entry and size budget
+         *     before staging media atomically into `<project>.media/`, then decodes
+         *     asynchronously with status visible in `/state.arrangement.audioAssets`
+         *     and `/arrangement.audioAssets`. A newer unknown schema version,
+         *     oversized container/asset or corrupt clip reference returns a clear
+         *     error without closing the currently open project. Saving succeeds
+         *     while the transport is playing; `save`, `save-as`, `close`, `new` and
+         *     `open` are rejected with `400` while recording is active. Explicit
+         *     save prunes unreferenced audio assets and their project-media files
+         *     only when no current or undo/redo clip references them.
          */
         post: operations["updateProject"];
         delete?: never;
@@ -886,10 +891,12 @@ export interface paths {
          * @description Returns the crash-safe spool journal for the current project:
          *     spool directory, journal path, whether the journal exists on disk, and
          *     all recorded takes with status `recording`, `finalized`, `interrupted`
-         *     or `failed`. In-progress takes that are no longer active in this
-         *     process are reported as `interrupted`; `recoverableTakes` counts
-         *     interrupted takes with an existing WAV file. Files only created by
-         *     this project are ever written or removed from the spool.
+         *     or `failed`, including project path, track, clip and asset metadata.
+         *     In-progress takes that are no longer active in this process are
+         *     reported as `interrupted`; `recoverable` marks interrupted takes that
+         *     belong to the current project and have a readable WAV file;
+         *     `recoverableTakes` counts them. Files only created by this project are
+         *     ever written or removed from the spool.
          */
         get: operations["getRecordingSpool"];
         put?: never;
@@ -918,6 +925,58 @@ export interface paths {
          *     forced interruption or external spool change.
          */
         post: operations["reloadRecordingSpool"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recording/spool/takes/{takeId}/recover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore an interrupted recording take into the arrangement
+         * @description Repairs the interrupted take's WAV header, validates it against the
+         *     project media/duration budgets, copies it and generated waveform peaks
+         *     into `<project>.media/`, registers an audio asset, adds an audio clip
+         *     at the recorded track/start tick/length with the take's name, colour,
+         *     gain, fades and mute state, and marks the spool take `finalized`.
+         *     Rejects `409` while recording is active or when the take belongs to
+         *     another project / is already finalized, and `404` for an unknown take.
+         *     Only files created in the project spool and media directories by this
+         *     project are touched.
+         */
+        post: operations["recoverRecordingSpoolTake"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recording/spool/takes/{takeId}/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Discard an interrupted or failed recording take
+         * @description Explicitly removes a non-finalized spool take created by the current
+         *     project from the journal and deletes only its WAV and peaks files
+         *     inside the project spool directory. Interrupted takes are never
+         *     deleted automatically; finalized takes and active recordings are
+         *     rejected with `409`.
+         */
+        post: operations["discardRecordingSpoolTake"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2412,7 +2471,7 @@ export interface components {
             spoolDirectory: string;
             /** @description Path to the crash-safe recording spool journal.json. */
             spoolJournalPath: string;
-            /** @description Interrupted spool takes with an existing WAV file that can be recovered later. */
+            /** @description Interrupted spool takes that belong to this project and have an existing WAV file that can be recovered later. */
             recoverableTakes: number;
         };
         WaveformPeak: {
@@ -2460,6 +2519,11 @@ export interface components {
             assets: components["schemas"]["AudioAssetSummary"][];
         };
         SpoolTake: {
+            /**
+             * @description True when this interrupted take belongs to the current project and
+             *     has an existing WAV file that can be restored.
+             */
+            recoverable: boolean;
             takeId: string;
             /** @enum {string} */
             status: "recording" | "finalized" | "interrupted" | "failed";
@@ -5069,6 +5133,116 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            /** @description The server has no audio session attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    recoverRecordingSpoolTake: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                takeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RecordingActionRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated spool state after restoring the take */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpoolState"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description Unknown recording take */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Recording is active, the take is finalized or belongs to another project */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The server has no audio session attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    discardRecordingSpoolTake: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                takeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RecordingActionRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated spool state after discarding the take */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpoolState"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description Unknown recording take */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Recording is active, the take is finalized or belongs to another project */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             /** @description The server has no audio session attached */
             503: {
                 headers: {

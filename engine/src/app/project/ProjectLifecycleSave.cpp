@@ -64,6 +64,8 @@ bool ProjectLifecycle::saveAs(const juce::File& file, std::string& error) {
         base = std::move(loaded);
 
     session.setProjectPath(file.getFullPathName().toStdString());
+    session.cleanupUnusedAudioAssets(file.getFullPathName().toStdString());
+    state.notifyChanged("recording", -1);
     recordProject(file, true);
     notifyChanged();
     error.clear();
@@ -91,6 +93,8 @@ bool ProjectLifecycle::saveCurrent(std::string& error) {
         return false;
     }
 
+    session.cleanupUnusedAudioAssets(current->getState().path);
+    state.notifyChanged("recording", -1);
     error.clear();
     return true;
 }
@@ -116,6 +120,9 @@ bool ProjectLifecycle::closeProject(std::string& error) {
         return false;
     }
 
+    current->shutdown();
+    session.setProjectPath({});
+
     {
         const std::lock_guard<std::mutex> stateLock(stateMutex);
         autosave.reset();
@@ -124,8 +131,10 @@ bool ProjectLifecycle::closeProject(std::string& error) {
         errorState = {};
     }
 
-    current->shutdown();
-    session.setProjectPath({});
+    session.resetProjectForClose();
+    state.notifyChanged("transport", -1);
+    state.notifyChanged("arrangement", -1);
+    state.notifyChanged("recording", -1);
     notifyChanged();
     error.clear();
     return true;

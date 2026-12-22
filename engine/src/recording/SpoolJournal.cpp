@@ -1,5 +1,7 @@
 #include "SpoolJournal.h"
 
+#include "SpoolPaths.h"
+
 #include <algorithm>
 #include <cstdio>
 #include <utility>
@@ -72,6 +74,7 @@ juce::var takeToVar(const SpoolTake& take) {
     object->setProperty("error", juce::String(take.error));
     object->setProperty("startedAtMs", static_cast<juce::int64>(take.startedAtMs));
     object->setProperty("updatedAtMs", static_cast<juce::int64>(take.updatedAtMs));
+    object->setProperty("recoverable", take.recoverable);
     return value;
 }
 
@@ -112,6 +115,7 @@ SpoolTake parseTake(const juce::var& value) {
     take.error = readString(value, "error");
     take.startedAtMs = readInt64(value, "startedAtMs");
     take.updatedAtMs = readInt64(value, "updatedAtMs");
+    take.recoverable = readBool(value, "recoverable");
     return take;
 }
 
@@ -142,6 +146,13 @@ bool loadSpoolJournal(const juce::File& directory, SpoolJournal& journal, bool& 
     }
 
     journal.version = static_cast<int>(readInt64(parsed, "version", spoolJournalVersion));
+
+    if (journal.version != spoolJournalVersion) {
+        error = "unsupported recording spool journal version " + std::to_string(journal.version) +
+                " (expected " + std::to_string(spoolJournalVersion) + ")";
+        return false;
+    }
+
     journal.projectPath = readString(parsed, "projectPath");
 
     if (const auto* array = findProperty(parsed, "takes"); array != nullptr) {
@@ -236,10 +247,12 @@ SpoolState buildSpoolState(const juce::File& directory, const std::string& proje
             if (!active) take.status = "interrupted";
         }
 
-        if (take.status == "interrupted" || take.status == "recording") {
-            if (!take.wavPath.empty() && juce::File(juce::String(take.wavPath)).existsAsFile())
-                ++state.recoverableTakes;
-        }
+        take.recoverable = take.status == "interrupted" && take.lengthSamples >= 1 &&
+                           spoolTakeMatchesProject(take.projectPath, projectPath) &&
+                           !take.wavPath.empty() &&
+                           juce::File(juce::String(take.wavPath)).existsAsFile();
+
+        if (take.recoverable) ++state.recoverableTakes;
     }
 
     return state;

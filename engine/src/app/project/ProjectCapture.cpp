@@ -1,6 +1,7 @@
 #include "ProjectCapture.h"
 
 #include "PatchColours.h"
+#include "ProjectSession.h"
 #include "Session.h"
 #include "TrackLayoutSave.h"
 #include "api/StateStore.h"
@@ -28,6 +29,37 @@ project::SourceKind toSourceKind(SessionSlotKind kind) noexcept {
     }
 
     return project::SourceKind::empty;
+}
+
+project::SourceKind serializedSourceKind(const SessionSlotConfig& source) noexcept {
+    project::SourceKind kind = project::SourceKind::empty;
+
+    if (!source.instrumentKind.empty() &&
+        project::sourceKindFromString(source.instrumentKind, kind))
+        return kind;
+
+    return toSourceKind(source.kind);
+}
+
+void preservePluginStateChunk(project::SetFile& destination, const project::SetFile& base,
+                              const std::string& uuid) {
+    if (uuid.empty() || destination.findPluginState(uuid) != nullptr) return;
+
+    const auto* chunk = base.findPluginState(uuid);
+
+    if (chunk != nullptr) destination.pluginStates.push_back(*chunk);
+}
+
+void preserveFxPluginState(project::FxConfig& fx, const project::FxConfig* baseFx,
+                           project::SetFile& destination, const project::SetFile& base) {
+    if (baseFx == nullptr || fx.kind != project::FxKind::plugin ||
+        baseFx->kind != project::FxKind::plugin)
+        return;
+
+    if (baseFx->pluginState.empty() || fx.id != baseFx->id) return;
+
+    fx.pluginState = baseFx->pluginState;
+    preservePluginStateChunk(destination, base, baseFx->pluginState);
 }
 
 bool wasActive(const project::SetFile& base, int slot) noexcept {
@@ -67,10 +99,15 @@ bool captureProject(ihub::Session& session, const Api::StateStore& state,
     project::SetFile set;
     set.name = base.name.empty() ? "Untitled Set" : base.name;
     set.notes = base.notes;
-    set.mappingYaml = base.mappingYaml;
+
+    std::string resolvedMappingYaml;
+
+    if (!resolveProjectMappingYaml(base, resolvedMappingYaml, error)) return false;
+
+    set.mappingYaml = resolvedMappingYaml;
 
     if (state.getLayout() == "tracks" &&
-        !saveTrackLayoutToMapping(base.mappingYaml, state.getTracks(), set.mappingYaml, error))
+        !saveTrackLayoutToMapping(resolvedMappingYaml, state.getTracks(), set.mappingYaml, error))
         return false;
 
     const auto sources = session.copySourceConfigs();
@@ -82,6 +119,13 @@ bool captureProject(ihub::Session& session, const Api::StateStore& state,
     for (int index = 0; index < numSlots; ++index) {
         const auto source = sources[static_cast<std::size_t>(index)];
         const auto patch = state.getPatch(index);
+        const project::SlotConfig* baseSlot = nullptr;
+
+        for (const auto& candidate : base.slots)
+            if (candidate.index == index) {
+                baseSlot = &candidate;
+                break;
+            }
 
         project::SlotConfig slot;
         slot.index = index;
@@ -91,7 +135,10 @@ bool captureProject(ihub::Session& session, const Api::StateStore& state,
         slot.muted = patch.mute;
         slot.solo = patch.solo;
         slot.colorIndex = patch.colorIndex;
-        slot.colour = colourForIndex(patch.colorIndex);
+        slot.colour = baseSlot != nullptr && baseSlot->colorIndex == patch.colorIndex &&
+                              project::isValidSlotColour(baseSlot->colour)
+                          ? baseSlot->colour
+                          : colourForIndex(patch.colorIndex);
         slot.active = wasActive(base, index);
         slot.instrument.gain = slot.gain;
         slot.midiInput = source.midiInput;
@@ -103,7 +150,7 @@ bool captureProject(ihub::Session& session, const Api::StateStore& state,
             break;
         }
 
-        slot.instrument.kind = toSourceKind(source.kind);
+        slot.instrument.kind = serializedSourceKind(source);
         slot.instrument.id = patch.instrument.id.empty() ? patch.id : patch.instrument.id;
         slot.instrument.name = slot.name;
         slot.instrument.pluginFormat =
@@ -138,24 +185,44 @@ bool captureProject(ihub::Session& session, const Api::StateStore& state,
             return false;
         }
 
-        for (const auto& insert : chain.inserts) slot.fxChain.push_back(toFxConfig(insert));
+        for (std::size_t fxIndex = 0; fxIndex < chain.inserts.size(); ++fxIndex) {
+            auto fx = toFxConfig(chain.inserts[fxIndex]);
+            const project::FxConfig* baseFx =
+                baseSlot != nullptr && fxIndex < baseSlot->fxChain.size()
+                    ? &baseSlot->fxChain[fxIndex]
+                    : nullptr;
+            preserveFxPluginState(fx, baseFx, set, base);
+            slot.fxChain.push_back(std::move(fx));
+        }
 
-        if (source.kind == SessionSlotKind::plugin) {
-            juce::MemoryBlock data;
+        if (slot.instrument.kind == project::SourceKind::plugin) {
+            bool captured = false;
 
-            if (session.copyPluginStateData(index, data)) {
-                project::PluginStateChunk chunk;
-                chunk.uuid = pluginStateIdForSlot(index);
-                chunk.format = slot.instrument.pluginFormat;
-                chunk.pluginId = slot.instrument.pluginId;
-                chunk.name = slot.instrument.pluginName;
-                chunk.manufacturer = slot.instrument.pluginManufacturer;
-                chunk.version = slot.instrument.pluginVersion;
-                chunk.data = std::move(data);
+            if (source.kind == SessionSlotKind::plugin) {
+                juce::MemoryBlock data;
 
-                slot.instrument.pluginState = chunk.uuid;
-                set.pluginStates.push_back(std::move(chunk));
-            } else {
+                if (session.copyPluginStateData(index, data)) {
+                    project::PluginStateChunk chunk;
+                    chunk.uuid = pluginStateIdForSlot(index);
+                    chunk.format = slot.instrument.pluginFormat;
+                    chunk.pluginId = slot.instrument.pluginId;
+                    chunk.name = slot.instrument.pluginName;
+                    chunk.manufacturer = slot.instrument.pluginManufacturer;
+                    chunk.version = slot.instrument.pluginVersion;
+                    chunk.data = std::move(data);
+
+                    slot.instrument.pluginState = chunk.uuid;
+                    set.pluginStates.push_back(std::move(chunk));
+                    captured = true;
+                }
+            }
+
+            if (!captured && baseSlot != nullptr &&
+                baseSlot->instrument.kind == project::SourceKind::plugin &&
+                !baseSlot->instrument.pluginState.empty()) {
+                slot.instrument.pluginState = baseSlot->instrument.pluginState;
+                preservePluginStateChunk(set, base, baseSlot->instrument.pluginState);
+            } else if (!captured) {
                 slot.instrument.pluginState.clear();
             }
         }
@@ -173,7 +240,13 @@ bool captureProject(ihub::Session& session, const Api::StateStore& state,
 
     set.masterFxChain.reserve(masterChain.inserts.size());
 
-    for (const auto& insert : masterChain.inserts) set.masterFxChain.push_back(toFxConfig(insert));
+    for (std::size_t fxIndex = 0; fxIndex < masterChain.inserts.size(); ++fxIndex) {
+        auto fx = toFxConfig(masterChain.inserts[fxIndex]);
+        const project::FxConfig* baseFx =
+            fxIndex < base.masterFxChain.size() ? &base.masterFxChain[fxIndex] : nullptr;
+        preserveFxPluginState(fx, baseFx, set, base);
+        set.masterFxChain.push_back(std::move(fx));
+    }
 
     const auto transport = session.getTransport().snapshot();
     set.transport.bpm = transport.bpm;

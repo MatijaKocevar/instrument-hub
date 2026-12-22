@@ -167,6 +167,64 @@ bool StateStore::reloadRecordingSpool(ihub::recording::SpoolState& out, std::str
     return true;
 }
 
+void StateStore::setRecordingSpoolRecoverHandler(RecordingSpoolTakeHandler handler) {
+    const std::lock_guard<std::mutex> lock(mutex);
+    recordingSpoolRecoverHandler = std::move(handler);
+}
+
+bool StateStore::recoverRecordingSpoolTake(const std::string& takeId, std::string& error,
+                                           int& status) {
+    RecordingSpoolTakeHandler handler;
+
+    {
+        const std::lock_guard<std::mutex> lock(mutex);
+        handler = recordingSpoolRecoverHandler;
+    }
+
+    if (handler == nullptr) {
+        status = 503;
+        error = "no audio session is attached";
+        return false;
+    }
+
+    try {
+        return handler(takeId, error, status);
+    } catch (...) {
+        status = 400;
+        error = "the spool recovery request failed";
+        return false;
+    }
+}
+
+void StateStore::setRecordingSpoolDiscardHandler(RecordingSpoolTakeHandler handler) {
+    const std::lock_guard<std::mutex> lock(mutex);
+    recordingSpoolDiscardHandler = std::move(handler);
+}
+
+bool StateStore::discardRecordingSpoolTake(const std::string& takeId, std::string& error,
+                                           int& status) {
+    RecordingSpoolTakeHandler handler;
+
+    {
+        const std::lock_guard<std::mutex> lock(mutex);
+        handler = recordingSpoolDiscardHandler;
+    }
+
+    if (handler == nullptr) {
+        status = 503;
+        error = "no audio session is attached";
+        return false;
+    }
+
+    try {
+        return handler(takeId, error, status);
+    } catch (...) {
+        status = 400;
+        error = "the spool discard request failed";
+        return false;
+    }
+}
+
 void StateStore::setRecordingStopHandler(RecordingActionHandler handler) {
     const std::lock_guard<std::mutex> lock(mutex);
     recordingStopHandler = std::move(handler);
