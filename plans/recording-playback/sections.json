@@ -203,6 +203,46 @@
       "dependsOn": [
         "S17"
       ]
+    },
+    {
+      "id": "S19",
+      "slug": "builtin-limiter-effect",
+      "title": "Built-in limiter effect and adjustable master limiter",
+      "brief": "sections/S19.md",
+      "commit": "feat(fx): add built-in limiter and adjustable master limiter",
+      "dependsOn": [
+        "S18"
+      ]
+    },
+    {
+      "id": "S20",
+      "slug": "builtin-noise-gate-effect",
+      "title": "Built-in noise gate effect",
+      "brief": "sections/S20.md",
+      "commit": "feat(fx): add built-in noise gate effect",
+      "dependsOn": [
+        "S19"
+      ]
+    },
+    {
+      "id": "S21",
+      "slug": "builtin-deesser-effect",
+      "title": "Built-in de-esser effect",
+      "brief": "sections/S21.md",
+      "commit": "feat(fx): add built-in de-esser effect",
+      "dependsOn": [
+        "S20"
+      ]
+    },
+    {
+      "id": "S22",
+      "slug": "builtin-chorus-effect",
+      "title": "Built-in chorus effect",
+      "brief": "sections/S22.md",
+      "commit": "feat(fx): add built-in chorus effect",
+      "dependsOn": [
+        "S21"
+      ]
     }
   ],
   "verification": [
