@@ -1,9 +1,11 @@
 #include "audio/FxRack.h"
 
+#include "audio/fx/FxInsertDeEsserParameters.h"
 #include "audio/fx/FxInsertDriveParameters.h"
 #include "audio/fx/FxInsertGateParameters.h"
 #include "audio/fx/FxInsertLimiterParameters.h"
 #include "dsp/Compressor.h"
+#include "dsp/DeEsser.h"
 #include "dsp/Delay.h"
 #include "dsp/Eq.h"
 #include "dsp/Gate.h"
@@ -278,6 +280,10 @@ bool FxRack::applyParameters(InsertEffect& effect, const std::map<std::string, f
             return applyGateParameters(*static_cast<ihub::dsp::Gate*>(processor), effectParameters,
                                        error);
 
+        case FxInsertType::deesser:
+            return applyDeEsserParameters(*static_cast<ihub::dsp::DeEsser*>(processor),
+                                          effectParameters, error);
+
         case FxInsertType::tuner:
             return true;
 
@@ -327,6 +333,9 @@ std::map<std::string, float> FxRack::readParameters(const InsertEffect& effect) 
 
         case FxInsertType::gate:
             return readGateParameters(*static_cast<const ihub::dsp::Gate*>(processor));
+
+        case FxInsertType::deesser:
+            return readDeEsserParameters(*static_cast<const ihub::dsp::DeEsser*>(processor));
 
         case FxInsertType::tuner:
             return {};

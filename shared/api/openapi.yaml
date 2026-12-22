@@ -928,7 +928,7 @@ paths:
       description: |
         Creates one insert and places it at `position` (clamped; omitted or -1
         appends). Built-in types are `eq`, `compressor`, `delay`, `reverb`,
-        `drive`, `limiter`, `gate` and `tuner`; `vst3` loads a plugin bundle from
+        `drive`, `limiter`, `gate`, `deesser` and `tuner`; `vst3` loads a plugin bundle from
         `path`. The response is the complete chain after the change, and the
         same change is published as `event.kind: "patch"` on `/events`.
 
@@ -1219,7 +1219,9 @@ paths:
         Built-in limiters report the current brickwall gain reduction in dB (0
         means no limiting) with `open` always true. Built-in gates report the
         current attenuation in dB (0 means fully open) and whether the gate is
-        open. Inserts without a meter return `404`.
+        open. Built-in de-essers report the current high-band gain reduction in
+        dB (0 means no reduction) with `open` always true. Inserts without a
+        meter return `404`.
       security:
         - tokenHeader: []
         - bearerAuth: []
@@ -5658,7 +5660,7 @@ components:
           description: Position in the chain; 0 is the first insert.
         type:
           type: string
-          enum: [eq, compressor, delay, reverb, drive, limiter, gate, tuner, vst3]
+          enum: [eq, compressor, delay, reverb, drive, limiter, gate, deesser, tuner, vst3]
           description: Stable effect type.
         kind:
           type: string
@@ -5713,6 +5715,14 @@ components:
               (0.1..100), `holdMs` (0..1000), `releaseMs` (1..2000).
               Stereo-linked detector with 3 dB hysteresis that ramps to the
               range floor below threshold.
+            - `deesser`: `frequencyHz` (2000..12000 Hz band centre; `frequency`
+              and `band` are accepted as aliases), `bandwidth` (0.25..4
+              octaves), `thresholdDb` (-60..0 dB; `threshold` is an alias),
+              `reductionDb` (0..24 dB maximum reduction; `reduction`, `amount`
+              and `rangeDb` are accepted as aliases), `attackMs` (0.1..100),
+              `releaseMs` (1..1000). Stereo-linked bandpass detector applies
+              dynamic gain reduction to the signal when sibilant energy
+              exceeds the threshold.
             - `tuner`: no parameters; the insert is a pass-through analyser
             - `vst3`: parameter id or display name -> normalised 0..1 value
 
@@ -5801,13 +5811,13 @@ components:
           maximum: 0
           description: |
             Current attenuation in dB; 0 means no gain reduction and negative
-            values indicate how far the limiter or gate is attenuating the
-            signal.
+            values indicate how far the limiter, gate or de-esser is attenuating
+            the signal.
         open:
           type: boolean
           description: |
             Gate open state; true while the gate is passing the signal. Always
-            true for limiters.
+            true for limiters and de-essers.
 
     FxInsertRequest:
       type: object
@@ -5816,7 +5826,7 @@ components:
       properties:
         type:
           type: string
-          enum: [eq, compressor, delay, reverb, drive, limiter, gate, tuner, vst3]
+          enum: [eq, compressor, delay, reverb, drive, limiter, gate, deesser, tuner, vst3]
         path:
           type: string
           description: VST3 bundle path; required for `vst3`, ignored otherwise.

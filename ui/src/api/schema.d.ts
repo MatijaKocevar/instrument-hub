@@ -476,7 +476,7 @@ export interface paths {
          * Append or insert an effect
          * @description Creates one insert and places it at `position` (clamped; omitted or -1
          *     appends). Built-in types are `eq`, `compressor`, `delay`, `reverb`,
-         *     `drive`, `limiter`, `gate` and `tuner`; `vst3` loads a plugin bundle from
+         *     `drive`, `limiter`, `gate`, `deesser` and `tuner`; `vst3` loads a plugin bundle from
          *     `path`. The response is the complete chain after the change, and the
          *     same change is published as `event.kind: "patch"` on `/events`.
          *
@@ -565,7 +565,9 @@ export interface paths {
          *     Built-in limiters report the current brickwall gain reduction in dB (0
          *     means no limiting) with `open` always true. Built-in gates report the
          *     current attenuation in dB (0 means fully open) and whether the gate is
-         *     open. Inserts without a meter return `404`.
+         *     open. Built-in de-essers report the current high-band gain reduction in
+         *     dB (0 means no reduction) with `open` always true. Inserts without a
+         *     meter return `404`.
          */
         get: operations["getFxMeter"];
         put?: never;
@@ -2827,7 +2829,7 @@ export interface components {
              * @description Stable effect type.
              * @enum {string}
              */
-            type: "eq" | "compressor" | "delay" | "reverb" | "drive" | "limiter" | "gate" | "tuner" | "vst3";
+            type: "eq" | "compressor" | "delay" | "reverb" | "drive" | "limiter" | "gate" | "deesser" | "tuner" | "vst3";
             /** @enum {string} */
             kind: "builtin" | "vst3";
             /** @description Built-in id, or the plugin's bundle path. */
@@ -2865,6 +2867,14 @@ export interface components {
              *       (0.1..100), `holdMs` (0..1000), `releaseMs` (1..2000).
              *       Stereo-linked detector with 3 dB hysteresis that ramps to the
              *       range floor below threshold.
+             *     - `deesser`: `frequencyHz` (2000..12000 Hz band centre; `frequency`
+             *       and `band` are accepted as aliases), `bandwidth` (0.25..4
+             *       octaves), `thresholdDb` (-60..0 dB; `threshold` is an alias),
+             *       `reductionDb` (0..24 dB maximum reduction; `reduction`, `amount`
+             *       and `rangeDb` are accepted as aliases), `attackMs` (0.1..100),
+             *       `releaseMs` (1..1000). Stereo-linked bandpass detector applies
+             *       dynamic gain reduction to the signal when sibilant energy
+             *       exceeds the threshold.
              *     - `tuner`: no parameters; the insert is a pass-through analyser
              *     - `vst3`: parameter id or display name -> normalised 0..1 value
              */
@@ -2907,19 +2917,19 @@ export interface components {
             index: number;
             /**
              * @description Current attenuation in dB; 0 means no gain reduction and negative
-             *     values indicate how far the limiter or gate is attenuating the
-             *     signal.
+             *     values indicate how far the limiter, gate or de-esser is attenuating
+             *     the signal.
              */
             gainReductionDb: number;
             /**
              * @description Gate open state; true while the gate is passing the signal. Always
-             *     true for limiters.
+             *     true for limiters and de-essers.
              */
             open: boolean;
         };
         FxInsertRequest: {
             /** @enum {string} */
-            type: "eq" | "compressor" | "delay" | "reverb" | "drive" | "limiter" | "gate" | "tuner" | "vst3";
+            type: "eq" | "compressor" | "delay" | "reverb" | "drive" | "limiter" | "gate" | "deesser" | "tuner" | "vst3";
             /** @description VST3 bundle path; required for `vst3`, ignored otherwise. */
             path?: string;
             /** @description Optional stable id; the bundle path is used for a plugin. */

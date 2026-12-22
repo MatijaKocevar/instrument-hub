@@ -18,6 +18,8 @@ const char* toString(FxInsertType type) noexcept {
             return "limiter";
         case FxInsertType::gate:
             return "gate";
+        case FxInsertType::deesser:
+            return "deesser";
         case FxInsertType::tuner:
             return "tuner";
         case FxInsertType::vst3:
@@ -54,6 +56,10 @@ bool fxInsertTypeFromString(std::string_view text, FxInsertType& type) noexcept 
     }
     if (text == "gate" || text == "noise-gate" || text == "noisegate") {
         type = FxInsertType::gate;
+        return true;
+    }
+    if (text == "deesser" || text == "de-esser") {
+        type = FxInsertType::deesser;
         return true;
     }
     if (text == "tuner") {

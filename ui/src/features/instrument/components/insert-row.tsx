@@ -7,6 +7,7 @@ import type {
   ControlFxTunerState,
   ControlTrack,
 } from "../../../api/client";
+import { DeEsserControls } from "./deesser-controls";
 import { DriveControls } from "./drive-controls";
 import { GateControls } from "./gate-controls";
 import { LimiterControls } from "./limiter-controls";
@@ -156,6 +157,26 @@ export function InsertRow({
         />
       ) : insert.type === "gate" ? (
         <GateControls
+          slot={slot}
+          index={index}
+          insert={insert}
+          active={active}
+          {...(onReadMeter !== undefined
+            ? {
+                read: (meterSlot: number, meterIndex: number) =>
+                  onReadMeter(meterSlot, meterIndex),
+              }
+            : {})}
+          {...(onUpdateInsert !== undefined
+            ? {
+                onUpdate: (update: ControlFxInsertUpdate) => {
+                  onUpdateInsert(slot, index, update);
+                },
+              }
+            : {})}
+        />
+      ) : insert.type === "deesser" ? (
+        <DeEsserControls
           slot={slot}
           index={index}
           insert={insert}
