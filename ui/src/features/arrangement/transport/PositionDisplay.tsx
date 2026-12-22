@@ -18,7 +18,7 @@ export function PositionDisplay({
   timeSignature,
   recordingState,
 }: PositionDisplayProps): ReactElement {
-  const tick = usePlayheadTick(transport, ppq);
+  const tick = usePlayheadTick(transport, ppq, 50);
   const position = positionAtTick(tick, ppq, timeSignature);
   const playing = transport?.playing === true;
   const countingIn = transport?.countingIn === true;

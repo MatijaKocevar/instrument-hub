@@ -29,6 +29,9 @@ import "./transport/transport.css";
 
 export function ArrangementPage({
   state,
+  connectionPhase,
+  live,
+  project,
   midi,
   midiError,
   midiBusy,
@@ -47,6 +50,9 @@ export function ArrangementPage({
   onRetry,
   onReloadMidi,
   onSetMidiInput,
+  onRenameTrack,
+  onSetTrackMute,
+  onSetTrackSolo,
   onLoadPeaks,
   onUpdateTransport,
   onPatchTrack,
@@ -66,6 +72,7 @@ export function ArrangementPage({
 }: ArrangementPageProps): ReactElement {
   const prefs = useArrangementPrefs();
   const data = useArrangementData(state, arrangement, midi);
+  const offline = connectionPhase === "offline";
   const recording = useArrangementRecording({
     recording: data.recording,
     transport: data.transport,
@@ -78,6 +85,7 @@ export function ArrangementPage({
     loopEndTick: data.transport?.loop.endTick ?? 0,
     transport: data.transport,
     followEnabled: prefs.followEnabled,
+    projectKey: project.path,
   });
   const clips = arrangement?.clips ?? [];
   const editingLocked = isRecordingBusyPhase(recording.phase);
@@ -110,6 +118,7 @@ export function ArrangementPage({
     transport: data.transport,
     recording: data.recording,
     engine: data.engine,
+    offline,
     ppq: data.ppq,
     viewport,
     prefs,
@@ -130,8 +139,7 @@ export function ArrangementPage({
     onCancelInteraction: commands.cancelInteraction,
     onBlockedEdit: editing.handleBlockedEdit,
   });
-  const loading =
-    (arrangementLoading || state === null) && arrangement === null;
+  const loading = arrangementLoading || state === null;
   const selectedClip = editing.selectedClips[0] ?? null;
   const clipboardCount = editing.clipboard.clipboard?.clips.length ?? 0;
   const [midiEditorOpen, setMidiEditorOpen] = useState(false);
@@ -230,9 +238,13 @@ export function ArrangementPage({
       data-armed-count={recording.armedCount}
       data-recording-error={recording.error}
       data-tempo-locked={data.transport?.tempoLocked ? "true" : "false"}
+      data-connection={connectionPhase}
+      data-live={live ? "true" : "false"}
+      data-project-state={project.state}
     >
       <ArrangementHeader
         engine={data.engine}
+        project={project}
         selectedClipId={selectedClip?.id ?? null}
         selectedClipName={selectedClip?.name ?? null}
         selectedCount={editing.selectedClips.length}
@@ -240,6 +252,7 @@ export function ArrangementPage({
 
       <TransportBar
         engine={data.engine}
+        offline={offline}
         transport={data.transport}
         recording={data.recording}
         ppq={data.ppq}
@@ -265,6 +278,8 @@ export function ArrangementPage({
 
       <ArrangementStatus
         engine={data.engine}
+        connectionPhase={connectionPhase}
+        live={live}
         loading={loading}
         error={arrangementError}
         loaded={arrangement !== null}
@@ -311,30 +326,28 @@ export function ArrangementPage({
         </div>
       ) : null}
 
-      {data.tracks.length === 0 ? (
-        loading || state === null ? (
-          <div
-            className="arrangement__loading"
-            data-testid="arrangement-skeleton"
-            aria-hidden="true"
-          >
-            <span className="arrangement__loading-row" />
-            <span className="arrangement__loading-row" />
-            <span className="arrangement__loading-row" />
-          </div>
-        ) : (
-          <div
-            className="arrangement-empty-tracks"
-            data-testid="arrangement-no-tracks"
-            role="status"
-          >
-            <p className="arrangement-empty-tracks__title">No tracks yet</p>
-            <p className="arrangement-empty-tracks__body">
-              Add an instrument or audio track to the project to record. Empty
-              projects cannot arm or record tracks.
-            </p>
-          </div>
-        )
+      {loading ? (
+        <div
+          className="arrangement__loading"
+          data-testid="arrangement-skeleton"
+          aria-hidden="true"
+        >
+          <span className="arrangement__loading-row" />
+          <span className="arrangement__loading-row" />
+          <span className="arrangement__loading-row" />
+        </div>
+      ) : data.tracks.length === 0 ? (
+        <div
+          className="arrangement-empty-tracks"
+          data-testid="arrangement-no-tracks"
+          role="status"
+        >
+          <p className="arrangement-empty-tracks__title">No tracks yet</p>
+          <p className="arrangement-empty-tracks__body">
+            Add an instrument or audio track to the project to record. Empty
+            projects cannot arm or record tracks.
+          </p>
+        </div>
       ) : (
         <div className="arrangement__body" data-testid="arrangement-body">
           <TrackHeaderColumn
@@ -351,6 +364,9 @@ export function ArrangementPage({
             midiBusy={midiBusy}
             onReloadMidi={onReloadMidi}
             onSetMidiInput={onSetMidiInput}
+            onRenameTrack={onRenameTrack}
+            onSetTrackMute={onSetTrackMute}
+            onSetTrackSolo={onSetTrackSolo}
             onPatchTrack={(trackId, patch) => {
               void recording.patchTrack(trackId, patch);
             }}

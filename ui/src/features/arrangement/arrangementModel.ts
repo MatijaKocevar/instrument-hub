@@ -4,8 +4,16 @@ import type {
   ControlState,
   ControlTrack,
 } from "../../api/client";
-import { trackColourForIndex } from "../grid";
-import { PPQ_TICKS_PER_QUARTER, type TimeSignature } from "./timelineModel";
+import {
+  clampTrackVolumeGain,
+  trackColourForIndex,
+  trackDbForGain,
+} from "../grid";
+import {
+  PPQ_TICKS_PER_QUARTER,
+  clampSnapTicks,
+  type TimeSignature,
+} from "./timelineModel";
 import type {
   ArrangementEngineSummary,
   ArrangementLaneTrack,
@@ -24,12 +32,19 @@ export function buildLaneTracks(
   const snapshotTracks = new Map(
     (snapshot?.tracks ?? []).map((track) => [track.id, track]),
   );
+  const patches = new Map(
+    state.families
+      .flatMap((family) => family.patches)
+      .map((patch) => [patch.slot, patch]),
+  );
 
-  return [...(state.tracks ?? [])]
+  const base = [...(state.tracks ?? [])]
     .sort((left, right) => left.index - right.index)
-    .map((track) => {
+    .map((track): ArrangementLaneTrack => {
       const live = runtime.get(track.id) ?? snapshotTracks.get(track.id);
       const recorded = snapshotTracks.get(track.id) ?? live;
+      const patch = patches.get(track.slot);
+      const gain = clampTrackVolumeGain(track.gain);
 
       return {
         index: track.index,
@@ -39,6 +54,13 @@ export function buildLaneTracks(
         colour: trackColourForIndex(track.index),
         instrumentName: track.instrument.name,
         empty: track.instrument.kind === "empty",
+        selected: track.selected || track.slot === state.armedSlot,
+        gain,
+        volumeDb: trackDbForGain(gain),
+        pan: Number.isFinite(patch?.pan) ? (patch?.pan ?? 0) : 0,
+        mute: patch?.mute === true,
+        solo: patch?.solo === true,
+        audible: true,
         armed: recorded?.armed ?? false,
         recordMode: recorded?.recordMode === "audio" ? "audio" : "midi",
         overdub: recorded?.overdub ?? true,
@@ -55,6 +77,12 @@ export function buildLaneTracks(
         engineError: live?.error ?? "",
       };
     });
+  const anySolo = base.some((track) => track.solo);
+
+  return base.map((track) => ({
+    ...track,
+    audible: !track.mute && (!anySolo || track.solo),
+  }));
 }
 
 export function groupClipsByTrack(
@@ -128,6 +156,12 @@ export function engineSummaryFor(
     errorCount: tracks.filter((track) => track.error.length > 0).length,
     totalCount: tracks.length,
   };
+}
+
+export function snapTicksOf(
+  snapshot: ControlArrangementSnapshot | null,
+): number {
+  return clampSnapTicks(snapshot?.settings.snapTicks ?? 240);
 }
 
 export function timeSignatureOf(state: ControlState | null): TimeSignature {

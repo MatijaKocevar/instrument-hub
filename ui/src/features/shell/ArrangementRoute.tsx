@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import type { ReactElement } from "react";
 
+import { projectStatusOf } from "../../state/projectStatus";
 import { ArrangementPage } from "../arrangement";
 import type { ShellData } from "./useShellData";
 
@@ -19,7 +20,7 @@ export function ArrangementRoute({
     if (revision === null) return;
 
     void store.loadArrangement();
-  }, [clipCount, revision, store]);
+  }, [clipCount, projectPath, revision, store]);
 
   useEffect(() => {
     void store.loadRecordingSpool();
@@ -37,9 +38,14 @@ export function ArrangementRoute({
     };
   }, [store]);
 
+  const project = projectStatusOf(state, app.projectBusy);
+
   return (
     <ArrangementPage
       state={state}
+      connectionPhase={app.phase}
+      live={app.live}
+      project={project}
       midi={app.midi}
       midiError={app.midiError}
       midiBusy={app.midiBusy}
@@ -66,6 +72,15 @@ export function ArrangementRoute({
       onSetMidiInput={(index, midiInput) =>
         store.setTrackMidiInput(index, midiInput)
       }
+      onRenameTrack={(index, name) => {
+        void store.renameTrack(index, name);
+      }}
+      onSetTrackMute={(slot, muted) => {
+        void store.updatePatch(slot, { mute: muted });
+      }}
+      onSetTrackSolo={(slot, solo) => {
+        void store.updatePatch(slot, { solo });
+      }}
       onLoadPeaks={(assetId, force) => {
         void store.loadArrangementPeaks(assetId, force === true);
       }}

@@ -15,6 +15,8 @@ import type {
   ControlTransportPatch,
   ControlWaveformPeak,
 } from "../../api/client";
+import type { ConnectionPhase } from "../../state/snapshot";
+import type { ProjectStatus } from "../../state/projectStatus";
 
 export type TrackRecordMode = "midi" | "audio";
 
@@ -26,6 +28,13 @@ export interface ArrangementLaneTrack {
   readonly colour: string;
   readonly instrumentName: string;
   readonly empty: boolean;
+  readonly selected: boolean;
+  readonly gain: number;
+  readonly volumeDb: number;
+  readonly pan: number;
+  readonly mute: boolean;
+  readonly solo: boolean;
+  readonly audible: boolean;
   readonly armed: boolean;
   readonly recordMode: TrackRecordMode;
   readonly overdub: boolean;
@@ -38,6 +47,9 @@ export interface ArrangementLaneTrack {
 
 export interface ArrangementPageProps {
   readonly state: ControlState | null;
+  readonly connectionPhase: ConnectionPhase;
+  readonly live: boolean;
+  readonly project: ProjectStatus;
   readonly midi: ControlMidiState | null;
   readonly midiError: string | null;
   readonly midiBusy: boolean;
@@ -61,6 +73,9 @@ export interface ArrangementPageProps {
     index: number,
     midiInput: NonNullable<ControlTrack["midiInput"]>,
   ) => Promise<boolean>;
+  readonly onRenameTrack: (index: number, name: string) => void;
+  readonly onSetTrackMute: (slot: number, muted: boolean) => void;
+  readonly onSetTrackSolo: (slot: number, solo: boolean) => void;
   readonly onLoadPeaks: (assetId: string, force?: boolean) => void;
   readonly onUpdateTransport: (
     patch: ControlTransportPatch,

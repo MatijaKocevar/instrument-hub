@@ -40,6 +40,22 @@ function isEditableTarget(target: EventTarget | null): boolean {
   return target.closest("[contenteditable='true']") !== null;
 }
 
+function isInside(target: EventTarget | null, selector: string): boolean {
+  return target instanceof Element && target.closest(selector) !== null;
+}
+
+function isInteractiveTarget(target: EventTarget | null): boolean {
+  return isInside(
+    target,
+    "button, a[href], summary, [role='button'], [role='menuitem'], [role='slider'], [role='checkbox'], [role='radio'], [role='tab']",
+  );
+}
+
+const EDITOR_SELECTOR =
+  '[data-testid="piano-roll"], [data-testid="audio-waveform-editor"]';
+const MENU_OR_DIALOG_SELECTOR =
+  '[role="menu"], [role="dialog"][aria-modal="true"]';
+
 export function useArrangementShortcuts(
   options: ArrangementShortcutsOptions,
 ): void {
@@ -54,12 +70,30 @@ export function useArrangementShortcuts(
       if (event.defaultPrevented) return;
       if (isEditableTarget(event.target)) return;
 
+      if (state.shortcutsOpen) {
+        if (event.key === "?" && !event.repeat) {
+          event.preventDefault();
+          state.onToggleShortcuts();
+        }
+
+        return;
+      }
+
+      if (isInside(event.target, MENU_OR_DIALOG_SELECTOR)) return;
+
+      const inEditor = isInside(event.target, EDITOR_SELECTOR);
       const modifier = event.metaKey || event.ctrlKey;
 
       if (modifier) {
         if (event.altKey) return;
 
         const key = event.key.toLowerCase();
+
+        if (
+          inEditor &&
+          (key === "d" || key === "c" || key === "v" || key === "e")
+        )
+          return;
 
         if (
           key === "z" ||
@@ -134,19 +168,18 @@ export function useArrangementShortcuts(
 
       if (event.altKey || event.repeat) return;
 
-      if (event.key === "Escape" && state.onCancelInteraction()) {
-        event.preventDefault();
-        return;
-      }
+      if (event.key === "Escape") {
+        if (inEditor) return;
 
-      if (state.shortcutsOpen) {
-        if (event.key === "?") {
-          event.preventDefault();
-          state.onToggleShortcuts();
-        }
+        if (state.onCancelInteraction()) event.preventDefault();
 
         return;
       }
+
+      if (inEditor && (event.key === "Delete" || event.key === "Backspace"))
+        return;
+
+      if (event.key === " " && isInteractiveTarget(event.target)) return;
 
       switch (event.key) {
         case " ":

@@ -3,6 +3,7 @@
   top: 0;
   z-index: 20;
   display: flex;
+  flex: 0 0 auto;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
@@ -10,7 +11,7 @@
   padding: 6px 8px;
   border: 1px solid var(--ih-border);
   border-radius: var(--ih-radius);
-  background: linear-gradient(180deg, #2b2b2b 0%, #242424 100%);
+  background: var(--ih-panel-gradient);
   box-shadow: 0 2px 8px rgb(0 0 0 / 28%);
 }
 
@@ -168,23 +169,23 @@
 }
 
 .arrangement-position__state--playing {
-  color: #b9e3b9;
+  color: var(--ih-success-text);
 }
 
 .arrangement-position__state--count-in {
-  color: #e8cf97;
+  color: var(--ih-warning-text);
 }
 
 .arrangement-position__state--recording {
-  color: #efb0b0;
+  color: var(--ih-danger-text);
 }
 
 .arrangement-position__state--finalizing {
-  color: #e8cf97;
+  color: var(--ih-warning-text);
 }
 
 .arrangement-position__state--error {
-  color: #efb0b0;
+  color: var(--ih-danger-text);
 }
 
 .arrangement-recording-readout {
@@ -236,7 +237,7 @@
 .arrangement-recording-readout--finalizing {
   border-color: rgb(214 166 60 / 45%);
   background: var(--ih-warning-soft);
-  color: #e8cf97;
+  color: var(--ih-warning-text);
 }
 
 .arrangement-recording-readout--count-in .arrangement-recording-readout__dot,
@@ -247,7 +248,7 @@
 .arrangement-recording-readout--error {
   border-color: rgb(217 97 97 / 55%);
   background: var(--ih-danger-soft);
-  color: #efb0b0;
+  color: var(--ih-danger-text);
 }
 
 .arrangement-recording-readout--error .arrangement-recording-readout__dot {
@@ -332,7 +333,7 @@
 .arrangement-tempo__lock {
   max-width: 180px;
   overflow: hidden;
-  color: #e8cf97;
+  color: var(--ih-warning-text);
   font-size: 10px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -576,6 +577,27 @@
 
   .arrangement-view {
     width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  .arrangement-transport-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+  }
+
+  .arrangement-transport-bar__main {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+  }
+
+  .arrangement-view {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    width: auto;
+    margin-left: 0;
   }
 }
 

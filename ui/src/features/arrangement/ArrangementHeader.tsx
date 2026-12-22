@@ -1,9 +1,11 @@
 import type { ReactElement } from "react";
 
+import type { ProjectStatus } from "../../state/projectStatus";
 import type { ArrangementEngineSummary } from "./arrangementTypes";
 
 interface ArrangementHeaderProps {
   readonly engine: ArrangementEngineSummary;
+  readonly project: ProjectStatus;
   readonly selectedClipId: string | null;
   readonly selectedClipName: string | null;
   readonly selectedCount: number;
@@ -29,6 +31,7 @@ function engineTone(engine: ArrangementEngineSummary): string {
 
 export function ArrangementHeader({
   engine,
+  project,
   selectedClipId,
   selectedClipName,
   selectedCount,
@@ -68,6 +71,22 @@ export function ArrangementHeader({
             {String(engine.readyCount)}/{String(engine.totalCount)} ready
           </span>
         </div>
+
+        <span
+          className={`arrangement-project arrangement-project--${project.state}`}
+          data-testid="arrangement-project-status"
+          data-state={project.state}
+          title={
+            project.error.length > 0
+              ? project.error
+              : `${project.name.length > 0 ? project.name : "No project"} · ${project.label}`
+          }
+        >
+          <span className="arrangement-project__name">
+            {project.name.length > 0 ? project.name : "No project"}
+          </span>
+          <span className="arrangement-project__state">{project.label}</span>
+        </span>
 
         <span
           className="arrangement-selection"

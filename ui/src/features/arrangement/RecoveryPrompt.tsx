@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { ReactElement } from "react";
 
 import type { ControlSpoolState, ControlSpoolTake } from "../../api/client";
 import type { ArrangementLaneTrack } from "./arrangementTypes";
+import { useDialogFocus } from "./useDialogFocus";
 
 interface RecoveryPromptProps {
   readonly spool: ControlSpoolState | null;
@@ -51,6 +52,12 @@ export function RecoveryPrompt({
     .sort()
     .join("|");
   const [closedKey, setClosedKey] = useState<string | null>(null);
+  const modalRef = useRef<HTMLDivElement>(null);
+  const open = takes.length > 0 && closedKey !== key;
+
+  useDialogFocus(open, modalRef, () => {
+    setClosedKey(key);
+  });
 
   if (takes.length === 0) return null;
 
@@ -91,13 +98,18 @@ export function RecoveryPrompt({
       aria-modal="true"
       aria-labelledby="recovery-title"
     >
-      <div className="recovery-modal">
+      <div
+        ref={modalRef}
+        className="recovery-modal"
+        tabIndex={-1}
+        aria-describedby="recovery-lede"
+      >
         <header className="recovery-modal__header">
           <div>
             <h2 id="recovery-title" className="recovery-modal__title">
               Recover interrupted recordings
             </h2>
-            <p className="recovery-modal__lede">
+            <p id="recovery-lede" className="recovery-modal__lede">
               These takes were saved to the project spool before the recording
               was interrupted. Restore a take into the arrangement or discard it
               explicitly.
@@ -108,6 +120,7 @@ export function RecoveryPrompt({
             className="recovery-modal__close"
             data-testid="recovery-close"
             aria-label="Close recovery dialog"
+            title="Close recovery dialog (Esc)"
             onClick={() => {
               setClosedKey(key);
             }}

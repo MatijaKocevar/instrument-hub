@@ -7,23 +7,35 @@ interface MidiActivityIndicatorProps {
   readonly activity: NonNullable<ControlTrack["midiActivity"]>;
 }
 
+const ACTIVE_WINDOW_MS = 1200;
+
 export function MidiActivityIndicator({
   activity,
 }: MidiActivityIndicatorProps): ReactElement {
   const [now, setNow] = useState(() => Date.now());
+  const lastActivityMs = activity.lastActivityMs;
 
   useEffect(() => {
-    const timer = setInterval(() => {
+    if (lastActivityMs <= 0) return undefined;
+
+    const remaining = lastActivityMs + ACTIVE_WINDOW_MS - Date.now();
+
+    if (remaining <= 0) {
       setNow(Date.now());
-    }, 250);
+      return undefined;
+    }
+
+    setNow(Date.now());
+    const timer = window.setTimeout(() => {
+      setNow(Date.now());
+    }, remaining + 10);
 
     return () => {
-      clearInterval(timer);
+      window.clearTimeout(timer);
     };
-  }, []);
+  }, [lastActivityMs]);
 
-  const active =
-    activity.lastActivityMs > 0 && now - activity.lastActivityMs < 1200;
+  const active = lastActivityMs > 0 && now - lastActivityMs < ACTIVE_WINDOW_MS;
 
   return (
     <span
@@ -32,6 +44,7 @@ export function MidiActivityIndicator({
       data-active={active ? "true" : "false"}
       data-count={activity.count}
       data-last-activity-ms={activity.lastActivityMs}
+      role="img"
       title={
         activity.count > 0
           ? `${String(activity.count)} routed MIDI messages`

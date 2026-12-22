@@ -17,6 +17,7 @@ const CHANNELS = Array.from({ length: 16 }, (_, index) => index + 1);
 
 interface MidiRouteSelectProps {
   readonly trackIndex: number;
+  readonly trackName: string;
   readonly value: MidiInput;
   readonly sources: readonly RoutingSource[];
   readonly onCommit: (value: MidiInput) => void;
@@ -24,6 +25,7 @@ interface MidiRouteSelectProps {
 
 export function MidiRouteSelect({
   trackIndex,
+  trackName,
   value,
   sources,
   onCommit,
@@ -56,8 +58,8 @@ export function MidiRouteSelect({
         className="arrangement-route__select arrangement-route__select--source"
         data-testid="arrangement-midi-source"
         data-track-index={trackIndex}
-        aria-label={`MIDI input source for ${value.source}`}
-        title="MIDI input source for this track"
+        aria-label={`MIDI input source for ${trackName}`}
+        title={`MIDI input source for ${trackName}`}
         value={value.source}
         onChange={(event) => {
           onCommit({
@@ -76,8 +78,8 @@ export function MidiRouteSelect({
         className="arrangement-route__select arrangement-route__select--channel"
         data-testid="arrangement-midi-channel"
         data-track-index={trackIndex}
-        aria-label={`MIDI input channel for track ${trackIndex + 1}`}
-        title="MIDI input channel"
+        aria-label={`MIDI input channel for ${trackName}`}
+        title={`MIDI input channel for ${trackName}`}
         value={value.channel}
         onChange={(event) => {
           const channel = Number(event.currentTarget.value);

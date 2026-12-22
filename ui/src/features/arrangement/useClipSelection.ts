@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import type { ControlArrangementClip } from "../../api/client";
 
@@ -73,5 +73,8 @@ export function useClipSelection(
     setSelectedIds((current) => (current.length === 0 ? current : []));
   }, []);
 
-  return { selectedIds, selectOnly, toggle, set, addMany, clear };
+  return useMemo(
+    () => ({ selectedIds, selectOnly, toggle, set, addMany, clear }),
+    [addMany, clear, selectOnly, selectedIds, set, toggle],
+  );
 }

@@ -164,13 +164,13 @@
 .arrangement-edit-notice--error {
   border-color: rgb(217 97 97 / 55%);
   background: var(--ih-danger-soft);
-  color: #efb0b0;
+  color: var(--ih-danger-text);
 }
 
 .arrangement-edit-notice--info {
   border-color: rgb(224 160 60 / 45%);
   background: var(--ih-warning-soft);
-  color: #e8cf97;
+  color: var(--ih-warning-text);
 }
 
 .arrangement-edit-notice__dismiss {
@@ -238,7 +238,7 @@
   border: 1px solid rgb(214 166 60 / 45%);
   border-radius: 4px;
   background: var(--ih-warning-soft);
-  color: #e8cf97;
+  color: var(--ih-warning-text);
   font-size: 10px;
   line-height: 1.35;
 }
@@ -454,7 +454,7 @@
   border: 1px solid rgb(217 97 97 / 55%);
   border-radius: 4px;
   background: var(--ih-danger-soft);
-  color: #efb0b0;
+  color: var(--ih-danger-text);
   font-size: 10px;
   line-height: 1.35;
 }
@@ -544,7 +544,7 @@
   padding: 4px;
   border: 1px solid var(--ih-border-strong);
   border-radius: var(--ih-radius-sm);
-  background: #2b2b2b;
+  background: var(--ih-panel-raised);
   box-shadow: var(--ih-popover-shadow);
 }
 

@@ -16,6 +16,7 @@ interface ArrangementTransportOptions {
   readonly transport: ControlTransport | null;
   readonly recording: ControlRecordingState | null;
   readonly engine: ArrangementEngineSummary;
+  readonly offline: boolean;
   readonly ppq: number;
   readonly viewport: TimelineViewportModel;
   readonly prefs: ArrangementPrefs;
@@ -43,6 +44,7 @@ export function useArrangementTransport({
   transport,
   recording,
   engine,
+  offline,
   ppq,
   viewport,
   prefs,
@@ -71,7 +73,15 @@ export function useArrangementTransport({
   const finalizing = phase === "finalizing";
 
   const toggleRecord = useCallback((): void => {
-    if (transport === null || recordBusy || finalizing) return;
+    if (transport === null || offline || recordBusy || finalizing) return;
+
+    const engineReady =
+      engine.active &&
+      engine.ready &&
+      engine.state !== "error" &&
+      engine.state !== "warming";
+
+    if (!recordingActive && !engineReady) return;
 
     setRecordBusy(true);
 
@@ -81,7 +91,9 @@ export function useArrangementTransport({
       setRecordBusy(false);
     });
   }, [
+    engine,
     finalizing,
+    offline,
     onStartRecording,
     onStopRecording,
     recordBusy,
@@ -90,7 +102,7 @@ export function useArrangementTransport({
   ]);
 
   const togglePlay = useCallback((): void => {
-    if (transport === null || recordBusy || finalizing) return;
+    if (transport === null || offline || recordBusy || finalizing) return;
 
     if (recordingActive) {
       toggleRecord();
@@ -112,6 +124,7 @@ export function useArrangementTransport({
   }, [
     engine,
     finalizing,
+    offline,
     onUpdateTransport,
     recordBusy,
     recordingActive,
@@ -120,7 +133,7 @@ export function useArrangementTransport({
   ]);
 
   const stop = useCallback((): void => {
-    if (transport === null || recordBusy || finalizing) return;
+    if (transport === null || offline || recordBusy || finalizing) return;
 
     if (recordingActive) {
       toggleRecord();
@@ -130,6 +143,7 @@ export function useArrangementTransport({
     void onUpdateTransport({ playing: false });
   }, [
     finalizing,
+    offline,
     onUpdateTransport,
     recordBusy,
     recordingActive,
@@ -138,37 +152,63 @@ export function useArrangementTransport({
   ]);
 
   const rewind = useCallback((): void => {
-    if (transport === null || recordBusy || finalizing || recordingActive)
+    if (
+      transport === null ||
+      offline ||
+      recordBusy ||
+      finalizing ||
+      recordingActive
+    )
       return;
 
     void onUpdateTransport({ playing: false, ppq: 0 });
-  }, [finalizing, onUpdateTransport, recordBusy, recordingActive, transport]);
+  }, [
+    finalizing,
+    offline,
+    onUpdateTransport,
+    recordBusy,
+    recordingActive,
+    transport,
+  ]);
 
   const toggleLoop = useCallback((): void => {
-    if (transport === null || recordBusy || finalizing || recordingActive)
+    if (
+      transport === null ||
+      offline ||
+      recordBusy ||
+      finalizing ||
+      recordingActive
+    )
       return;
 
     void onUpdateTransport({ loop: { enabled: !transport.loop.enabled } });
-  }, [finalizing, onUpdateTransport, recordBusy, recordingActive, transport]);
+  }, [
+    finalizing,
+    offline,
+    onUpdateTransport,
+    recordBusy,
+    recordingActive,
+    transport,
+  ]);
 
   const seek = useCallback(
     (tick: number): void => {
-      if (recordingActive || finalizing) return;
+      if (offline || recordingActive || finalizing) return;
 
       void onUpdateTransport({ ppq: Math.max(0, tick) / Math.max(1, ppq) });
     },
-    [finalizing, onUpdateTransport, ppq, recordingActive],
+    [finalizing, offline, onUpdateTransport, ppq, recordingActive],
   );
 
   const commitLoop = useCallback(
     (range: LoopRange): void => {
-      if (recordingActive || finalizing) return;
+      if (offline || recordingActive || finalizing) return;
 
       void onUpdateTransport({
         loop: { startTick: range.startTick, endTick: range.endTick },
       });
     },
-    [finalizing, onUpdateTransport, recordingActive],
+    [finalizing, offline, onUpdateTransport, recordingActive],
   );
 
   const toggleShortcuts = useCallback((): void => {

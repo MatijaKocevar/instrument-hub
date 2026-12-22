@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import type {
   CSSProperties,
   MouseEvent as ReactMouseEvent,
@@ -103,11 +104,18 @@ export function TrackLane({
     recordingPreview,
     recordingPhase,
   );
+  const selectedSet = useMemo(
+    () => new Set(selectedClipIds),
+    [selectedClipIds],
+  );
   const classes = [
     "arrangement-lane",
     track.empty ? "arrangement-lane--empty" : "",
     track.armed ? "arrangement-lane--armed" : "",
     liveClip !== null ? "arrangement-lane--recording" : "",
+    track.mute ? "arrangement-lane--muted" : "",
+    track.solo ? "arrangement-lane--soloed" : "",
+    !track.audible ? "arrangement-lane--silent" : "",
     dropFeedback !== "neutral" ? `arrangement-lane--drop-${dropFeedback}` : "",
   ]
     .filter((entry) => entry.length > 0)
@@ -122,6 +130,10 @@ export function TrackLane({
       data-colour={track.colour}
       data-clip-count={clips.length}
       data-armed={track.armed ? "true" : "false"}
+      data-muted={track.mute ? "true" : "false"}
+      data-soloed={track.solo ? "true" : "false"}
+      data-audible={track.audible ? "true" : "false"}
+      data-gain={track.gain.toFixed(6)}
       data-recording={liveClip !== null ? "true" : "false"}
       data-drop-state={dropFeedback}
       data-drop-disabled={
@@ -138,6 +150,14 @@ export function TrackLane({
         onLaneContextMenu(event, track);
       }}
     >
+      <span className="arrangement-lane__label" aria-hidden="true">
+        <span className="arrangement-lane__label-name">{track.name}</span>
+        {track.mute ? (
+          <span className="arrangement-lane__label-tag">Muted</span>
+        ) : track.solo ? (
+          <span className="arrangement-lane__label-tag">Solo</span>
+        ) : null}
+      </span>
       {track.empty ? (
         <span className="arrangement-lane__empty" aria-hidden="true">
           Empty track
@@ -150,7 +170,7 @@ export function TrackLane({
           trackColour={track.colour}
           ppq={ppq}
           pixelsPerQuarter={pixelsPerQuarter}
-          selected={selectedClipIds.includes(clip.id)}
+          selected={selectedSet.has(clip.id)}
           dragging={draggingClipIds.has(clip.id)}
           trimming={trimmingClipId === clip.id}
           editingLocked={editingLocked}

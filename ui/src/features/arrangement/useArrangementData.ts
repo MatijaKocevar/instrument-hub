@@ -11,6 +11,7 @@ import {
   groupClipsByTrack,
   ppqOf,
   sharedRouteNames,
+  snapTicksOf,
   timeSignatureOf,
 } from "./arrangementModel";
 
@@ -48,7 +49,7 @@ export function useArrangementData(
     ppq: ppqOf(arrangement),
     transport,
     recording,
-    snapTicks: arrangement?.settings.snapTicks ?? 240,
+    snapTicks: snapTicksOf(arrangement),
     canUndo: arrangement?.canUndo ?? state?.arrangement?.canUndo ?? false,
     canRedo: arrangement?.canRedo ?? state?.arrangement?.canRedo ?? false,
     audioAssets,

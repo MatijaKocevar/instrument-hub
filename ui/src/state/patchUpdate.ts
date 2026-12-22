@@ -3,11 +3,25 @@ import type { ActionContext } from "./actionContext";
 import { failureToast } from "./errors";
 import { withPatchUpdate } from "./patchModel";
 
+interface PendingPatch {
+  readonly id: number;
+  readonly slot: number;
+  readonly patch: ControlPatchUpdate;
+}
+
+function applyPending(
+  state: ControlState,
+  pending: readonly PendingPatch[],
+): ControlState {
+  return pending.reduce(
+    (current, entry) => withPatchUpdate(current, entry.slot, entry.patch),
+    state,
+  );
+}
+
 export class PatchUpdateActions {
   private patchSequence = 0;
-  private patchInFlight = 0;
-  private pendingPatch: { slot: number; patch: ControlPatchUpdate } | null =
-    null;
+  private pending: PendingPatch[] = [];
 
   constructor(private readonly context: ActionContext) {}
 
@@ -19,51 +33,64 @@ export class PatchUpdateActions {
 
     if (previous === null) return false;
 
-    const sequence = this.patchSequence + 1;
-    this.patchSequence = sequence;
-    this.patchInFlight += 1;
-    this.pendingPatch = { slot, patch };
+    const pending: PendingPatch = { id: ++this.patchSequence, slot, patch };
 
-    this.patch({ state: withPatchUpdate(previous, slot, patch) });
+    this.pending = [...this.pending, pending];
+    this.patch({ state: applyPending(previous, [pending]) });
 
     try {
       const state = await this.context.api.updatePatch(slot, patch);
 
-      if (sequence === this.patchSequence) {
+      this.removePending(pending);
+      const current = this.snapshot.state;
+
+      if (
+        current === null ||
+        state.revision >= current.revision ||
+        state.uptimeMs < current.uptimeMs
+      )
         this.patch({
           phase: "ready",
-          state,
+          state: applyPending(state, this.pending),
           failedAttempts: 0,
           updatedAt: this.context.now(),
         });
-      }
 
       return true;
     } catch (error) {
-      if (sequence === this.patchSequence) this.patch({ state: previous });
-
+      this.removePending(pending);
+      await this.restore();
       this.notify(
         failureToast("Could not update patch", error, `patch:${String(slot)}`),
       );
-
       return false;
-    } finally {
-      this.patchInFlight -= 1;
-
-      if (this.patchInFlight === 0 && sequence === this.patchSequence)
-        this.pendingPatch = null;
     }
   };
 
-  preservePending = (state: ControlState): ControlState => {
-    if (this.patchInFlight === 0 || this.pendingPatch === null) return state;
+  preservePending = (state: ControlState): ControlState =>
+    applyPending(state, this.pending);
 
-    return withPatchUpdate(
-      state,
-      this.pendingPatch.slot,
-      this.pendingPatch.patch,
-    );
-  };
+  private removePending(pending: PendingPatch): void {
+    this.pending = this.pending.filter((entry) => entry.id !== pending.id);
+  }
+
+  private async restore(): Promise<void> {
+    try {
+      const state = await this.context.api.getState();
+      const current = this.snapshot.state;
+
+      if (
+        current === null ||
+        state.revision >= current.revision ||
+        state.uptimeMs < current.uptimeMs
+      )
+        this.patch({
+          state: applyPending(state, this.pending),
+          phase: "ready",
+          updatedAt: this.context.now(),
+        });
+    } catch {}
+  }
 
   private notify(input: Parameters<ActionContext["notify"]>[0]): void {
     this.context.notify(input);

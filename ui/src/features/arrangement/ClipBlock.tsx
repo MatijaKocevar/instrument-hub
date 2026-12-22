@@ -1,3 +1,4 @@
+import { memo } from "react";
 import type {
   CSSProperties,
   KeyboardEvent,
@@ -49,7 +50,7 @@ interface ClipBlockProps {
   readonly onLoadPeaks: (assetId: string) => void;
 }
 
-export function ClipBlock({
+function ClipBlockComponent({
   clip,
   trackColour,
   ppq,
@@ -197,3 +198,5 @@ export function ClipBlock({
     </div>
   );
 }
+
+export const ClipBlock = memo(ClipBlockComponent);

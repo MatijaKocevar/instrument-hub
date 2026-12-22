@@ -215,6 +215,7 @@ export class ArrangementEditActions {
 
     if (current === null) return Promise.resolve(false);
 
+    const projectKey = this.projectKey();
     const pending: PendingEdit | null =
       optimistic === null ? null : { id: ++this.sequence, edit: optimistic };
 
@@ -227,6 +228,11 @@ export class ArrangementEditActions {
     }
 
     const task = this.queue.then(async (): Promise<boolean> => {
+      if (this.projectKey() !== projectKey) {
+        this.removePending(pending);
+        return false;
+      }
+
       const snapshot = this.snapshot.arrangement;
       const revision =
         snapshot?.revision ?? this.snapshot.state?.arrangement?.revision;
@@ -240,6 +246,9 @@ export class ArrangementEditActions {
         const result = await execute(revision);
 
         this.removePending(pending);
+
+        if (this.projectKey() !== projectKey) return false;
+
         this.patch({
           arrangement: applyPending(result, this.pending),
           arrangementError: null,
@@ -268,14 +277,22 @@ export class ArrangementEditActions {
   }
 
   private async reload(): Promise<void> {
+    const projectAtStart = this.projectKey();
+
     try {
       const fresh = await this.context.api.getArrangement();
+
+      if (this.projectKey() !== projectAtStart) return;
 
       this.patch({
         arrangement: applyPending(fresh, this.pending),
         arrangementError: null,
       });
     } catch {}
+  }
+
+  private projectKey(): string {
+    return this.snapshot.state?.project?.path ?? "";
   }
 
   private notify(input: Parameters<ActionContext["notify"]>[0]): void {

@@ -9,9 +9,34 @@ and the project uses semantic versioning.
 
 ### Added
 
+- Arrangement workspace: multitrack timeline with zoom/scroll, ruler and loop
+  bracket, transport bar (play/stop/rewind/record, BPM/tap tempo, time
+  signature, metronome, count-in, position readout, undo/redo, snap, follow),
+  and per-track headers with MIDI input source/channel routing, live activity,
+  shared-route hints, arm, MIDI/audio mode, loop overdub/replace and mute/solo
+  controls synced with the Grid.
+- MIDI and audio recording with count-in, loop takes, latency compensation,
+  finalizing state, live previews and crash-recovery prompt for interrupted
+  spool takes.
+- Timeline clip editing: select/multi-select, move across compatible tracks,
+  trim, split, duplicate, delete, copy/paste, mute, colour/name/gain/fades,
+  inspector and context menus.
+- MIDI piano roll editor and audio waveform editor with peak rendering,
+  quantize, note/velocity/sustain editing, trim/fade/gain controls and missing
+  media fallback states.
+- Versioned `.ihub` schema v7 with arrangement clips, notes, loop, tempo/meter
+  settings, MIDI routes, embedded audio media and deterministic migrations from
+  schema versions 1–6.
 - MIDI over WiFi: a paired Android phone can read a USB-MIDI keyboard with
   Chrome's Web MIDI support and forward it to the desktop as a normal MIDI
   input, over an HTTPS listener with a self-signed certificate.
+
+### Changed
+
+- Track state, project save status and connection state stay consistent across
+  Grid, Instrument, Plugins and Arrangement; Arrangement adds compact narrow
+  layouts, accessible dialog/menu focus handling and offline/reconnecting
+  banners.
 
 ## [0.3.0] - 2026-11-15
 

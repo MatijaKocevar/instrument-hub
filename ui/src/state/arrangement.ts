@@ -1,5 +1,6 @@
 import type { ArrangementTrackPatch } from "../api/arrangement";
 import type { ControlArrangementSnapshot } from "../api/client";
+import { clampSnapTicks } from "../features/arrangement/timelineModel";
 import type { ActionContext } from "./actionContext";
 import { failureToast, messageOf } from "./errors";
 
@@ -7,17 +8,21 @@ interface PendingTrackPatch {
   readonly id: number;
   readonly trackId: string;
   readonly patch: ArrangementTrackPatch;
+  readonly projectKey: string;
 }
 
 function applyTrackPatches(
   snapshot: ControlArrangementSnapshot,
   pending: readonly PendingTrackPatch[],
+  projectKey: string,
 ): ControlArrangementSnapshot {
-  if (pending.length === 0) return snapshot;
+  const matching = pending.filter((entry) => entry.projectKey === projectKey);
+
+  if (matching.length === 0) return snapshot;
 
   const byTrack = new Map<string, ArrangementTrackPatch>();
 
-  for (const entry of pending) {
+  for (const entry of matching) {
     const merged = byTrack.get(entry.trackId) ?? {};
 
     byTrack.set(entry.trackId, { ...merged, ...entry.patch });
@@ -46,6 +51,7 @@ export class ArrangementActions {
   private loadInFlight: Promise<boolean> | null = null;
   private activeInFlight: Promise<boolean> | null = null;
   private activeTarget: boolean | null = null;
+  private activeError: string | null = null;
   private readonly peakRequests = new Set<string>();
   private pendingTrackPatches: PendingTrackPatch[] = [];
   private trackPatchSequence = 0;
@@ -57,13 +63,21 @@ export class ArrangementActions {
     if (this.loadInFlight !== null) return this.loadInFlight;
 
     const firstLoad = this.snapshot.arrangement === null;
+    const projectAtStart = this.projectKey();
 
     if (firstLoad)
       this.patch({ arrangementLoading: true, arrangementError: null });
 
+    let stale = false;
     const request = (async (): Promise<boolean> => {
       try {
         const arrangement = await this.context.api.getArrangement();
+
+        if (this.projectKey() !== projectAtStart) {
+          stale = true;
+          return false;
+        }
+
         const current = this.snapshot.arrangement;
         const accepted =
           current === null || arrangement.revision >= current.revision
@@ -71,7 +85,11 @@ export class ArrangementActions {
             : current;
 
         this.patch({
-          arrangement: applyTrackPatches(accepted, this.pendingTrackPatches),
+          arrangement: applyTrackPatches(
+            accepted,
+            this.pendingTrackPatches,
+            projectAtStart,
+          ),
           arrangementLoading: false,
           arrangementError: null,
         });
@@ -91,6 +109,8 @@ export class ArrangementActions {
       return await request;
     } finally {
       this.loadInFlight = null;
+
+      if (stale) void this.loadArrangement();
     }
   };
 
@@ -102,16 +122,25 @@ export class ArrangementActions {
 
     if (current === null) return Promise.resolve(false);
 
+    const projectKey = this.projectKey();
     const pending: PendingTrackPatch = {
       id: ++this.trackPatchSequence,
       trackId,
       patch,
+      projectKey,
     };
 
     this.pendingTrackPatches = [...this.pendingTrackPatches, pending];
-    this.patch({ arrangement: applyTrackPatches(current, [pending]) });
+    this.patch({
+      arrangement: applyTrackPatches(current, [pending], projectKey),
+    });
 
     const execute = async (): Promise<boolean> => {
+      if (this.projectKey() !== projectKey) {
+        this.removePendingTrackPatch(pending);
+        return false;
+      }
+
       const snapshot = this.snapshot.arrangement;
       const revision =
         snapshot?.revision ?? this.snapshot.state?.arrangement?.revision;
@@ -129,8 +158,15 @@ export class ArrangementActions {
         );
 
         this.removePendingTrackPatch(pending);
+
+        if (this.projectKey() !== projectKey) return false;
+
         this.patch({
-          arrangement: applyTrackPatches(result, this.pendingTrackPatches),
+          arrangement: applyTrackPatches(
+            result,
+            this.pendingTrackPatches,
+            projectKey,
+          ),
           arrangementError: null,
         });
         return true;
@@ -165,8 +201,13 @@ export class ArrangementActions {
   }
 
   private async reloadArrangement(): Promise<void> {
+    const projectAtStart = this.projectKey();
+
     try {
       const arrangement = await this.context.api.getArrangement();
+
+      if (this.projectKey() !== projectAtStart) return;
+
       const current = this.snapshot.arrangement;
       const accepted =
         current === null || arrangement.revision >= current.revision
@@ -174,10 +215,18 @@ export class ArrangementActions {
           : current;
 
       this.patch({
-        arrangement: applyTrackPatches(accepted, this.pendingTrackPatches),
+        arrangement: applyTrackPatches(
+          accepted,
+          this.pendingTrackPatches,
+          projectAtStart,
+        ),
         arrangementError: null,
       });
     } catch {}
+  }
+
+  private projectKey(): string {
+    return this.snapshot.state?.project?.path ?? "";
   }
 
   enterArrangement = async (): Promise<boolean> => {
@@ -190,12 +239,14 @@ export class ArrangementActions {
     return loaded && activated;
   };
 
-  setSnapTicks = async (snapTicks: number): Promise<boolean> => {
+  setSnapTicks = async (rawSnapTicks: number): Promise<boolean> => {
     const previous = this.snapshot.arrangement;
     const revision =
       previous?.revision ?? this.snapshot.state?.arrangement?.revision;
 
     if (previous === null || revision === undefined) return false;
+
+    const snapTicks = clampSnapTicks(rawSnapTicks);
 
     if (previous.settings.snapTicks === snapTicks) return true;
 
@@ -325,11 +376,15 @@ export class ArrangementActions {
     const request = (async (): Promise<boolean> => {
       try {
         const state = await this.context.api.setArrangementActive(active);
+        const clearError =
+          this.activeError !== null &&
+          this.snapshot.arrangementError === this.activeError;
 
+        this.activeError = null;
         this.patch({
           phase: "ready",
           state,
-          arrangementError: null,
+          ...(clearError ? { arrangementError: null } : {}),
           failedAttempts: 0,
           updatedAt: this.context.now(),
         });
@@ -337,6 +392,7 @@ export class ArrangementActions {
       } catch (error) {
         const detail = messageOf(error);
 
+        this.activeError = detail;
         this.patch({ arrangementError: detail });
 
         if (report)

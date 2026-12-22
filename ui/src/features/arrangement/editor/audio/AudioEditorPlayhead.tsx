@@ -2,7 +2,7 @@ import type { ReactElement } from "react";
 
 import type { ControlTransport } from "../../../../api/client";
 import { tickToX } from "../midi/midiRollGeometry";
-import { usePlayheadTick } from "../../usePlayheadTick";
+import { useImperativePlayhead } from "../../useImperativePlayhead";
 
 interface AudioEditorPlayheadProps {
   readonly transport: ControlTransport | null;
@@ -19,22 +19,31 @@ export function AudioEditorPlayhead({
   ppq,
   pixelsPerQuarter,
 }: AudioEditorPlayheadProps): ReactElement {
-  const absoluteTick = usePlayheadTick(transport, ppq);
-  const relativeTick = absoluteTick - clipStartTick;
-  const visible = relativeTick >= 0 && relativeTick <= lengthTicks;
-  const left = tickToX(relativeTick, ppq, pixelsPerQuarter);
+  const ref = useImperativePlayhead<HTMLDivElement>(transport, ppq, (tick) => {
+    const relativeTick = tick - clipStartTick;
+    return {
+      tick: relativeTick,
+      absoluteTick: tick,
+      left: tickToX(relativeTick, ppq, pixelsPerQuarter),
+      visible: relativeTick >= 0 && relativeTick <= lengthTicks,
+    };
+  });
+  const initialTick = (transport?.positionTicks ?? 0) - clipStartTick;
+  const initialVisible = initialTick >= 0 && initialTick <= lengthTicks;
+  const initialLeft = tickToX(initialTick, ppq, pixelsPerQuarter);
 
   return (
     <div
+      ref={ref}
       className="audio-waveform-editor__playhead"
       data-testid="audio-editor-playhead"
-      data-visible={visible ? "true" : "false"}
-      data-tick={Math.round(relativeTick)}
-      data-absolute-tick={Math.round(absoluteTick)}
-      data-left-px={left.toFixed(2)}
+      data-visible={initialVisible ? "true" : "false"}
+      data-tick={Math.round(initialTick)}
+      data-absolute-tick={Math.round(transport?.positionTicks ?? 0)}
+      data-left-px={initialLeft.toFixed(2)}
       style={{
-        transform: `translateX(${left}px)`,
-        display: visible ? undefined : "none",
+        transform: `translateX(${initialLeft}px)`,
+        display: initialVisible ? undefined : "none",
       }}
       aria-hidden="true"
     >
