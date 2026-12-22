@@ -51,6 +51,7 @@ struct FxMeterState {
     int slot = -1;
     int index = -1;
     double gainReductionDb = 0.0;
+    bool open = true;
 };
 
 struct FxInsertRequest {
