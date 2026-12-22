@@ -1,5 +1,6 @@
 #include "audio/FxRack.h"
 
+#include "dsp/DeEsser.h"
 #include "dsp/Gate.h"
 #include "dsp/Limiter.h"
 
@@ -12,9 +13,22 @@ bool FxRack::getMeterReading(int index, FxMeterReading& reading) const {
 
     const auto& insert = inserts[static_cast<std::size_t>(index)];
 
-    if (insert.type != FxInsertType::limiter && insert.type != FxInsertType::gate) return false;
+    if (insert.type != FxInsertType::limiter && insert.type != FxInsertType::gate &&
+        insert.type != FxInsertType::deesser)
+        return false;
 
     if (insert.effect == nullptr) return false;
+
+    if (insert.type == FxInsertType::deesser) {
+        const auto* deEsser =
+            static_cast<const ihub::dsp::DeEsser*>(insert.effect->getWrappedProcessor());
+
+        if (deEsser == nullptr) return false;
+
+        reading.gainReductionDb = deEsser->getGainReductionDb();
+        reading.open = true;
+        return true;
+    }
 
     if (insert.type == FxInsertType::limiter) {
         const auto* limiter =

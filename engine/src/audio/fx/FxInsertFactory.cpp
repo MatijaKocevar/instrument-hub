@@ -1,6 +1,7 @@
 #include "audio/FxRack.h"
 
 #include "dsp/Compressor.h"
+#include "dsp/DeEsser.h"
 #include "dsp/Delay.h"
 #include "dsp/Eq.h"
 #include "dsp/Gate.h"
@@ -66,6 +67,11 @@ bool FxRack::create(const FxInsertConfig& config, double sampleRate, int maximum
 
         case FxInsertType::gate: {
             inner = std::make_unique<ihub::dsp::Gate>();
+            break;
+        }
+
+        case FxInsertType::deesser: {
+            inner = std::make_unique<ihub::dsp::DeEsser>();
             break;
         }
 
