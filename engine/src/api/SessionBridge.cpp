@@ -483,6 +483,7 @@ void attachSession(StateStore& state, Server& server, ihub::Session& session) {
             meter.slot = slot;
             meter.index = index;
             meter.gainReductionDb = static_cast<double>(reading.gainReductionDb);
+            meter.open = reading.open;
             return true;
         });
 

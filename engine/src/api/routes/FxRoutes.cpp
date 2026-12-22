@@ -28,6 +28,7 @@ juce::var fxMeterToVar(const FxMeterState& meter) {
     object->setProperty("slot", meter.slot);
     object->setProperty("index", meter.index);
     object->setProperty("gainReductionDb", meter.gainReductionDb);
+    object->setProperty("open", meter.open);
     return root;
 }
 

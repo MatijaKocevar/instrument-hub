@@ -159,7 +159,8 @@ function isFxMeter(value: unknown): value is ControlFxMeterState {
   return (
     typeof candidate.slot === "number" &&
     typeof candidate.index === "number" &&
-    typeof candidate.gainReductionDb === "number"
+    typeof candidate.gainReductionDb === "number" &&
+    typeof candidate.open === "boolean"
   );
 }
 

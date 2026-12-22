@@ -8,7 +8,17 @@
 
 namespace AudioEngine {
 
-enum class FxInsertType { equalizer = 0, compressor, delay, reverb, drive, limiter, tuner, vst3 };
+enum class FxInsertType {
+    equalizer = 0,
+    compressor,
+    delay,
+    reverb,
+    drive,
+    limiter,
+    gate,
+    tuner,
+    vst3
+};
 
 const char* toString(FxInsertType type) noexcept;
 
@@ -82,6 +92,7 @@ struct FxTunerReading {
 
 struct FxMeterReading {
     float gainReductionDb = 0.0f;
+    bool open = true;
 };
 
 struct FxTransport {

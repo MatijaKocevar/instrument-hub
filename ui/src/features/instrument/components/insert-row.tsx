@@ -8,6 +8,7 @@ import type {
   ControlTrack,
 } from "../../../api/client";
 import { DriveControls } from "./drive-controls";
+import { GateControls } from "./gate-controls";
 import { LimiterControls } from "./limiter-controls";
 import { wetPercent } from "../utils/format";
 import { insertLabel } from "../utils/inserts";
@@ -135,6 +136,26 @@ export function InsertRow({
         />
       ) : insert.type === "limiter" ? (
         <LimiterControls
+          slot={slot}
+          index={index}
+          insert={insert}
+          active={active}
+          {...(onReadMeter !== undefined
+            ? {
+                read: (meterSlot: number, meterIndex: number) =>
+                  onReadMeter(meterSlot, meterIndex),
+              }
+            : {})}
+          {...(onUpdateInsert !== undefined
+            ? {
+                onUpdate: (update: ControlFxInsertUpdate) => {
+                  onUpdateInsert(slot, index, update);
+                },
+              }
+            : {})}
+        />
+      ) : insert.type === "gate" ? (
+        <GateControls
           slot={slot}
           index={index}
           insert={insert}
