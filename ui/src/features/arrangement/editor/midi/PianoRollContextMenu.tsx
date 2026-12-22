@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
 
+import { useFloatingMenu } from "../../useFloatingMenu";
 import { noteName } from "./midiRollGeometry";
 
 export type PianoRollMenuState =
@@ -36,8 +37,7 @@ export function PianoRollContextMenu({
   onAddAt,
   onClose,
 }: PianoRollContextMenuProps): ReactElement {
-  const left = Math.min(menu.x, window.innerWidth - 210);
-  const top = Math.min(menu.y, window.innerHeight - 130);
+  const floating = useFloatingMenu(menu.x, menu.y, onClose);
   const item = (
     testId: string,
     label: string,
@@ -66,11 +66,15 @@ export function PianoRollContextMenu({
 
   return (
     <div
+      ref={floating.ref}
       className="clip-menu"
       role="menu"
+      aria-label={menu.kind === "note" ? "Note actions" : "Grid actions"}
       data-testid="piano-roll-context-menu"
       data-menu-kind={menu.kind}
-      style={{ left, top }}
+      tabIndex={-1}
+      style={floating.style}
+      onKeyDown={floating.onKeyDown}
       onPointerDown={(event) => {
         event.stopPropagation();
       }}

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactElement } from "react";
 
+import { projectStatusOf } from "../../state/projectStatus";
 import type { ShellData } from "./useShellData";
 import "./project-menu.css";
 
@@ -11,42 +12,23 @@ export function ProjectMenu({
   readonly shell: ShellData;
 }): ReactElement {
   const { app, state, store } = shell;
-  const project = state?.project;
-  const recent = app.project?.recent ?? [];
-  const path = project?.path ?? "";
-  const name = project?.name ?? "";
-  const dirty = project?.dirty === true;
+  const recentlyUsed = app.project?.recent ?? [];
   const busy = app.projectBusy;
+  const status = projectStatusOf(state, busy);
+  const {
+    path,
+    name,
+    dirty,
+    error: saveError,
+    state: saveState,
+    label: saveLabel,
+  } = status;
+  const recent = recentlyUsed;
   const recordingActive =
     state?.recording?.active === true ||
     state?.recording?.finalizing === true ||
     state?.transport.recording === true;
   const recordingHint = "Stop recording before saving or closing the project";
-  const saveError = project?.error.trim() ?? "";
-  const saveState =
-    busy || app.projectBusy
-      ? "saving"
-      : saveError.length > 0
-        ? "error"
-        : dirty
-          ? "dirty"
-          : project?.saved === true
-            ? "saved"
-            : path.length > 0
-              ? "unsaved"
-              : "none";
-  const saveLabel =
-    saveState === "saving"
-      ? "Saving…"
-      : saveState === "error"
-        ? "Save failed"
-        : saveState === "dirty"
-          ? "Unsaved changes"
-          : saveState === "saved"
-            ? "Saved"
-            : saveState === "unsaved"
-              ? "Not saved yet"
-              : "No project";
   const [open, setOpen] = useState(false);
   const [panel, setPanel] = useState<ProjectPanel>("none");
   const root = useRef<HTMLDivElement>(null);

@@ -3,6 +3,7 @@ import type { ReactElement } from "react";
 import {
   DEFAULT_ZOOM,
   barTicksFor,
+  clampSnapTicks,
   type TimeSignature,
 } from "../timelineModel";
 import type { TimelineViewportModel } from "../useTimelineViewport";
@@ -40,19 +41,23 @@ export function TransportViewControls({
   onToggleShortcuts,
 }: TransportViewControlsProps): ReactElement {
   const percent = Math.round((viewport.pixelsPerQuarter / DEFAULT_ZOOM) * 100);
+  const safeSnapTicks = clampSnapTicks(snapTicks);
   const options: SnapOption[] = [
     {
       label: "Bar",
-      ticks: Math.max(1, Math.round(barTicksFor(ppq, timeSignature))),
+      ticks: clampSnapTicks(barTicksFor(ppq, timeSignature)),
     },
-    { label: "Beat", ticks: Math.max(1, Math.round(ppq)) },
-    { label: "1/8", ticks: Math.max(1, Math.round(ppq / 2)) },
-    { label: "1/16", ticks: Math.max(1, Math.round(ppq / 4)) },
+    { label: "Beat", ticks: clampSnapTicks(ppq) },
+    { label: "1/8", ticks: clampSnapTicks(ppq / 2) },
+    { label: "1/16", ticks: clampSnapTicks(ppq / 4) },
   ];
-  const known = options.some((option) => option.ticks === snapTicks);
+  const known = options.some((option) => option.ticks === safeSnapTicks);
   const selectOptions = known
     ? options
-    : [...options, { label: `${String(snapTicks)} ticks`, ticks: snapTicks }];
+    : [
+        ...options,
+        { label: `${String(safeSnapTicks)} ticks`, ticks: safeSnapTicks },
+      ];
 
   return (
     <div
@@ -93,10 +98,10 @@ export function TransportViewControls({
           className="arrangement-select"
           data-testid="arrangement-snap-grid"
           aria-label="Snap grid resolution"
-          value={snapTicks}
+          value={safeSnapTicks}
           title="Grid snap resolution"
           onChange={(event) => {
-            onSetSnapTicks(Number(event.currentTarget.value));
+            onSetSnapTicks(clampSnapTicks(Number(event.currentTarget.value)));
           }}
         >
           {selectOptions.map((option) => (
@@ -122,6 +127,7 @@ export function TransportViewControls({
           className="arrangement-zoom__label"
           data-testid="arrangement-zoom-label"
           data-pixels-per-quarter={viewport.pixelsPerQuarter}
+          title="Timeline zoom"
         >
           {String(percent)}%
         </span>
@@ -140,6 +146,7 @@ export function TransportViewControls({
           type="button"
           className="arrangement-zoom__button arrangement-zoom__button--reset"
           data-testid="arrangement-zoom-reset"
+          aria-label="Reset timeline zoom"
           title="Reset zoom (0)"
           onClick={viewport.resetZoom}
         >

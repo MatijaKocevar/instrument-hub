@@ -148,16 +148,26 @@ function withHotFxAssignment(
   };
 }
 
+interface PendingTrackChange {
+  readonly id: number;
+  readonly apply: (state: ControlState) => ControlState;
+}
+
+function applyPending(
+  state: ControlState,
+  pending: readonly PendingTrackChange[],
+): ControlState {
+  return pending.reduce((current, entry) => entry.apply(current), state);
+}
+
 export class TrackActions {
   private sequence = 0;
-  private inFlight = 0;
+  private pending: PendingTrackChange[] = [];
 
   constructor(private readonly context: ActionContext) {}
 
   selectTrack = async (index: number): Promise<boolean> => {
-    const previous = this.snapshot.state;
-
-    if (trackAt(previous, index) === null) return false;
+    if (trackAt(this.snapshot.state, index) === null) return false;
 
     return this.run(
       "track:select",
@@ -268,58 +278,74 @@ export class TrackActions {
     );
   };
 
-  preservePending = (state: ControlState): ControlState => {
-    const current = this.snapshot.state;
-
-    if (this.inFlight === 0 || current === null) return state;
-
-    return {
-      ...state,
-      armedSlot: current.armedSlot,
-      slots: state.slots.map((slot) => ({
-        ...slot,
-        armed: slot.index === current.armedSlot,
-      })),
-      ...(current.tracks !== undefined ? { tracks: current.tracks } : {}),
-    };
-  };
+  preservePending = (state: ControlState): ControlState =>
+    applyPending(state, this.pending);
 
   private async run(
     key: string,
     title: string,
-    optimistic: (state: ControlState) => ControlState,
+    apply: (state: ControlState) => ControlState,
     request: () => Promise<ControlState>,
   ): Promise<boolean> {
     const previous = this.snapshot.state;
 
     if (previous === null) return false;
 
-    const sequence = this.sequence + 1;
-    this.sequence = sequence;
-    this.inFlight += 1;
+    const pending: PendingTrackChange = {
+      id: ++this.sequence,
+      apply,
+    };
 
-    this.patch({ state: optimistic(previous) });
+    this.pending = [...this.pending, pending];
+    this.patch({ state: apply(previous) });
 
     try {
       const state = await request();
 
-      if (sequence === this.sequence)
+      this.removePending(pending);
+      const current = this.snapshot.state;
+
+      if (
+        current === null ||
+        state.revision >= current.revision ||
+        state.uptimeMs < current.uptimeMs
+      )
         this.patch({
           phase: "ready",
-          state,
+          state: applyPending(state, this.pending),
           failedAttempts: 0,
           updatedAt: this.context.now(),
         });
 
       return true;
     } catch (error) {
-      if (sequence === this.sequence) this.patch({ state: previous });
-
+      this.removePending(pending);
+      await this.restore();
       this.notify(failureToast(title, error, key));
       return false;
-    } finally {
-      this.inFlight -= 1;
     }
+  }
+
+  private removePending(pending: PendingTrackChange): void {
+    this.pending = this.pending.filter((entry) => entry.id !== pending.id);
+  }
+
+  private async restore(): Promise<void> {
+    try {
+      const state = await this.context.api.getState();
+      const current = this.snapshot.state;
+
+      if (
+        current === null ||
+        state.revision >= current.revision ||
+        state.uptimeMs < current.uptimeMs
+      )
+        this.patch({
+          state: applyPending(state, this.pending),
+          phase: "ready",
+          updatedAt: this.context.now(),
+        });
+    } catch {}
   }
 
   private notify(input: Parameters<ActionContext["notify"]>[0]): void {

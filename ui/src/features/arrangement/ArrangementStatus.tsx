@@ -1,9 +1,12 @@
 import type { ReactElement } from "react";
 
+import type { ConnectionPhase } from "../../state/snapshot";
 import type { ArrangementEngineSummary } from "./arrangementTypes";
 
 interface ArrangementStatusProps {
   readonly engine: ArrangementEngineSummary;
+  readonly connectionPhase: ConnectionPhase;
+  readonly live: boolean;
   readonly loading: boolean;
   readonly error: string | null;
   readonly loaded: boolean;
@@ -13,6 +16,8 @@ interface ArrangementStatusProps {
 
 export function ArrangementStatus({
   engine,
+  connectionPhase,
+  live,
   loading,
   error,
   loaded,
@@ -27,6 +32,10 @@ export function ArrangementStatus({
     engine.state !== "warming";
   const warmingState = engine.state === "warming" && !loading;
   const activating = !engine.active && !engineFailed && !loading;
+  const offline = connectionPhase === "offline";
+  const connecting =
+    connectionPhase === "idle" || connectionPhase === "connecting";
+  const polling = connectionPhase === "ready" && !live;
 
   const showWarming = warming || warmingState;
 
@@ -36,12 +45,53 @@ export function ArrangementStatus({
     !engineFailed &&
     !showWarming &&
     !activating &&
-    !(loaded && totalClips === 0)
+    !(loaded && totalClips === 0) &&
+    !offline &&
+    !connecting &&
+    !polling
   )
     return null;
 
   return (
-    <div className="arrangement-status" data-testid="arrangement-status">
+    <div
+      className="arrangement-status"
+      data-testid="arrangement-status"
+      data-connection={connectionPhase}
+      data-live={live ? "true" : "false"}
+    >
+      {offline ? (
+        <div
+          className="arrangement-banner arrangement-banner--error"
+          role="alert"
+          data-testid="arrangement-offline"
+        >
+          <span>
+            Engine API disconnected — reconnecting. Controls stay locked until
+            the connection returns.
+          </span>
+        </div>
+      ) : null}
+
+      {connecting ? (
+        <div
+          className="arrangement-banner"
+          role="status"
+          data-testid="arrangement-connecting"
+        >
+          Connecting to the engine…
+        </div>
+      ) : null}
+
+      {polling ? (
+        <div
+          className="arrangement-banner arrangement-banner--warming"
+          role="status"
+          data-testid="arrangement-live-offline"
+        >
+          Live updates disconnected — checking for changes every 2 seconds.
+        </div>
+      ) : null}
+
       {error !== null ? (
         <div
           className="arrangement-banner arrangement-banner--error"
@@ -101,7 +151,7 @@ export function ArrangementStatus({
         </div>
       ) : null}
 
-      {activating && error === null ? (
+      {activating && error === null && !offline ? (
         <div
           className="arrangement-banner"
           role="status"

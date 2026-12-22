@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import type { ReactElement } from "react";
 
 import type { ArrangementClipPatch } from "../../api/arrangement";
@@ -55,8 +56,14 @@ export function ClipInspectorCommon({
     `${clip.id}:length`,
   );
   const [error, setError] = useSyncedDraft("", `${clip.id}:error`);
+  const skipBlurRef = useRef(false);
 
   const commitName = (): void => {
+    if (skipBlurRef.current) {
+      skipBlurRef.current = false;
+      return;
+    }
+
     if (editingLocked) return;
 
     const result = namePatchFor(clip, nameDraft);
@@ -72,6 +79,11 @@ export function ClipInspectorCommon({
   };
 
   const commitStart = (): void => {
+    if (skipBlurRef.current) {
+      skipBlurRef.current = false;
+      return;
+    }
+
     if (editingLocked) return;
 
     const value = parseNumericField(startDraft);
@@ -95,6 +107,11 @@ export function ClipInspectorCommon({
   };
 
   const commitLength = (): void => {
+    if (skipBlurRef.current) {
+      skipBlurRef.current = false;
+      return;
+    }
+
     if (editingLocked) return;
 
     const value = parseNumericField(lengthDraft);
@@ -135,6 +152,8 @@ export function ClipInspectorCommon({
               event.preventDefault();
               event.currentTarget.blur();
             } else if (event.key === "Escape") {
+              event.preventDefault();
+              skipBlurRef.current = true;
               setNameDraft(clip.name);
               event.currentTarget.blur();
             }
@@ -187,6 +206,11 @@ export function ClipInspectorCommon({
               if (event.key === "Enter") {
                 event.preventDefault();
                 event.currentTarget.blur();
+              } else if (event.key === "Escape") {
+                event.preventDefault();
+                skipBlurRef.current = true;
+                setStartDraft(String(clip.startTick));
+                event.currentTarget.blur();
               }
             }}
           />
@@ -215,6 +239,11 @@ export function ClipInspectorCommon({
             onKeyDown={(event) => {
               if (event.key === "Enter") {
                 event.preventDefault();
+                event.currentTarget.blur();
+              } else if (event.key === "Escape") {
+                event.preventDefault();
+                skipBlurRef.current = true;
+                setLengthDraft(String(clip.lengthTicks));
                 event.currentTarget.blur();
               }
             }}

@@ -33,6 +33,7 @@ interface UseTimelineViewportOptions {
   readonly loopEndTick: number;
   readonly transport: ControlTransport | null;
   readonly followEnabled: boolean;
+  readonly projectKey: string;
 }
 
 export interface TimelineViewportModel {
@@ -64,6 +65,7 @@ export function useTimelineViewport(
     loopEndTick,
     transport,
     followEnabled,
+    projectKey,
   } = options;
   const elementRef = useRef<HTMLDivElement | null>(null);
   const [element, setElement] = useState<HTMLDivElement | null>(null);
@@ -220,6 +222,16 @@ export function useTimelineViewport(
       target.removeEventListener("wheel", onWheel);
     };
   }, [element, zoomTo]);
+
+  useEffect(() => {
+    if (element === null) return;
+    const target = element;
+    anchorRef.current = null;
+    target.scrollLeft = 0;
+    lastProgrammaticScrollRef.current = 0;
+    setScrollLeft(0);
+    setExtraTicks(0);
+  }, [element, projectKey]);
 
   useLayoutEffect(() => {
     const target = elementRef.current;

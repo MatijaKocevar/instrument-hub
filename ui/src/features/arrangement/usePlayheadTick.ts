@@ -12,6 +12,7 @@ import { PPQ_TICKS_PER_QUARTER } from "./timelineModel";
 export function usePlayheadTick(
   transport: ControlTransport | null,
   ppq = PPQ_TICKS_PER_QUARTER,
+  minIntervalMs = 0,
 ): number {
   const position = transport?.positionTicks ?? 0;
   const playing = transport?.playing === true;
@@ -33,11 +34,16 @@ export function usePlayheadTick(
     if (!playing) return undefined;
 
     let frame = 0;
+    let lastUpdate = 0;
 
     const update = (): void => {
-      const next = interpolateTick(anchorRef.current, nowMs(), ppq);
+      const now = nowMs();
 
-      setTick(next);
+      if (minIntervalMs <= 0 || now - lastUpdate >= minIntervalMs) {
+        lastUpdate = now;
+        setTick(interpolateTick(anchorRef.current, now, ppq));
+      }
+
       frame = requestAnimationFrame(update);
     };
 
@@ -46,7 +52,7 @@ export function usePlayheadTick(
     return () => {
       cancelAnimationFrame(frame);
     };
-  }, [playing, ppq]);
+  }, [minIntervalMs, playing, ppq]);
 
   return tick;
 }

@@ -27,6 +27,9 @@ interface TrackHeaderColumnProps {
     index: number,
     midiInput: NonNullable<ControlTrack["midiInput"]>,
   ) => Promise<boolean>;
+  readonly onRenameTrack: (index: number, name: string) => void;
+  readonly onSetTrackMute: (slot: number, muted: boolean) => void;
+  readonly onSetTrackSolo: (slot: number, solo: boolean) => void;
   readonly onPatchTrack: (
     trackId: string,
     patch: {
@@ -51,6 +54,9 @@ export function TrackHeaderColumn({
   midiBusy,
   onReloadMidi,
   onSetMidiInput,
+  onRenameTrack,
+  onSetTrackMute,
+  onSetTrackSolo,
   onPatchTrack,
 }: TrackHeaderColumnProps): ReactElement {
   return (
@@ -94,6 +100,9 @@ export function TrackHeaderColumn({
           preview={previews.get(track.id)}
           busy={busyTrackIds.has(track.id)}
           onSetMidiInput={onSetMidiInput}
+          onRenameTrack={onRenameTrack}
+          onSetTrackMute={onSetTrackMute}
+          onSetTrackSolo={onSetTrackSolo}
           onPatchTrack={onPatchTrack}
         />
       ))}

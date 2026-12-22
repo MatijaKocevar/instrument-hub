@@ -3,6 +3,8 @@ export const MIN_ZOOM = 12;
 export const MAX_ZOOM = 256;
 export const DEFAULT_ZOOM = 48;
 export const ZOOM_STEP = 1.25;
+export const MIN_SNAP_TICKS = 1;
+export const MAX_SNAP_TICKS = 15360;
 export const DEFAULT_BARS = 64;
 export const EXTEND_BARS = 16;
 export const CLIP_OVERSCAN_PX = 280;
@@ -22,6 +24,12 @@ export function clampZoom(value: number): number {
   if (!Number.isFinite(value)) return DEFAULT_ZOOM;
 
   return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, value));
+}
+
+export function clampSnapTicks(value: number): number {
+  if (!Number.isFinite(value)) return 240;
+
+  return Math.min(MAX_SNAP_TICKS, Math.max(MIN_SNAP_TICKS, Math.round(value)));
 }
 
 export function tickToPx(

@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 
 import type { ClipContextMenuState } from "./editingTypes";
+import { useFloatingMenu } from "./useFloatingMenu";
 
 interface ClipContextMenuProps {
   readonly menu: ClipContextMenuState;
@@ -34,6 +35,7 @@ export function ClipContextMenu({
   onClose,
 }: ClipContextMenuProps): ReactElement {
   const isClip = menu.clipId !== null;
+  const floating = useFloatingMenu(menu.x, menu.y, onClose);
   const run = (action: () => void): void => {
     action();
     onClose();
@@ -65,11 +67,15 @@ export function ClipContextMenu({
 
   return (
     <div
+      ref={floating.ref}
       className="clip-menu"
       role="menu"
+      aria-label={isClip ? "Clip actions" : "Lane actions"}
       data-testid="clip-context-menu"
       data-menu-kind={isClip ? "clip" : "lane"}
-      style={{ left: menu.x, top: menu.y }}
+      tabIndex={-1}
+      style={floating.style}
+      onKeyDown={floating.onKeyDown}
       onPointerDown={(event) => {
         event.stopPropagation();
       }}

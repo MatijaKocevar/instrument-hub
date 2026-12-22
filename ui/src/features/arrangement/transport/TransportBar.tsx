@@ -20,6 +20,7 @@ import { TransportViewControls } from "./TransportViewControls";
 
 export interface TransportBarProps {
   readonly engine: ArrangementEngineSummary;
+  readonly offline: boolean;
   readonly transport: ControlTransport | null;
   readonly recording: ControlRecordingState | null;
   readonly ppq: number;
@@ -47,6 +48,7 @@ export interface TransportBarProps {
 
 export function TransportBar({
   engine,
+  offline,
   transport,
   recording,
   ppq,
@@ -70,6 +72,7 @@ export function TransportBar({
   onToggleRecord,
 }: TransportBarProps): ReactElement {
   const hasTransport = transport !== null;
+  const transportDisabled = !hasTransport || offline;
   const playing = transport?.playing === true;
   const countingIn = transport?.countingIn === true;
   const tempoLocked = transport?.tempoLocked === true;
@@ -80,13 +83,16 @@ export function TransportBar({
     recordingState === "finalizing";
   const finalizing = recordingState === "finalizing";
   const engineReady =
+    !offline &&
     engine.active &&
     engine.ready &&
     engine.state !== "error" &&
     engine.state !== "warming";
-  const canPlay = hasTransport && (playing || countingIn || engineReady);
-  const playDisabledReason =
-    engine.state === "error"
+  const canPlay =
+    hasTransport && !offline && (playing || countingIn || engineReady);
+  const playDisabledReason = offline
+    ? "Reconnect to the engine to control playback"
+    : engine.state === "error"
       ? engine.error.length > 0
         ? engine.error
         : "Arrangement engine reported an error"
@@ -98,7 +104,7 @@ export function TransportBar({
   const recordDisabledReason = engineReady ? null : playDisabledReason;
 
   const togglePlay = (): void => {
-    if (!hasTransport || recordBusy || finalizing) return;
+    if (transportDisabled || recordBusy || finalizing) return;
 
     if (recordingActive) {
       onToggleRecord();
@@ -109,7 +115,7 @@ export function TransportBar({
     else if (canPlay) void onUpdateTransport({ playing: true });
   };
 
-  const historyDisabled = !hasTransport || recordingActive || finalizing;
+  const historyDisabled = transportDisabled || recordingActive || finalizing;
 
   return (
     <div
@@ -118,6 +124,7 @@ export function TransportBar({
       data-playing={playing ? "true" : "false"}
       data-recording={recordingActive ? "true" : "false"}
       data-tempo-locked={tempoLocked ? "true" : "false"}
+      data-offline={offline ? "true" : "false"}
     >
       <div className="arrangement-transport-bar__main">
         <TransportButtons
@@ -130,17 +137,24 @@ export function TransportBar({
           recordBusy={recordBusy}
           recordDisabledReason={recordDisabledReason}
           loopEnabled={transport?.loop.enabled === true}
-          disabled={!hasTransport}
+          disabled={transportDisabled}
           onTogglePlay={togglePlay}
           onStop={onStop}
           onRewind={() => {
-            if (recordingActive || recordBusy || finalizing) return;
+            if (
+              transportDisabled ||
+              recordingActive ||
+              recordBusy ||
+              finalizing
+            )
+              return;
 
             void onUpdateTransport({ playing: false, ppq: 0 });
           }}
           onToggleRecord={onToggleRecord}
           onToggleLoop={() => {
             if (
+              transportDisabled ||
               transport === null ||
               recordingActive ||
               recordBusy ||
@@ -171,7 +185,7 @@ export function TransportBar({
         <TempoControl
           bpm={transport?.bpm ?? 120}
           locked={tempoLocked}
-          disabled={!hasTransport}
+          disabled={transportDisabled}
           onCommit={(bpm) => onUpdateTransport({ bpm })}
           onTap={() => onUpdateTransport({ tapTempo: true })}
         />
@@ -179,7 +193,7 @@ export function TransportBar({
         <TimeSignatureControl
           numerator={timeSignature.numerator}
           denominator={timeSignature.denominator}
-          disabled={!hasTransport}
+          disabled={transportDisabled}
           onChange={(numerator, denominator) => {
             void onUpdateTransport({
               timeSignature: { numerator, denominator },
@@ -190,7 +204,7 @@ export function TransportBar({
         <TransportOptions
           metronome={transport?.metronome === true}
           countInBars={transport?.countInBars ?? 0}
-          disabled={!hasTransport}
+          disabled={transportDisabled}
           onToggleMetronome={() => {
             if (transport === null) return;
 

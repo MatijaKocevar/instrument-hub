@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactElement } from "react";
 
 import type { ControlMidiState, ControlTrack } from "../../api/client";
+import { InlineRenameInput, useInlineRename } from "../rename";
 import type {
   ArrangementEngineSummary,
   ArrangementLaneTrack,
@@ -13,6 +14,7 @@ import {
   type RecordingTrackPreview,
 } from "./recordingModel";
 import { TrackArmButton } from "./TrackArmButton";
+import { TrackMixControls } from "./TrackMixControls";
 import { TrackRecordOptions } from "./TrackRecordOptions";
 
 type RoutingSource = ControlMidiState["routingSources"][number];
@@ -31,6 +33,9 @@ interface TrackHeaderRowProps {
     index: number,
     midiInput: NonNullable<ControlTrack["midiInput"]>,
   ) => Promise<boolean>;
+  readonly onRenameTrack: (index: number, name: string) => void;
+  readonly onSetTrackMute: (slot: number, muted: boolean) => void;
+  readonly onSetTrackSolo: (slot: number, solo: boolean) => void;
   readonly onPatchTrack: (
     trackId: string,
     patch: {
@@ -52,6 +57,9 @@ export function TrackHeaderRow({
   preview,
   busy,
   onSetMidiInput,
+  onRenameTrack,
+  onSetTrackMute,
+  onSetTrackSolo,
   onPatchTrack,
 }: TrackHeaderRowProps): ReactElement {
   const engineState = track.engineError
@@ -65,10 +73,24 @@ export function TrackHeaderRow({
   const recordingLive =
     (phase === "count-in" || phase === "recording" || phase === "finalizing") &&
     track.armed;
+  const rename = useInlineRename(track.name, (name) => {
+    onRenameTrack(track.index, name);
+  });
+  const classes = [
+    "arrangement-track-header",
+    track.armed ? "arrangement-track-header--armed" : "",
+    recordingLive ? "arrangement-track-header--recording" : "",
+    track.selected ? "arrangement-track-header--selected" : "",
+    track.mute ? "arrangement-track-header--muted" : "",
+    track.solo ? "arrangement-track-header--soloed" : "",
+    !track.audible ? "arrangement-track-header--silent" : "",
+  ]
+    .filter((entry) => entry.length > 0)
+    .join(" ");
 
   return (
     <div
-      className={`arrangement-track-header${track.armed ? " arrangement-track-header--armed" : ""}${recordingLive ? " arrangement-track-header--recording" : ""}`}
+      className={classes}
       data-testid="arrangement-track-header"
       data-track-index={track.index}
       data-track-id={track.id}
@@ -77,29 +99,68 @@ export function TrackHeaderRow({
       data-armed={track.armed ? "true" : "false"}
       data-record-mode={track.recordMode}
       data-overdub={track.overdub ? "true" : "false"}
+      data-selected={track.selected ? "true" : "false"}
+      data-muted={track.mute ? "true" : "false"}
+      data-soloed={track.solo ? "true" : "false"}
+      data-audible={track.audible ? "true" : "false"}
+      data-gain={track.gain.toFixed(6)}
+      data-db={track.volumeDb.toFixed(1)}
       style={{ "--track-colour": track.colour } as CSSProperties}
     >
       <div className="arrangement-track-header__top">
         <span className="arrangement-track-header__stripe" aria-hidden="true" />
-        <span className="arrangement-track-header__identity">
-          <span
-            className="arrangement-track-header__name"
-            data-testid="arrangement-track-name"
-            title={track.name}
-          >
-            {track.name}
-          </span>
+        <div className="arrangement-track-header__identity">
+          {rename.editing ? (
+            <InlineRenameInput
+              className="arrangement-rename"
+              inputClassName="arrangement-rename__input"
+              testId="arrangement-track-rename-input"
+              value={rename.draft}
+              ariaLabel={`Track name for ${track.name}`}
+              onValueChange={rename.setDraft}
+              onSave={rename.save}
+              onCancel={rename.cancel}
+            />
+          ) : (
+            <span
+              className="arrangement-track-header__name arrangement-track-header__name--editable"
+              data-testid="arrangement-track-name"
+              role="button"
+              tabIndex={0}
+              aria-label={`Rename ${track.name}`}
+              title={`${track.name} · double-click to rename`}
+              onDoubleClick={(event) => {
+                event.preventDefault();
+                rename.start();
+              }}
+              onKeyDown={(event) => {
+                if (
+                  event.key !== "Enter" &&
+                  event.key !== "F2" &&
+                  event.key !== " "
+                )
+                  return;
+
+                event.preventDefault();
+                event.stopPropagation();
+                rename.start();
+              }}
+            >
+              {track.name}
+            </span>
+          )}
           <span className="arrangement-track-header__meta">
             T{String(track.index + 1).padStart(2, "0")} ·{" "}
             {track.empty ? "Empty" : track.instrumentName}
           </span>
-        </span>
+        </div>
         <MidiActivityIndicator activity={track.midiActivity} />
       </div>
 
       <div className="arrangement-track-header__controls">
         <MidiRouteSelect
           trackIndex={track.index}
+          trackName={track.name}
           value={track.midiInput}
           sources={sources}
           onCommit={(value) => {
@@ -130,6 +191,12 @@ export function TrackHeaderRow({
         onPatch={(patch) => {
           onPatchTrack(track.id, patch);
         }}
+      />
+
+      <TrackMixControls
+        track={track}
+        onSetTrackMute={onSetTrackMute}
+        onSetTrackSolo={onSetTrackSolo}
       />
 
       {sharedWith.length > 0 || track.empty ? (

@@ -21,11 +21,14 @@
   --ih-danger: #d96161;
   --ih-danger-strong: #a83a3a;
   --ih-danger-soft: #2b1717;
+  --ih-danger-text: #efb0b0;
   --ih-on-danger: #ffffff;
   --ih-warning: #d6a63c;
   --ih-warning-soft: #2b2413;
+  --ih-warning-text: #e8cf97;
   --ih-success: #79bc79;
   --ih-success-soft: #1c2a1c;
+  --ih-success-text: #b9e3b9;
   --ih-info: #78a8c8;
   --ih-info-soft: #16232b;
   --ih-panel-deep: #1f1f1f;

@@ -11,6 +11,9 @@ instantly, and the same control API drives the desktop UI and a tablet remote.
 
 - Eight-track performance grid with instruments, FX chains, two hot FX and a
   five-step mixer fader.
+- Arrangement workspace with a multitrack timeline, MIDI/audio recording,
+  transport and loop controls, clip editing, a MIDI piano roll and an audio
+  waveform editor.
 - Fixed low-latency audio graph; no allocation, locks or logging in the audio
   callback.
 - Launchpad Mini MK3 programmer-mode LEDs; generic MIDI keyboards and
@@ -18,7 +21,7 @@ instantly, and the same control API drives the desktop UI and a tablet remote.
 - VST3 hosting with out-of-process scanning, per-patch state capture and
   automatic recovery when a plugin host dies.
 - Sampler, live audio input, guitar drive, tuner, EQ, compressor, delay and reverb inserts.
-- Versioned `.ihub` projects with autosave and per-patch plugin state.
+- Versioned `.ihub` projects with autosave, arrangement media and per-patch plugin state.
 - Local HTTP + WebSocket API shared by the desktop UI and tablet remote.
 
 ## Build from source (Linux)
@@ -74,6 +77,36 @@ debug build.
    date after each edit.
 
 The default mapping is the track layout in `shared/tracks-set.yaml`.
+
+## Arrangement and recording
+
+Open **Arrangement** from the sidebar (or the bottom tab on narrow screens) to
+work on the multitrack timeline. The Grid and Arrangement pages share the same
+tracks: renaming, muting, soloing or changing volume in one updates the other,
+and each track keeps its MIDI input source and channel route.
+
+- Transport bar: play/stop, rewind, record, loop toggle and draggable loop
+  region, BPM entry/tap tempo, time signature, metronome and count-in, bar/beat
+  position, undo/redo, snap, zoom and follow-playhead controls.
+- Track headers: MIDI input source/channel with live activity and shared-route
+  hints, arm and MIDI/audio record mode, loop overdub/replace, mute/solo
+  toggles and gain readout. Double-click a track name to rename it.
+- Recording: arm tracks, start recording from the transport bar or press `R`,
+  and stop to finalize clips. MIDI captures routed notes (including sustain
+  CC64) and audio captures each track's pre-FX output; interrupted takes in the
+  project spool can be restored or discarded on the next visit.
+- Editing: select clips, drag to move across compatible tracks, drag edges to
+  trim, split, duplicate, copy/paste, mute or delete; edit clip name, colour,
+  gain, fades and positions in the inspector. Double-click a MIDI clip to open
+  the piano roll, or an audio clip to open the waveform editor.
+- Shortcuts: `Space` play/stop, `R` record, `L` loop, `F` follow, `G` snap,
+  `+`/`-`/`0` zoom, `Delete` delete, `Ctrl/Cmd+D` duplicate, `Ctrl/Cmd+E`
+  split at playhead, `Ctrl/Cmd+Z`/`Y` undo/redo, `Escape` cancel, and `?` for
+  the full list. Shortcuts are ignored while typing in inputs, in dialogs and
+  menus, or when an editor handles the key itself.
+- Recording, clips, loop/tempo settings, MIDI routes and audio media save in
+  the `.ihub` project, with autosave. Tempo is locked while audio clips exist
+  so recorded audio stays in sync.
 
 ## Phone MIDI bridge
 

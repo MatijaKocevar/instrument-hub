@@ -1,5 +1,7 @@
-import { useEffect } from "react";
+import { useRef } from "react";
 import type { ReactElement } from "react";
+
+import { useDialogFocus } from "../useDialogFocus";
 
 interface ShortcutsHelpProps {
   readonly open: boolean;
@@ -29,22 +31,9 @@ export function ShortcutsHelp({
   open,
   onClose,
 }: ShortcutsHelpProps): ReactElement | null {
-  useEffect(() => {
-    if (!open) return undefined;
+  const dialogRef = useRef<HTMLDivElement>(null);
 
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        onClose();
-      }
-    };
-
-    window.addEventListener("keydown", onKeyDown);
-
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [onClose, open]);
+  useDialogFocus(open, dialogRef, onClose);
 
   if (!open) return null;
 
@@ -57,11 +46,13 @@ export function ShortcutsHelp({
       }}
     >
       <div
+        ref={dialogRef}
         className="arrangement-shortcuts"
         role="dialog"
         aria-modal="true"
         aria-label="Arrangement keyboard shortcuts"
         data-testid="arrangement-shortcuts-dialog"
+        tabIndex={-1}
       >
         <div className="arrangement-shortcuts__head">
           <h2 className="arrangement-shortcuts__title">Keyboard shortcuts</h2>
@@ -70,13 +61,15 @@ export function ShortcutsHelp({
             className="arrangement-shortcuts__close"
             data-testid="arrangement-shortcuts-close"
             aria-label="Close keyboard shortcuts"
+            title="Close keyboard shortcuts (Esc)"
             onClick={onClose}
           >
             ×
           </button>
         </div>
         <p className="arrangement-shortcuts__note">
-          Shortcuts are ignored while typing in an input or select.
+          Shortcuts are ignored while typing in an input or select, and while a
+          dialog or menu is open.
         </p>
         <dl className="arrangement-shortcuts__list">
           {SHORTCUTS.map(([key, action]) => (
