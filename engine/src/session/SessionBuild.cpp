@@ -331,8 +331,9 @@ std::unique_ptr<AudioEngine::SlotSource> Session::createPooledSource(int slotInd
 
             plugins::SandboxHost::Options options;
             options.pluginBundle = juce::File(slotConfig.path);
-            options.sampleRate = config.device.sampleRate;
-            options.maxBlockSize = config.device.bufferSize;
+            options.sampleRate = sampleRate > 0.0 ? sampleRate : config.device.sampleRate;
+            options.maxBlockSize =
+                maximumBlockSize > 0 ? maximumBlockSize : config.device.bufferSize;
             options.numChannels = juce::jlimit(1, 2, config.device.numOutputChannels);
             options.slotIndex = slotIndex;
             options.generation = nextSandboxGeneration(slotIndex);

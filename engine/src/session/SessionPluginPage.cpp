@@ -143,8 +143,8 @@ std::shared_ptr<plugins::PageHost> Session::ensurePageHost(juce::String& error) 
     plugins::PageHost::Options options;
     options.pageId = "tracks";
     options.slots = std::move(descriptors);
-    options.sampleRate = config.device.sampleRate;
-    options.maxBlockSize = config.device.bufferSize;
+    options.sampleRate = sampleRate > 0.0 ? sampleRate : config.device.sampleRate;
+    options.maxBlockSize = maximumBlockSize > 0 ? maximumBlockSize : config.device.bufferSize;
     options.numChannels = juce::jlimit(1, 2, config.device.numOutputChannels);
     options.startupTimeoutMs = 120000;
     options.hangTimeoutMs = 5000;
