@@ -43,17 +43,17 @@ export function TrackHeaderColumn({
 }: TrackHeaderColumnProps): ReactElement {
   return (
     <div
-      className="flex flex-col min-w-[0] [border-right:1px_solid_var(--ih-border)] [background:var(--ih-panel)] max-[640px]:sticky max-[640px]:top-[0] max-[640px]:z-[8] max-[640px]:flex-none max-[640px]:flex-row max-[640px]:w-[100%] max-[640px]:max-w-[100%] max-[640px]:overflow-x-auto max-[640px]:overflow-y-hidden max-[640px]:[border-right:0] max-[640px]:[border-bottom:1px_solid_var(--ih-border)] max-[640px]:[scrollbar-width:thin] arrangement-headers"
+      className="flex flex-col min-w-[0] border-l border-[var(--ab-line)] bg-[var(--ab-row)] max-[640px]:sticky max-[640px]:top-[0] max-[640px]:z-[8] max-[640px]:order-first max-[640px]:flex-none max-[640px]:flex-row max-[640px]:w-[100%] max-[640px]:max-w-[100%] max-[640px]:overflow-x-auto max-[640px]:overflow-y-hidden max-[640px]:border-l-0 max-[640px]:border-b max-[640px]:border-b-[var(--ab-line)] max-[640px]:[scrollbar-width:thin] arrangement-headers"
       data-testid="arrangement-track-headers"
     >
       <div
-        className="flex items-center justify-between gap-[6px] h-[var(--arrangement-ruler-height)] flex-[0_0_var(--arrangement-ruler-height)] p-[0_9px] [border-bottom:1px_solid_var(--ih-border)] [background:var(--ih-panel)] overflow-hidden max-[640px]:hidden arrangement-corner"
+        className="flex items-center justify-between gap-[6px] h-[var(--arrangement-ruler-height)] flex-[0_0_var(--arrangement-ruler-height)] p-[0_8px] border-b border-[var(--ab-line)] bg-[var(--ab-stage)] overflow-hidden max-[640px]:hidden arrangement-corner"
         data-testid="arrangement-corner"
       >
-        <span className="text-[var(--ih-muted)] text-[10px] font-bold tracking-[0.1em] uppercase whitespace-nowrap arrangement-corner__title">
+        <span className="text-[var(--ab-muted)] text-[9px] font-bold tracking-[0.08em] uppercase whitespace-nowrap arrangement-corner__title">
           Tracks
         </span>
-        <span className="text-[var(--ih-dim)] text-[10px] whitespace-nowrap overflow-hidden text-ellipsis max-[900px]:hidden arrangement-corner__hint">
+        <span className="text-[var(--ab-dim)] text-[9px] whitespace-nowrap overflow-hidden text-ellipsis max-[900px]:hidden arrangement-corner__hint">
           Mix · Level
         </span>
       </div>

@@ -116,7 +116,7 @@ export function TunerGauge({ reading, active }: TunerGaugeProps): ReactElement {
     return (
       <text
         key={`label-${String(tick)}`}
-        className="[fill:var(--ih-muted)] [font-family:var(--ih-mono)] text-[8px] [text-anchor:middle] [dominant-baseline:middle] tuner__tick-label"
+        className="[fill:var(--ih-muted)] [font-family:var(--ih-mono)] text-[9px] [text-anchor:middle] [dominant-baseline:middle] tuner__tick-label"
         x={x}
         y={y}
       >
@@ -127,7 +127,7 @@ export function TunerGauge({ reading, active }: TunerGaugeProps): ReactElement {
 
   return (
     <div
-      className={`flex flex-col items-center gap-[2px] text-[var(--ih-dim)] tuner ${stateClass}`}
+      className={`flex flex-col items-center gap-[2px] text-[var(--ab-muted)] tuner ${stateClass}`}
       data-testid="fx-tuner-gauge"
       data-valid={valid ? "true" : "false"}
       data-status={status}
@@ -136,20 +136,20 @@ export function TunerGauge({ reading, active }: TunerGaugeProps): ReactElement {
     >
       <div className="flex items-baseline justify-center gap-[var(--ih-space-1)] tuner__readout">
         <span
-          className="text-[var(--ih-text-bright)] [font-family:var(--ih-mono)] text-[28px] font-semibold leading-[1.1] [.tuner--idle_&]:text-[var(--ih-muted)] tuner__note"
+          className="text-[var(--ih-text-bright)] [font-family:var(--ih-mono)] text-[11px] font-bold leading-[1.1] [.tuner--idle_&]:text-[var(--ih-muted)] tuner__note"
           data-testid="fx-tuner-note"
         >
           {note}
         </span>
         <span
-          className="text-[currentColor] [font-family:var(--ih-mono)] text-[14px] [font-variant-numeric:tabular-nums] tuner__cents"
+          className="text-[currentColor] [font-family:var(--ih-mono)] text-[10px] [font-variant-numeric:tabular-nums] tuner__cents"
           data-testid="fx-tuner-cents"
         >
           {centsLabel}
         </span>
       </div>
 
-      <div className="w-[100%] p-[4px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] [background:var(--ih-inset)] tuner__gauge-wrap">
+      <div className="w-[100%] p-[2px] [border:1px_solid_var(--ab-line)] [background:var(--ab-deep)] tuner__gauge-wrap">
         <svg
           className="block w-[100%] h-[auto] tuner__gauge"
           viewBox="0 0 220 130"
@@ -204,7 +204,7 @@ export function TunerGauge({ reading, active }: TunerGaugeProps): ReactElement {
         </svg>
       </div>
 
-      <div className="flex w-[100%] justify-between gap-[var(--ih-space-1)] text-[var(--ih-muted)] [font-family:var(--ih-mono)] text-[10px] tuner__meta">
+      <div className="flex w-[100%] justify-between gap-[4px] text-[var(--ab-muted)] [font-family:var(--ih-mono)] text-[9px] tuner__meta">
         <span
           className="tracking-[0.06em] uppercase tuner__status"
           data-testid="fx-tuner-status"

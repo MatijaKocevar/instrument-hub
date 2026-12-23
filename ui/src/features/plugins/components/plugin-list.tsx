@@ -5,7 +5,7 @@ import type { PluginAssignment } from "../utils/model";
 import { PluginCard } from "./plugin-card";
 import { PluginCardSkeleton } from "./plugin-card-skeleton";
 
-const SKELETON_CARDS = 6;
+const SKELETON_CARDS = 4;
 
 interface PluginListProps {
   readonly loading: boolean;
@@ -28,7 +28,7 @@ export function PluginList({
         aria-busy="true"
       >
         <ol
-          className="grid grid-cols-[repeat(auto-fill,_minmax(min(100%,_24rem),_1fr))] gap-[var(--ih-space-2)] m-[0] p-[0] [list-style:none] plugins__list"
+          className="m-0 flex list-none flex-col gap-[4px] p-0 plugins__list"
           aria-hidden="true"
         >
           {Array.from({ length: SKELETON_CARDS }, (_, index) => (
@@ -36,7 +36,7 @@ export function PluginList({
           ))}
         </ol>
         <p
-          className="absolute w-[1px] h-[1px] p-[0] -m-[1px] overflow-hidden [clip:rect(0,_0,_0,_0)] whitespace-nowrap [border:0] loading-sr-only"
+          className="absolute -m-[1px] h-[1px] w-[1px] overflow-hidden whitespace-nowrap border-0 p-0 [clip:rect(0,_0,_0,_0)] loading-sr-only"
           role="status"
         >
           Reading the VST3 folders…
@@ -48,7 +48,7 @@ export function PluginList({
   if (plugins.length === 0) {
     return (
       <div
-        className="m-[0] p-[var(--ih-space-3)] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius)] [background:var(--ih-panel)] text-[var(--ih-muted)] text-[13px] [&_strong]:text-[var(--ih-text-bright)] plugins__empty"
+        className="m-0 border border-[var(--ab-line)] bg-[var(--ab-row)] p-[8px] text-[10px] text-[var(--ab-muted)] [&_strong]:text-[var(--ab-text-bright)] plugins__empty"
         data-testid="plugin-empty"
       >
         {search.length > 0 ? (
@@ -67,7 +67,7 @@ export function PluginList({
 
   return (
     <ol
-      className="grid grid-cols-[repeat(auto-fill,_minmax(min(100%,_24rem),_1fr))] gap-[var(--ih-space-2)] m-[0] p-[0] [list-style:none] plugins__list"
+      className="m-0 flex list-none flex-col gap-[4px] p-0 plugins__list"
       data-testid="plugin-list"
     >
       {plugins.map((plugin) => (

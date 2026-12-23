@@ -1,74 +1,83 @@
 import { variantClass } from "../../../class-variants";
 import type { ReactElement } from "react";
 
+import { InfoPanel } from "../../../ui";
 import { PHASE_LABEL } from "../utils/phase-label";
 import { SidebarEffects } from "./sidebar-effects";
 import type { ShellData } from "../hooks/use-shell-data";
+import type { ShellRoute } from "../../../state/utils/router";
 
 export function Sidebar({
   shell,
+  route,
 }: {
   readonly shell: ShellData;
+  readonly route: ShellRoute;
 }): ReactElement {
   const { app } = shell;
   const phase = app.phase;
   const lanEnabled = app.pairing?.lanEnabled === true;
   const version = shell.version;
+  const isWorkspace = route === "grid" || route === "arrangement";
 
   return (
     <aside
-      className="sticky top-[var(--app-menubar-height)] z-[30] flex flex-col gap-[var(--ih-space-3)] self-start h-[calc(100vh-var(--app-menubar-height))] p-[var(--shell-inner-padding)] [border-right:1px_solid_var(--ih-border)] [background:linear-gradient(180deg,_#282828_0%,_#232323_100%)] overflow-hidden max-[900px]:hidden shell__sidebar"
+      className="flex h-full min-h-0 flex-col overflow-hidden border-r border-[var(--ab-line)] bg-[var(--ab-row)] shell__sidebar"
       data-testid="app-sidebar"
       data-collapsed="false"
     >
-      <div className="flex flex-none items-center gap-[var(--ih-space-2)] p-[0_2px] shell__brand">
+      <div className="flex h-[24px] flex-none items-center gap-[6px] border-b border-[var(--ab-line)] bg-[var(--ab-stage)] px-[7px] shell__brand">
         <span
-          className="grid [place-items:center] w-[24px] h-[24px] flex-none rounded-[var(--ih-radius)] [background:var(--ih-accent)] text-[#161616] text-[11px] font-extrabold tracking-[0.04em] shell__mark"
+          className="grid h-[15px] w-[15px] flex-none place-items-center bg-[var(--ab-orange)] text-[8px] font-bold leading-none tracking-[-0.02em] text-[#191919] shell__mark"
           aria-hidden="true"
         >
           IH
         </span>
-        <span className="flex flex-col gap-[1px] min-w-[0] shell__brand-text">
+        <span
+          className="min-w-0 flex-1 truncate text-[11px] font-bold leading-none text-[var(--ab-text-bright)] shell__brand-name"
+          data-testid="sidebar-title"
+        >
+          Instrument Hub
+        </span>
+        <span
+          className="flex flex-none items-center gap-[4px] text-[9px] leading-none text-[var(--ab-muted)] shell__session"
+          data-testid="sidebar-session"
+          data-phase={phase}
+          data-lan={lanEnabled ? "true" : "false"}
+          title="Engine connection and LAN state"
+        >
           <span
-            className="text-[var(--ih-text-bright)] text-[14px] font-semibold tracking-[0.01em] shell__brand-name"
-            data-testid="sidebar-title"
-          >
-            Instrument Hub
-          </span>
-          <span className="text-[var(--ih-dim)] text-[12px] shell__brand-lede">
-            Audio workspace
-          </span>
+            className={`h-[5px] w-[5px] flex-none rounded-full [background:var(--ih-dim)] shell__dot ${variantClass("shell__dot--", phase)} shell__dot--${phase}`}
+            aria-hidden="true"
+          />
+          {PHASE_LABEL[phase]}
         </span>
       </div>
 
       <SidebarEffects plugins={app.plugins?.plugins ?? null} />
 
       <div
-        className="flex flex-none flex-col gap-[2px] pt-[var(--ih-space-2)] [border-top:1px_solid_var(--ih-border)] shell__account"
+        className="flex h-[18px] flex-none items-center justify-between gap-[6px] border-t border-[var(--ab-line)] bg-[var(--ab-stage)] px-[7px] text-[9px] leading-none text-[var(--ab-dim)] shell__account"
         data-testid="settings-group"
       >
-        <p
-          className="flex items-center flex-wrap gap-[var(--ih-space-1)] m-[0] px-[2px] text-[var(--ih-muted)] text-[12px] shell__session"
-          data-testid="sidebar-session"
-          data-phase={phase}
-          data-lan={lanEnabled ? "true" : "false"}
-        >
+        <span className="flex items-center gap-[5px]">
           <span
-            className={`w-[6px] h-[6px] rounded-[999px] [background:var(--ih-dim)] shell__dot ${variantClass("shell__dot--", phase)} shell__dot--${phase}`}
+            className={`h-[5px] w-[5px] rounded-full [background:var(--ih-dim)] shell__dot ${variantClass("shell__dot--", phase)} shell__dot--${phase}`}
             aria-hidden="true"
           />
-          {PHASE_LABEL[phase]}
-          <span className="text-[var(--ih-dim)] shell__session-detail">
-            {lanEnabled ? "LAN on" : "LAN off"}
+          <span className="text-[var(--ab-muted)]">
+            LAN {lanEnabled ? "on" : "off"}
           </span>
-        </p>
-        <p
-          className="m-[0] px-[2px] text-[var(--ih-dim)] [font-family:var(--ih-mono)] text-[11px] [font-variant-numeric:tabular-nums] shell__version"
+        </span>
+        <span
+          className="[font-family:var(--ih-mono)] [font-variant-numeric:tabular-nums] shell__version"
           data-testid="sidebar-version"
         >
           v{version}
-        </p>
+        </span>
       </div>
+
+      {isWorkspace ? null : <InfoPanel route={route} />}
     </aside>
   );
 }

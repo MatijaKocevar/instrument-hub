@@ -105,7 +105,7 @@ export interface ArrangementPageProps {
     clipId: string,
     patch: ArrangementClipPatch,
   ) => Promise<boolean>;
-  readonly onDeleteClip: (clipId: string) => Promise<boolean>;
+  readonly onDeleteClips: (clipIds: readonly string[]) => Promise<boolean>;
   readonly onSplitClip: (clipId: string, splitTick: number) => Promise<boolean>;
   readonly onDuplicateClip: (
     clipId: string,

@@ -114,7 +114,7 @@ export function ArrangementRoute({
       onUpdateClip={(clipId, patch) =>
         actions.updateArrangementClip(clipId, patch)
       }
-      onDeleteClip={(clipId) => actions.deleteArrangementClip(clipId)}
+      onDeleteClips={(clipIds) => actions.deleteArrangementClips(clipIds)}
       onSplitClip={(clipId, splitTick) =>
         actions.splitArrangementClip(clipId, splitTick)
       }

@@ -9,10 +9,10 @@ export interface ToastIconProps {
 export function ToastIcon({ severity }: ToastIconProps): ReactElement {
   return (
     <svg
-      className="flex-none w-[18px] h-[18px] mt-[1px] text-[var(--toast-tone)] toast__icon"
+      className="mt-[1px] h-[20px] w-[20px] flex-none text-[var(--toast-tone)] toast__icon"
       viewBox="0 0 16 16"
-      width="18"
-      height="18"
+      width="20"
+      height="20"
       aria-hidden="true"
       focusable="false"
     >

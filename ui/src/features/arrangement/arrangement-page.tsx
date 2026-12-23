@@ -82,7 +82,7 @@ export function ArrangementPage({
   onStopRecording,
   onMoveClip,
   onUpdateClip,
-  onDeleteClip,
+  onDeleteClips,
   onSplitClip,
   onDuplicateClip,
   onCreateClip,
@@ -132,7 +132,7 @@ export function ArrangementPage({
     transport: data.transport,
     editing,
     onUpdateClip,
-    onDeleteClip,
+    onDeleteClips,
     onSplitClip,
     onDuplicateClip: duplicateClip,
   });
@@ -304,7 +304,7 @@ export function ArrangementPage({
 
   return (
     <section
-      className="[--arrangement-header-width:264px] [--arrangement-lane-height:78px] [--arrangement-collapsed-height:32px] [--arrangement-ruler-height:30px] flex flex-auto flex-col gap-[var(--ih-space-2)] min-w-[0] min-h-[0] max-[900px]:[--arrangement-header-width:184px] max-[900px]:[--arrangement-lane-height:82px] max-[640px]:[--arrangement-lane-height:82px] arrangement"
+      className="[--arrangement-header-width:236px] [--arrangement-lane-height:62px] [--arrangement-collapsed-height:24px] [--arrangement-ruler-height:22px] flex flex-auto flex-col gap-0 min-w-[0] min-h-[0] bg-[var(--ab-row)] max-[900px]:[--arrangement-header-width:184px] arrangement"
       data-testid="arrangement-page"
       data-engine-state={data.engine.state}
       data-engine-active={data.engine.active ? "true" : "false"}
@@ -366,53 +366,33 @@ export function ArrangementPage({
 
       {loading ? (
         <div
-          className="flex flex-auto flex-col gap-[8px] min-h-[0] p-[8px] arrangement__loading"
+          className="flex flex-auto flex-col min-h-[0] bg-[var(--ab-row)] arrangement__loading"
           data-testid="arrangement-skeleton"
           aria-hidden="true"
         >
-          <span className="h-[72px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] [background:linear-gradient(_90deg,_var(--ih-panel)_0%,_var(--ih-panel-raised)_50%,_var(--ih-panel)_100%_)] [background-size:200%_100%] animate-[arrangement-shimmer_1.4s_linear_infinite] motion-reduce:animate-none arrangement__loading-row" />
-          <span className="h-[72px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] [background:linear-gradient(_90deg,_var(--ih-panel)_0%,_var(--ih-panel-raised)_50%,_var(--ih-panel)_100%_)] [background-size:200%_100%] animate-[arrangement-shimmer_1.4s_linear_infinite] motion-reduce:animate-none arrangement__loading-row" />
-          <span className="h-[72px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] [background:linear-gradient(_90deg,_var(--ih-panel)_0%,_var(--ih-panel-raised)_50%,_var(--ih-panel)_100%_)] [background-size:200%_100%] animate-[arrangement-shimmer_1.4s_linear_infinite] motion-reduce:animate-none arrangement__loading-row" />
+          <span className="h-[62px] flex-none border-b border-[var(--ab-line)] bg-[#3b3b3b] animate-[arrangement-shimmer_1.4s_linear_infinite] motion-reduce:animate-none arrangement__loading-row" />
+          <span className="h-[62px] flex-none border-b border-[var(--ab-line)] bg-[#383838] animate-[arrangement-shimmer_1.4s_linear_infinite] motion-reduce:animate-none arrangement__loading-row" />
+          <span className="h-[62px] flex-none border-b border-[var(--ab-line)] bg-[#3b3b3b] animate-[arrangement-shimmer_1.4s_linear_infinite] motion-reduce:animate-none arrangement__loading-row" />
         </div>
       ) : data.tracks.length === 0 ? (
         <div
-          className="flex flex-none flex-col items-center justify-center gap-[4px] min-h-[180px] p-[24px] [border:1px_dashed_var(--ih-border-strong)] rounded-[var(--ih-radius)] [background:var(--ih-inset)] text-center arrangement-empty-tracks"
+          className="flex flex-auto flex-col items-center justify-center gap-[4px] min-h-[180px] p-[24px] border-b border-[var(--ab-line)] bg-[var(--ab-row)] text-center arrangement-empty-tracks"
           data-testid="arrangement-no-tracks"
           role="status"
         >
-          <p className="m-[0] text-[var(--ih-text-bright)] text-[15px] font-semibold arrangement-empty-tracks__title">
+          <p className="m-[0] text-[var(--ab-text-bright)] text-[12px] font-bold arrangement-empty-tracks__title">
             No tracks yet
           </p>
-          <p className="max-w-[420px] m-[0] text-[var(--ih-muted)] text-[12px] leading-[1.45] arrangement-empty-tracks__body">
+          <p className="max-w-[420px] m-[0] text-[var(--ab-muted)] text-[11px] leading-[1.45] arrangement-empty-tracks__body">
             Add an instrument or audio track to the project to record. Empty
             projects cannot arm or record tracks.
           </p>
         </div>
       ) : (
         <div
-          className="grid grid-cols-[var(--arrangement-header-width)_minmax(0,_1fr)] [align-content:start] items-start flex-auto min-h-[0] overflow-x-hidden overflow-y-auto [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius)] [background:var(--ih-inset)] shadow-[var(--ih-shadow)] [scrollbar-width:thin] max-[640px]:flex max-[640px]:flex-col max-[640px]:overflow-x-hidden max-[640px]:overflow-y-auto arrangement__body"
+          className="grid grid-cols-[minmax(0,_1fr)_var(--arrangement-header-width)] [align-content:stretch] items-stretch flex-auto min-h-[0] overflow-x-hidden overflow-y-auto bg-[var(--ab-row)] [scrollbar-width:thin] max-[640px]:flex max-[640px]:flex-col max-[640px]:overflow-x-hidden max-[640px]:overflow-y-auto arrangement__body"
           data-testid="arrangement-body"
         >
-          <TrackHeaderColumn
-            tracks={data.tracks}
-            phase={recording.phase}
-            previews={recording.previews}
-            collapsedTrackIds={collapsedTrackIds}
-            onToggleCollapse={toggleTrackCollapsed}
-            onToggleArm={toggleTrackArm}
-            onToggleMonitor={toggleTrackMonitor}
-            onSelectTrack={selectTrack}
-            {...(onDropEffect !== undefined
-              ? { onDropEffect: dropEffect }
-              : {})}
-            onRenameTrack={renameTrack}
-            onSetTrackMute={setTrackMute}
-            onSetTrackSolo={setTrackSolo}
-            {...(onSetTrackVolume !== undefined
-              ? { onSetTrackVolume: setTrackVolume }
-              : {})}
-            {...(onPanChange !== undefined ? { onPanChange: panChange } : {})}
-          />
           <TimelineViewport
             viewport={viewport}
             tracks={data.tracks}
@@ -444,6 +424,26 @@ export function ArrangementPage({
             onLoopCommit={onCommitLoop}
             onLoadPeaks={loadPeaks}
           />
+          <TrackHeaderColumn
+            tracks={data.tracks}
+            phase={recording.phase}
+            previews={recording.previews}
+            collapsedTrackIds={collapsedTrackIds}
+            onToggleCollapse={toggleTrackCollapsed}
+            onToggleArm={toggleTrackArm}
+            onToggleMonitor={toggleTrackMonitor}
+            onSelectTrack={selectTrack}
+            {...(onDropEffect !== undefined
+              ? { onDropEffect: dropEffect }
+              : {})}
+            onRenameTrack={renameTrack}
+            onSetTrackMute={setTrackMute}
+            onSetTrackSolo={setTrackSolo}
+            {...(onSetTrackVolume !== undefined
+              ? { onSetTrackVolume: setTrackVolume }
+              : {})}
+            {...(onPanChange !== undefined ? { onPanChange: panChange } : {})}
+          />
         </div>
       )}
 
@@ -463,7 +463,7 @@ export function ArrangementPage({
           }
           instrument={renderInstrumentPanel(activeTrackControls)}
           editor={
-            <div className="flex flex-auto flex-col min-h-[0] min-w-[0] overflow-hidden [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius)] [background:#202020]">
+            <div className="flex flex-auto flex-col min-h-[0] min-w-[0] overflow-hidden bg-[var(--ab-stage)]">
               {editorClip !== null ? (
                 <MidiPianoRoll
                   clip={editorClip}

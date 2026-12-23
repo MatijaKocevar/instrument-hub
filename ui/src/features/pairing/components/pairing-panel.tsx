@@ -37,7 +37,7 @@ export function PairingPanel({
 
   return (
     <section
-      className="[--pairing-line:var(--ih-border)] [--pairing-card:var(--ih-panel)] [--pairing-muted:var(--ih-muted)] flex flex-col gap-[var(--ih-space-3)] p-[var(--ih-space-3)] [border:1px_solid_var(--pairing-line)] rounded-[var(--ih-radius)] [background:linear-gradient(180deg,_#2d2d2d_0%,_#282828_100%)] shadow-[var(--ih-shadow)] [&_button]:min-h-[44px] [&_button]:min-w-[44px] [&_button]:p-[4px_12px] [&_button]:[border:1px_solid_var(--ih-border-strong)] [&_button]:rounded-[var(--ih-radius)] [&_button]:[background:var(--ih-panel-raised)] [&_button]:text-[var(--ih-text)] [&_button]:[font:inherit] [&_button]:text-[13px] [&_button]:font-medium [&_button]:[touch-action:manipulation] [&_button]:cursor-pointer [&_button:hover:not(:disabled)]:[border-color:var(--ih-accent)] [&_button:hover:not(:disabled)]:[background:var(--ih-panel-hover)] [&_button:hover:not(:disabled)]:text-[var(--ih-text-bright)] [&_button:focus-visible]:[outline:2px_solid_var(--ih-accent)] [&_button:focus-visible]:outline-offset-[1px] [&_button:disabled]:opacity-[0.45] [&_button:disabled]:cursor-default pairing"
+      className="flex min-w-[0] flex-col border border-[var(--ab-line)] bg-[var(--ab-row)] [--pairing-line:var(--ab-line)] [--pairing-card:var(--ab-row)] [--pairing-muted:var(--ab-muted)] pairing"
       aria-label="Tablet pairing"
       aria-busy={busy}
       data-testid="pairing"
@@ -46,32 +46,34 @@ export function PairingPanel({
     >
       <PairingHeader lanEnabled={lanEnabled} />
 
-      <div className="flex items-center gap-[var(--ih-space-2)] flex-wrap pairing__actions">
-        <PairingLanToggle
-          lanEnabled={lanEnabled}
-          disabled={!canToggle}
-          onToggle={onToggleLan}
-        />
+      <div className="flex flex-col gap-[6px] p-[8px]">
+        <div className="flex flex-wrap items-center gap-[6px] pairing__actions">
+          <PairingLanToggle
+            lanEnabled={lanEnabled}
+            disabled={!canToggle}
+            onToggle={onToggleLan}
+          />
 
-        <PairingTokenSection
-          token={token}
-          code={code}
-          lanEnabled={lanEnabled}
-          busy={busy}
-          onPair={onPair}
-        />
-      </div>
-
-      {lanEnabled && pairing !== null ? (
-        <div className="grid grid-cols-[auto_minmax(0,_1fr)] gap-[var(--ih-space-4)] items-start max-[640px]:grid-cols-[minmax(0,_1fr)] pairing__body">
-          <PairingQrSection pairing={pairing} />
-          <PairingCodeSection
-            pairing={pairing}
-            canForget={canForget}
-            onForget={onForget}
+          <PairingTokenSection
+            token={token}
+            code={code}
+            lanEnabled={lanEnabled}
+            busy={busy}
+            onPair={onPair}
           />
         </div>
-      ) : null}
+
+        {lanEnabled && pairing !== null ? (
+          <div className="grid grid-cols-[auto_minmax(0,_1fr)] items-start gap-[12px] border-t border-[var(--ab-line)] pt-[8px] max-[640px]:grid-cols-[minmax(0,_1fr)] pairing__body">
+            <PairingQrSection pairing={pairing} />
+            <PairingCodeSection
+              pairing={pairing}
+              canForget={canForget}
+              onForget={onForget}
+            />
+          </div>
+        ) : null}
+      </div>
     </section>
   );
 }

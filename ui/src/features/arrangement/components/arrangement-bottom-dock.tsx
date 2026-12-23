@@ -1,5 +1,7 @@
 import type { ReactElement, ReactNode } from "react";
 
+import { DetailDock } from "../../../ui";
+
 export type ArrangementBottomTab = "instrument" | "editor";
 
 interface ArrangementBottomDockProps {
@@ -10,6 +12,11 @@ interface ArrangementBottomDockProps {
   readonly instrument: ReactNode;
   readonly editor: ReactNode;
 }
+
+const TAB_BASE =
+  "inline-flex h-[20px] items-center border-0 border-b-2 border-transparent bg-transparent px-[8px] text-[10px] font-semibold leading-none text-[var(--ab-muted)] hover:text-[var(--ab-text-bright)] focus-visible:outline-1 focus-visible:outline-[var(--ab-orange)] disabled:cursor-default disabled:opacity-40";
+
+const TAB_ACTIVE = "border-[var(--ab-orange)] text-[var(--ab-text-bright)]";
 
 export function ArrangementBottomDock({
   tab,
@@ -23,27 +30,32 @@ export function ArrangementBottomDock({
     tab === "editor" && editorAvailable ? "editor" : "instrument";
 
   return (
-    <div
-      className="flex flex-[0_0_360px] h-[360px] min-h-[360px] max-h-[360px] flex-col min-w-[0] overflow-hidden [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius)] [background:var(--ih-panel)] shadow-[var(--ih-shadow)] max-[900px]:flex-none max-[900px]:overflow-visible stage__instrument arrangement-dock"
-      data-testid="arrangement-bottom-dock"
-      data-active-tab={activeTab}
+    <DetailDock
+      route="arrangement"
+      testId="arrangement-bottom-dock"
+      activeTab={activeTab}
+      className="stage__instrument arrangement-dock"
     >
-      <div className="flex flex-none items-center justify-between gap-[8px] h-[30px] px-[8px] [border-bottom:1px_solid_var(--ih-border)] [background:var(--ih-panel-gradient)] arrangement-dock__bar">
-        <span className="overflow-hidden text-[var(--ih-muted)] text-[11px] text-ellipsis whitespace-nowrap arrangement-dock__context">
+      <div className="flex flex-none items-center justify-between gap-[8px] h-[22px] px-[6px] border-b border-[var(--ab-line)] bg-[var(--ab-stage)] arrangement-dock__bar">
+        <span
+          className="overflow-hidden text-[var(--ab-muted)] text-[9px] font-bold uppercase tracking-[0.06em] text-ellipsis whitespace-nowrap arrangement-dock__context"
+          title={activeTab === "editor" ? editorLabel : "Instrument & inserts"}
+        >
           {activeTab === "editor" ? editorLabel : "Instrument & inserts"}
         </span>
         <div
-          className="flex flex-none items-center gap-[2px] p-[2px] [border:1px_solid_var(--ih-border)] rounded-[4px] [background:var(--ih-inset)] arrangement-dock__tabs"
+          className="flex h-[22px] flex-none items-center gap-[1px] arrangement-dock__tabs"
           role="tablist"
           aria-label="Bottom panel views"
         >
           <button
             type="button"
-            className={`min-h-[24px] px-[8px] [border:1px_solid_transparent] rounded-[3px] [font:inherit] text-[11px] font-semibold cursor-pointer [&:focus-visible]:[outline:2px_solid_var(--ih-accent)] [&:focus-visible]:outline-offset-[1px] ${activeTab === "instrument" ? "[border-color:var(--ih-accent)] [background:var(--ih-accent-soft)] text-[var(--ih-accent-bright)]" : "[background:transparent] text-[var(--ih-muted)] [&:hover]:text-[var(--ih-text-bright)]"}`}
+            className={`${TAB_BASE}${activeTab === "instrument" ? ` ${TAB_ACTIVE}` : ""}`}
             role="tab"
             aria-selected={activeTab === "instrument"}
             aria-controls="arrangement-dock-panel"
             data-testid="arrangement-dock-tab-instrument"
+            data-help="Show the selected track's instrument, effects and recording controls."
             onClick={() => {
               onTabChange("instrument");
             }}
@@ -52,11 +64,16 @@ export function ArrangementBottomDock({
           </button>
           <button
             type="button"
-            className={`min-h-[24px] px-[8px] [border:1px_solid_transparent] rounded-[3px] [font:inherit] text-[11px] font-semibold cursor-pointer [&:focus-visible]:[outline:2px_solid_var(--ih-accent)] [&:focus-visible]:outline-offset-[1px] [&:disabled]:cursor-default [&:disabled]:opacity-[0.4] ${activeTab === "editor" ? "[border-color:var(--ih-accent)] [background:var(--ih-accent-soft)] text-[var(--ih-accent-bright)]" : "[background:transparent] text-[var(--ih-muted)] [&:hover:not(:disabled)]:text-[var(--ih-text-bright)]"}`}
+            className={`${TAB_BASE}${activeTab === "editor" ? ` ${TAB_ACTIVE}` : ""}`}
             role="tab"
             aria-selected={activeTab === "editor"}
             aria-controls="arrangement-dock-panel"
             data-testid="arrangement-dock-tab-editor"
+            data-help={
+              editorAvailable
+                ? "Edit the selected clip's notes or waveform."
+                : "Select a single clip to edit it."
+            }
             disabled={!editorAvailable}
             title={
               editorAvailable
@@ -79,6 +96,6 @@ export function ArrangementBottomDock({
       >
         {activeTab === "editor" && editorAvailable ? editor : instrument}
       </div>
-    </div>
+    </DetailDock>
   );
 }

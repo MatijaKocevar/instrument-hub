@@ -12,9 +12,10 @@ Rules for `ui/src/` in addition to the repository `AGENTS.md`.
   `midi-piano-roll-workspace.tsx`. Exported components and hooks keep their
   PascalCase/camelCase identifiers. `src/api/schema.d.ts` is generated and
   exempt.
-- Shared code lives only in `src/api/`, `src/state/`, and the Tailwind
-  dynamic-class lookup `src/class-variants.ts`. Cross-feature imports go
-  through `features/<feature>/index.ts`.
+- Shared code lives in `src/api/`, `src/state/`, the stateless presentational
+  primitives in `src/ui/`, and the Tailwind dynamic-class lookup
+  `src/class-variants.ts`. Cross-feature imports go through
+  `features/<feature>/index.ts`.
 - Style with Tailwind utilities in `className`. Do not add CSS files under
   `features/`. `src/styles.css` is the only stylesheet and holds the
   Tailwind imports, base/theme variables, and keyframes.

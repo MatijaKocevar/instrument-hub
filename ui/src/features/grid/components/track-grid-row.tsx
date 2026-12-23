@@ -27,7 +27,7 @@ export function TrackGridRow({
 
   return (
     <section
-      className={`[&.master-track]:flex-[0_0_168px] [&.master-track]:w-[168px] [&.master-track]:min-h-[0] max-[1100px]:[&.master-track]:basis-[150px] max-[1100px]:[&.master-track]:w-[150px] max-[900px]:[&.master-track]:basis-[132px] max-[900px]:[&.master-track]:w-[132px] grid grid-rows-[minmax(72px,_auto)_minmax(40px,_auto)_minmax(0,_1fr)] min-w-[0] min-h-[0] h-[100%] overflow-hidden [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius)] [background:var(--ih-panel-gradient)] shadow-[var(--ih-shadow)] [transition:border-color_100ms_linear] max-[900px]:[scroll-snap-align:start] pointer-coarse:grid-rows-[minmax(104px,_auto)_minmax(44px,_auto)_minmax(0,_1fr)] motion-reduce:[transition:none] motion-reduce:animate-none [.stage\_\_mixer_&]:grid-rows-[minmax(52px,_auto)_minmax(40px,_auto)_minmax(0,_1fr)] track-grid__column${track.selected ? " [border-color:var(--ih-accent)] [outline:1px_solid_var(--ih-accent)] -outline-offset-[2px] track-grid__column--selected" : ""} [&[data-effect-drop-over=true]]:[border-color:var(--ih-accent-bright)] [&[data-effect-drop-over=true]]:[outline:2px_solid_var(--ih-accent-bright)] [&[data-effect-drop-over=true]]:-outline-offset-[2px]`}
+      className={`grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_minmax(0,1fr)] min-w-[0] min-h-[0] h-[100%] overflow-hidden [border:1px_solid_var(--ab-line)] rounded-[0] [background:var(--ab-row)] [transition:border-color_100ms_linear] max-[900px]:[scroll-snap-align:start] motion-reduce:[transition:none] track-grid__column${track.selected ? " [border-color:var(--ab-orange)] [outline:1px_solid_var(--ab-orange)] -outline-offset-[1px] track-grid__column--selected" : ""} [&[data-effect-drop-over=true]]:[border-color:var(--ab-orange-bright)] [&[data-effect-drop-over=true]]:[outline:2px_solid_var(--ab-orange-bright)] [&[data-effect-drop-over=true]]:-outline-offset-[1px]`}
       ref={dropRef}
       data-effect-drop-target="true"
       role="row"
@@ -48,6 +48,7 @@ export function TrackGridRow({
         {...(onPanChange !== undefined ? { onPanChange } : {})}
         {...(onMuteChange !== undefined ? { onMuteChange } : {})}
         {...(onSoloChange !== undefined ? { onSoloChange } : {})}
+        {...(onSelectTrack !== undefined ? { onArmTrack: onSelectTrack } : {})}
       />
 
       <TrackVolumeFader track={track} onSetTrackVolume={onSetTrackVolume} />

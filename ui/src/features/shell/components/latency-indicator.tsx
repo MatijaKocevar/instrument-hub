@@ -33,11 +33,12 @@ export function LatencyIndicator({
 
   return (
     <span
-      className="text-[var(--ih-muted)] [font-family:var(--ih-mono)] text-[11px] tracking-[0.02em] whitespace-nowrap [&_strong]:text-[var(--ih-text-bright)] [&_strong]:font-medium [&_strong]:[font-variant-numeric:tabular-nums] latency-indicator"
+      className="flex-none whitespace-nowrap px-[4px] text-[10px] leading-none text-[var(--ab-muted)] [font-variant-numeric:tabular-nums] [&_strong]:font-bold [&_strong]:text-[var(--ab-text-bright)] latency-indicator"
       data-testid="grid-latency"
       data-wifi-ms={wifiMs === null ? "" : wifiMs.toFixed(2)}
       data-total-ms={totalMs.toFixed(2)}
       title={title}
+      data-help={`${title}. Latency is measured from the audio buffer, device and any connected WiFi MIDI bridge.`}
     >
       {wifiMs !== null ? (
         <>

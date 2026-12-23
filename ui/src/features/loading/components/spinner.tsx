@@ -22,7 +22,7 @@ export function Spinner({
       data-testid="spinner"
     >
       <span
-        className="w-[1rem] h-[1rem] [border:2px_solid_currentColor] [border-right-color:transparent] rounded-[999px] animate-[loading-spinner-spin_0.7s_linear_infinite] motion-reduce:animate-none loading-spinner__ring"
+        className="block h-[12px] w-[12px] flex-none [border:2px_solid_currentColor] [border-top-color:transparent] animate-[loading-spinner-spin_0.7s_linear_infinite] motion-reduce:animate-none loading-spinner__ring"
         aria-hidden="true"
       />
     </span>

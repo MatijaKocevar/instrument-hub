@@ -60,16 +60,17 @@ export function TrackRecordOptions({
       data-track-index={track.index}
     >
       <label className="inline-flex items-center gap-[3px] min-w-[0] arrangement-record-options__mode">
-        <span className="text-[var(--ih-muted)] text-[9px] font-semibold tracking-[0.02em] whitespace-nowrap max-[900px]:hidden arrangement-record-options__label">
+        <span className="text-[9px] font-semibold tracking-[0.02em] whitespace-nowrap text-[var(--ab-muted)] max-[900px]:hidden arrangement-record-options__label">
           Mode
         </span>
         <select
-          className="h-[22px] p-[1px_3px] [border:1px_solid_var(--ih-border)] rounded-[4px] [background:var(--ih-inset)] text-[var(--ih-text)] [font:inherit] text-[10px] cursor-pointer [&:hover:not(:disabled)]:[border-color:var(--ih-border-strong)] [&:focus-visible]:[outline:2px_solid_var(--ih-accent)] [&:focus-visible]:-outline-offset-[1px] [&:disabled]:cursor-not-allowed [&:disabled]:opacity-[0.5] [&_option]:[background:var(--ih-panel)] [&_option]:text-[var(--ih-text)] arrangement-recording-select"
+          className="h-[21px] border border-[var(--ab-line)] bg-[var(--ab-deep)] px-[3px] text-[10px] text-[var(--ab-text)] outline-none cursor-pointer hover:border-[var(--ab-line-soft)] focus-visible:border-[var(--ab-orange)] disabled:cursor-not-allowed disabled:opacity-50 [&_option]:bg-[var(--ab-row)] [&_option]:text-[var(--ab-text)] arrangement-recording-select"
           data-testid="arrangement-record-mode"
           data-track-index={track.index}
           data-track-id={track.id}
           aria-label={`Record mode for ${track.name}`}
           title={disabledReason ?? "Track record mode"}
+          data-help="Choose whether this track records MIDI or audio."
           value={track.recordMode}
           disabled={locked}
           onChange={(event) => {
@@ -83,13 +84,17 @@ export function TrackRecordOptions({
       </label>
       <button
         type="button"
-        className={`flex-none h-[22px] p-[1px_5px] [border:1px_solid_var(--ih-border)] rounded-[4px] [background:transparent] text-[var(--ih-muted)] [font:inherit] text-[9px] font-semibold whitespace-nowrap cursor-pointer [&:hover:not(:disabled)]:[border-color:var(--ih-border-strong)] [&:hover:not(:disabled)]:text-[var(--ih-text-bright)] [&:disabled]:cursor-not-allowed [&:disabled]:opacity-[0.45] max-[900px]:p-[1px_4px] max-[900px]:text-[8px] arrangement-overdub${track.overdub ? " [border-color:rgb(224_160_60_/_55%)] [background:rgb(224_160_60_/_12%)] text-[#f0cd8e] arrangement-overdub--on" : " border-dashed arrangement-overdub--off"}`}
+        className={`h-[21px] flex-none px-[5px] text-[9px] font-semibold whitespace-nowrap leading-none cursor-pointer hover:border-[var(--ab-line-soft)] hover:text-[var(--ab-text-bright)] disabled:cursor-not-allowed disabled:opacity-45 max-[900px]:px-[4px] max-[900px]:text-[8px] arrangement-overdub${track.overdub ? " border border-[var(--ab-orange)] bg-[#3a2a15] text-[var(--ab-orange-bright)] arrangement-overdub--on" : " border border-dashed border-[var(--ab-line-soft)] bg-transparent text-[var(--ab-muted)] arrangement-overdub--off"}`}
         data-testid="arrangement-overdub-toggle"
         data-track-index={track.index}
         data-track-id={track.id}
         data-overdub={track.overdub ? "true" : "false"}
         aria-label={`Loop recording overdub for ${track.name}`}
         aria-pressed={track.overdub}
+        data-help={
+          overdubReason ??
+          "Toggle loop recording behavior: overdub keeps notes across passes, replace clears the take each loop."
+        }
         title={
           overdubReason ??
           "Loop recording: overdub keeps notes across passes; replace clears the take on each loop wrap"
@@ -103,7 +108,7 @@ export function TrackRecordOptions({
       </button>
       {showLive ? (
         <span
-          className={`inline-flex items-center gap-[3px] min-w-[0] flex-[1] overflow-hidden text-[#f0b3b3] [font-family:var(--ih-mono)] text-[9px] [font-variant-numeric:tabular-nums] whitespace-nowrap arrangement-track-live ${variantClass("arrangement-track-live--", activePhase)} arrangement-track-live--${activePhase}`}
+          className={`inline-flex min-w-[0] flex-[1] items-center gap-[3px] overflow-hidden whitespace-nowrap text-[var(--ab-red)] [font-family:var(--ih-mono)] text-[9px] [font-variant-numeric:tabular-nums] arrangement-track-live ${variantClass("arrangement-track-live--", activePhase)} arrangement-track-live--${activePhase}`}
           data-testid="arrangement-track-live"
           data-track-index={track.index}
           data-track-id={track.id}
@@ -114,7 +119,7 @@ export function TrackRecordOptions({
           title={`${track.name}: ${liveLabel}`}
         >
           <span
-            className="w-[6px] h-[6px] flex-none rounded-[999px] [background:#e05d5d] shadow-[0_0_6px_rgb(224_93_93_/_75%)] animate-[arrangement-pulse_1s_ease-in-out_infinite] [.arrangement-track-live--count-in_&]:[background:var(--ih-warning)] [.arrangement-track-live--count-in_&]:shadow-none [.arrangement-track-live--finalizing_&]:[background:var(--ih-warning)] [.arrangement-track-live--finalizing_&]:shadow-none motion-reduce:animate-none arrangement-track-live__dot"
+            className="h-[5px] w-[5px] flex-none rounded-[999px] bg-[var(--ab-red)] animate-[arrangement-pulse_1s_ease-in-out_infinite] [.arrangement-track-live--count-in_&]:bg-[var(--ab-yellow)] [.arrangement-track-live--finalizing_&]:bg-[var(--ab-yellow)] motion-reduce:animate-none arrangement-track-live__dot"
             aria-hidden="true"
           />
           <span className="overflow-hidden text-ellipsis arrangement-track-live__label">

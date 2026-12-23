@@ -62,13 +62,13 @@ export function TunerPanel({
 
   return (
     <div
-      className="flex flex-col gap-[var(--ih-space-1)] mt-[var(--ih-space-1)] pt-[var(--ih-space-1)] [border-top:1px_solid_var(--ih-border)] instrument__tuner"
+      className="flex flex-col gap-[2px] mt-[2px] pt-[2px] [border-top:1px_solid_var(--ab-line)] instrument__tuner"
       data-testid="fx-tuner"
       data-active={active ? "true" : "false"}
     >
       <TunerGauge reading={reading} active={active} />
       <p
-        className="m-[0] text-[var(--ih-dim)] text-[11px] leading-[1.3] text-center instrument__tuner-hint"
+        className="m-[0] text-[var(--ab-dim)] text-[9px] leading-[1.25] text-center instrument__tuner-hint"
         data-testid="fx-tuner-hint"
       >
         {active

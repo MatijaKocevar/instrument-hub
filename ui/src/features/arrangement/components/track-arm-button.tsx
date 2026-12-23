@@ -27,7 +27,7 @@ export function TrackArmButton({
   return (
     <button
       type="button"
-      className={`flex-none h-[23px] p-[1px_7px] [border:1px_dashed_var(--ih-border-strong)] rounded-[4px] [background:transparent] text-[var(--ih-text)] [font:inherit] text-[9px] font-semibold tracking-[0.04em] uppercase cursor-pointer [&:hover:not(:disabled)]:[border-color:#e05d5d] [&:hover:not(:disabled)]:text-[#f2c4c4] [&:disabled]:cursor-not-allowed [&:disabled]:opacity-[0.45] max-[900px]:p-[1px_5px] arrangement-arm${armed ? " border-solid [border-color:#e05d5d] [background:var(--ih-danger-soft)] text-[#ffd6d6] shadow-[0_0_8px_rgb(217_97_97_/_35%)] arrangement-arm--armed" : ""}`}
+      className={`h-[21px] flex-none border px-[6px] text-[9px] font-bold uppercase tracking-[0.04em] leading-none cursor-pointer hover:border-[var(--ab-red)] hover:text-[var(--ab-text-bright)] disabled:cursor-not-allowed disabled:opacity-45 max-[900px]:px-[4px] arrangement-arm${armed ? " !border-[var(--ab-red)] !bg-[var(--ab-red)] !text-[#191919] hover:!border-[var(--ab-red)] hover:!text-[#191919] arrangement-arm--armed" : " border-[var(--ab-line-soft)] bg-transparent text-[var(--ab-text)]"}`}
       data-testid="arrangement-arm"
       data-track-index={trackIndex}
       data-track-id={trackId}
@@ -37,6 +37,7 @@ export function TrackArmButton({
       aria-label={armed ? `Disarm ${trackName}` : `Arm ${trackName}`}
       aria-pressed={armed}
       title={title}
+      data-help={title}
       disabled={disabled}
       onClick={onToggle}
     >

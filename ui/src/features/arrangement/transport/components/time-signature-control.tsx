@@ -10,6 +10,9 @@ interface TimeSignatureControlProps {
 const NUMERATORS = Array.from({ length: 32 }, (_, index) => index + 1);
 const DENOMINATORS = [1, 2, 4, 8, 16, 32];
 
+const SELECT_CLASS =
+  "h-[22px] min-w-[0] border border-[var(--ab-line)] bg-[var(--ab-deep)] px-[2px] text-[10px] text-[var(--ab-text)] outline-none hover:border-[var(--ab-line-soft)] focus-visible:border-[var(--ab-orange)] disabled:cursor-default disabled:opacity-45 [&_option]:bg-[var(--ab-row)] [&_option]:text-[var(--ab-text)] arrangement-select";
+
 export function TimeSignatureControl({
   numerator,
   denominator,
@@ -18,15 +21,16 @@ export function TimeSignatureControl({
 }: TimeSignatureControlProps): ReactElement {
   return (
     <div
-      className="inline-flex items-center gap-[3px] min-w-[0] p-[2px_4px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] [background:var(--ih-inset)] arrangement-timesig"
+      className="inline-flex h-[22px] items-center gap-[1px] min-w-[0] arrangement-timesig"
       role="group"
       aria-label="Time signature"
       title="Time signature"
     >
       <select
-        className="min-h-[26px] p-[1px_4px] [border:1px_solid_var(--ih-border)] rounded-[4px] [background:var(--ih-panel)] text-[var(--ih-text)] [font:inherit] text-[11px] cursor-pointer [&:hover:not(:disabled)]:[border-color:var(--ih-border-strong)] [&:focus-visible]:[outline:2px_solid_var(--ih-accent)] [&:focus-visible]:-outline-offset-[1px] [&:disabled]:opacity-[0.5] [&:disabled]:cursor-default [&_option]:[background:var(--ih-panel)] [&_option]:text-[var(--ih-text)] arrangement-select"
+        className={SELECT_CLASS}
         data-testid="arrangement-timesig-num"
         aria-label="Time signature numerator"
+        data-help="Choose the number of beats in each bar."
         value={numerator}
         disabled={disabled}
         onChange={(event) => {
@@ -40,15 +44,16 @@ export function TimeSignatureControl({
         ))}
       </select>
       <span
-        className="text-[var(--ih-muted)] text-[12px] arrangement-timesig__slash"
+        className="text-[var(--ab-muted)] text-[10px] arrangement-timesig__slash"
         aria-hidden="true"
       >
         /
       </span>
       <select
-        className="min-h-[26px] p-[1px_4px] [border:1px_solid_var(--ih-border)] rounded-[4px] [background:var(--ih-panel)] text-[var(--ih-text)] [font:inherit] text-[11px] cursor-pointer [&:hover:not(:disabled)]:[border-color:var(--ih-border-strong)] [&:focus-visible]:[outline:2px_solid_var(--ih-accent)] [&:focus-visible]:-outline-offset-[1px] [&:disabled]:opacity-[0.5] [&:disabled]:cursor-default [&_option]:[background:var(--ih-panel)] [&_option]:text-[var(--ih-text)] arrangement-select"
+        className={SELECT_CLASS}
         data-testid="arrangement-timesig-den"
         aria-label="Time signature denominator"
+        data-help="Choose the note value that counts as one beat."
         value={denominator}
         disabled={disabled}
         onChange={(event) => {

@@ -11,7 +11,7 @@ export function AudioSettingsFooter({
   audio,
 }: AudioSettingsFooterProps): ReactElement {
   return (
-    <footer className="flex flex-wrap justify-between gap-[var(--ih-space-1)] [border-top:1px_solid_var(--ih-border)] pt-[var(--ih-space-2)] text-[var(--ih-muted)] [font-family:var(--ih-mono)] text-[12px] [font-variant-numeric:tabular-nums] audio-settings__footer">
+    <footer className="flex flex-wrap justify-between gap-[4px] border-t border-[var(--ab-line)] pt-[5px] text-[9px] text-[var(--ab-muted)] [font-family:var(--ih-mono)] [font-variant-numeric:tabular-nums] audio-settings__footer">
       <span>
         {audio.open
           ? `${String(activeChannels(audio.outputChannels).length)} out · ` +

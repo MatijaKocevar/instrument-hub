@@ -156,11 +156,13 @@ function TrackLaneComponent({
           : "false"
       }
       data-collapsed={collapsed ? "true" : "false"}
+      data-help-title={`${track.name} lane`}
+      data-help-body="Drag across empty lane space to marquee-select clips, or right-click for paste actions."
       style={
         {
           "--track-colour": track.colour,
           ...(collapsed
-            ? { height: "var(--arrangement-collapsed-height, 32px)" }
+            ? { height: "var(--arrangement-collapsed-height, 24px)" }
             : {}),
         } as CSSProperties
       }
@@ -173,7 +175,7 @@ function TrackLaneComponent({
       }}
     >
       <span
-        className="max-[640px]:[.arrangement_&]:absolute max-[640px]:[.arrangement_&]:top-[3px] max-[640px]:[.arrangement_&]:left-[6px] max-[640px]:[.arrangement_&]:z-[6] max-[640px]:[.arrangement_&]:inline-flex max-[640px]:[.arrangement_&]:items-center max-[640px]:[.arrangement_&]:gap-[4px] max-[640px]:[.arrangement_&]:max-w-[calc(100%_-_12px)] max-[640px]:[.arrangement_&]:p-[1px_5px] max-[640px]:[.arrangement_&]:[border:1px_solid_rgb(255_255_255_/_10%)] max-[640px]:[.arrangement_&]:rounded-[3px] max-[640px]:[.arrangement_&]:[background:rgb(18_18_18_/_82%)] max-[640px]:[.arrangement_&]:text-[var(--ih-muted)] max-[640px]:[.arrangement_&]:text-[9px] max-[640px]:[.arrangement_&]:leading-[1.2] max-[640px]:[.arrangement_&]:pointer-events-none hidden arrangement-lane__label"
+        className="max-[640px]:[.arrangement_&]:absolute max-[640px]:[.arrangement_&]:top-[3px] max-[640px]:[.arrangement_&]:left-[6px] max-[640px]:[.arrangement_&]:z-[6] max-[640px]:[.arrangement_&]:inline-flex max-[640px]:[.arrangement_&]:items-center max-[640px]:[.arrangement_&]:gap-[4px] max-[640px]:[.arrangement_&]:max-w-[calc(100%_-_12px)] max-[640px]:[.arrangement_&]:p-[1px_5px] max-[640px]:[.arrangement_&]:[border:1px_solid_var(--ab-line)] max-[640px]:[.arrangement_&]:[background:var(--ab-deep)] max-[640px]:[.arrangement_&]:text-[var(--ab-muted)] max-[640px]:[.arrangement_&]:text-[9px] max-[640px]:[.arrangement_&]:leading-[1.2] max-[640px]:[.arrangement_&]:pointer-events-none hidden arrangement-lane__label"
         aria-hidden="true"
       >
         <span className="max-[640px]:overflow-hidden max-[640px]:text-ellipsis max-[640px]:whitespace-nowrap arrangement-lane__label-name">
@@ -191,7 +193,7 @@ function TrackLaneComponent({
       </span>
       {track.empty ? (
         <span
-          className="absolute top-[50%] left-[10px] [transform:translateY(-50%)] text-[var(--ih-dim)] text-[10px] tracking-[0.04em] pointer-events-none arrangement-lane__empty"
+          className="absolute top-[50%] left-[10px] [transform:translateY(-50%)] text-[var(--ab-dim)] text-[10px] tracking-[0.04em] pointer-events-none arrangement-lane__empty"
           aria-hidden="true"
         >
           Empty track

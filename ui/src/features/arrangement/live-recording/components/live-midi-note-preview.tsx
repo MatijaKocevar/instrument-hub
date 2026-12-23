@@ -82,12 +82,12 @@ export function LiveMidiNotePreview({
 
   return (
     <div
-      className="relative w-[100%] h-[100%] overflow-hidden arrangement-clip__preview text-[var(--ih-text-bright)] arrangement-clip__preview--midi"
+      className="relative w-[100%] h-[100%] overflow-hidden arrangement-clip__preview text-[var(--clip-text,#191919)] arrangement-clip__preview--midi"
       data-testid="clip-midi-preview"
       data-note-count={count}
     >
       {rects.length === 0 ? (
-        <span className="absolute bottom-[2px] left-[4px] text-[var(--ih-muted)] text-[9px] arrangement-clip__preview-empty">
+        <span className="absolute bottom-[2px] left-[4px] text-[9px] opacity-[0.65] arrangement-clip__preview-empty">
           No notes
         </span>
       ) : (

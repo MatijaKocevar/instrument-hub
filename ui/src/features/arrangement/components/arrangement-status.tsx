@@ -61,7 +61,7 @@ export function ArrangementStatus({
     >
       {offline ? (
         <div
-          className="flex items-center justify-between gap-[var(--ih-space-2)] p-[6px_10px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] [background:var(--ih-panel)] text-[var(--ih-muted)] text-[12px] arrangement-banner [border-color:rgb(217_97_97_/_50%)] [background:var(--ih-danger-soft)] text-[var(--ih-danger-text)] arrangement-banner--error"
+          className="flex items-center justify-between gap-[6px] border border-[var(--ab-red)] bg-[#3a1f1f] px-[7px] py-[3px] text-[11px] text-[var(--ab-red)] arrangement-banner arrangement-banner--error"
           role="alert"
           data-testid="arrangement-offline"
         >
@@ -74,7 +74,7 @@ export function ArrangementStatus({
 
       {connecting ? (
         <div
-          className="flex items-center justify-between gap-[var(--ih-space-2)] p-[6px_10px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] [background:var(--ih-panel)] text-[var(--ih-muted)] text-[12px] arrangement-banner"
+          className="flex items-center justify-between gap-[6px] border border-[var(--ab-line)] bg-[var(--ab-stage)] px-[7px] py-[3px] text-[11px] text-[var(--ab-muted)] arrangement-banner"
           role="status"
           data-testid="arrangement-connecting"
         >
@@ -84,7 +84,7 @@ export function ArrangementStatus({
 
       {polling ? (
         <div
-          className="flex items-center justify-between gap-[var(--ih-space-2)] p-[6px_10px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] [background:var(--ih-panel)] text-[var(--ih-muted)] text-[12px] arrangement-banner [border-color:rgb(214_166_60_/_45%)] [background:var(--ih-warning-soft)] text-[var(--ih-warning-text)] arrangement-banner--warming"
+          className="flex items-center justify-between gap-[6px] border border-[var(--ab-yellow)] bg-[#3a3118] px-[7px] py-[3px] text-[11px] text-[var(--ab-yellow)] arrangement-banner arrangement-banner--warming"
           role="status"
           data-testid="arrangement-live-offline"
         >
@@ -94,14 +94,14 @@ export function ArrangementStatus({
 
       {error !== null ? (
         <div
-          className="flex items-center justify-between gap-[var(--ih-space-2)] p-[6px_10px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] [background:var(--ih-panel)] text-[var(--ih-muted)] text-[12px] arrangement-banner [border-color:rgb(217_97_97_/_50%)] [background:var(--ih-danger-soft)] text-[var(--ih-danger-text)] arrangement-banner--error"
+          className="flex items-center justify-between gap-[6px] border border-[var(--ab-red)] bg-[#3a1f1f] px-[7px] py-[3px] text-[11px] text-[var(--ab-red)] arrangement-banner arrangement-banner--error"
           role="alert"
           data-testid="arrangement-error"
         >
           <span>{error}</span>
           <button
             type="button"
-            className="flex-none min-h-[26px] p-[2px_9px] [border:1px_solid_var(--ih-border-strong)] rounded-[4px] [background:var(--ih-panel-raised)] text-[var(--ih-text)] [font:inherit] text-[11px] cursor-pointer [&:hover]:[border-color:var(--ih-accent)] [&:hover]:text-[var(--ih-text-bright)] arrangement-banner__button"
+            className="h-[22px] flex-none border border-[var(--ab-line-soft)] bg-[var(--ab-row)] px-[7px] text-[11px] leading-none text-[var(--ab-text)] cursor-pointer hover:border-[var(--ab-orange)] hover:text-[var(--ab-text-bright)] arrangement-banner__button"
             data-testid="arrangement-retry"
             onClick={onRetry}
           >
@@ -112,7 +112,7 @@ export function ArrangementStatus({
 
       {engineFailed ? (
         <div
-          className="flex items-center justify-between gap-[var(--ih-space-2)] p-[6px_10px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] [background:var(--ih-panel)] text-[var(--ih-muted)] text-[12px] arrangement-banner [border-color:rgb(217_97_97_/_50%)] [background:var(--ih-danger-soft)] text-[var(--ih-danger-text)] arrangement-banner--error"
+          className="flex items-center justify-between gap-[6px] border border-[var(--ab-red)] bg-[#3a1f1f] px-[7px] py-[3px] text-[11px] text-[var(--ab-red)] arrangement-banner arrangement-banner--error"
           role="alert"
           data-testid="arrangement-engine-error"
         >
@@ -124,7 +124,7 @@ export function ArrangementStatus({
 
       {loading ? (
         <div
-          className="flex items-center justify-between gap-[var(--ih-space-2)] p-[6px_10px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] [background:var(--ih-panel)] text-[var(--ih-muted)] text-[12px] arrangement-banner"
+          className="flex items-center justify-between gap-[6px] border border-[var(--ab-line)] bg-[var(--ab-stage)] px-[7px] py-[3px] text-[11px] text-[var(--ab-muted)] arrangement-banner"
           role="status"
           data-testid="arrangement-loading"
         >
@@ -134,7 +134,7 @@ export function ArrangementStatus({
 
       {showWarming ? (
         <div
-          className="flex items-center justify-between gap-[var(--ih-space-2)] p-[6px_10px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] [background:var(--ih-panel)] text-[var(--ih-muted)] text-[12px] arrangement-banner [border-color:rgb(214_166_60_/_45%)] [background:var(--ih-warning-soft)] text-[var(--ih-warning-text)] arrangement-banner--warming"
+          className="flex items-center justify-between gap-[6px] border border-[var(--ab-yellow)] bg-[#3a3118] px-[7px] py-[3px] text-[11px] text-[var(--ab-yellow)] arrangement-banner arrangement-banner--warming"
           role="status"
           data-testid="arrangement-warming"
           data-ready-tracks={engine.readyCount}
@@ -153,7 +153,7 @@ export function ArrangementStatus({
 
       {activating && error === null && !offline ? (
         <div
-          className="flex items-center justify-between gap-[var(--ih-space-2)] p-[6px_10px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] [background:var(--ih-panel)] text-[var(--ih-muted)] text-[12px] arrangement-banner"
+          className="flex items-center justify-between gap-[6px] border border-[var(--ab-line)] bg-[var(--ab-stage)] px-[7px] py-[3px] text-[11px] text-[var(--ab-muted)] arrangement-banner"
           role="status"
           data-testid="arrangement-activating"
         >
@@ -163,7 +163,7 @@ export function ArrangementStatus({
 
       {loaded && totalClips === 0 ? (
         <div
-          className="flex items-center justify-between gap-[var(--ih-space-2)] p-[6px_10px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] [background:var(--ih-panel)] text-[var(--ih-muted)] text-[12px] arrangement-banner border-dashed [background:rgb(42_42_42_/_55%)] arrangement-banner--empty"
+          className="flex items-center justify-between gap-[6px] border border-dashed border-[var(--ab-line-soft)] bg-[var(--ab-stage)] px-[7px] py-[3px] text-[11px] text-[var(--ab-muted)] arrangement-banner arrangement-banner--empty"
           data-testid="arrangement-empty"
         >
           No clips yet. Empty track lanes stay visible until clips are recorded

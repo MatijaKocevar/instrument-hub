@@ -33,7 +33,7 @@ export function InstrumentFrame({
         aria-busy="false"
       >
         <p
-          className="m-[0] p-[12px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius)] [background:var(--ih-panel)] text-[var(--ih-muted)] text-[13px] instrument__empty"
+          className="m-[0] p-[8px] [border:1px_solid_var(--ab-line)] [background:var(--ab-row)] text-[var(--ab-muted)] text-[10px] leading-[1.35] instrument__empty"
           data-testid="instrument-name"
         >
           No patch selected. Select a track above, or press a pad on the

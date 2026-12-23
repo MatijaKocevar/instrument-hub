@@ -77,7 +77,7 @@ export function InsertChain({
       data-latency-ms={(chain?.latencyMs ?? 0).toFixed(3)}
       data-busy={chainBusy === true ? "true" : "false"}
     >
-      <div className="flex flex-auto items-stretch gap-[var(--ih-space-2)] min-w-[0] min-h-[0] overflow-x-auto pb-[var(--ih-space-1)] [scrollbar-color:var(--ih-border-strong)_var(--ih-inset)] instrument__chain-row">
+      <div className="flex flex-auto items-stretch gap-[2px] min-w-[0] min-h-[0] overflow-x-auto [scrollbar-color:var(--ab-line-soft)_var(--ab-deep)] instrument__chain-row">
         {leading}
 
         {missing ? (
@@ -85,15 +85,17 @@ export function InsertChain({
             <InsertChainSkeleton />
           ) : (
             <div
-              className="flex flex-none w-[288px] h-full min-h-0 items-center justify-between gap-[var(--ih-space-2)] p-[10px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius)] [background:var(--ih-panel)] text-[var(--ih-muted)] text-[13px] max-[720px]:basis-[240px] max-[720px]:w-[240px] instrument__unavailable"
+              className="flex flex-none w-[264px] h-full min-h-0 items-center justify-between gap-[6px] p-[6px] [border:1px_solid_var(--ab-line)] [background:var(--ab-row)] text-[var(--ab-muted)] text-[10px] max-[720px]:basis-[240px] max-[720px]:w-[240px] instrument__unavailable"
               role="status"
             >
               <span>Insert chain unavailable.</span>
               {onRetryChain === undefined ? null : (
                 <button
-                  className="min-h-[36px] p-[2px_8px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius)] [background:var(--ih-panel-raised)] text-[var(--ih-text)] [font:inherit] text-[12px] cursor-pointer [touch-action:manipulation] [&:hover:not(:disabled)]:[border-color:var(--ih-border-strong)] instrument__button instrument__button--small"
+                  className="inline-flex h-[22px] flex-none items-center justify-center px-[6px] [border:1px_solid_var(--ab-line)] [background:var(--ab-stage)] text-[var(--ab-text)] [font:inherit] text-[10px] leading-none cursor-pointer [touch-action:manipulation] [&:hover:not(:disabled)]:[border-color:var(--ab-line-soft)] [&:hover:not(:disabled)]:[background:var(--ab-hover)] instrument__button instrument__button--small"
                   type="button"
                   data-testid="fx-retry"
+                  data-help="Retry loading the effect chain for this instrument."
+                  title="Retry"
                   onClick={() => {
                     onRetryChain(slot);
                   }}
@@ -105,14 +107,14 @@ export function InsertChain({
           )
         ) : inserts.length === 0 ? (
           <p
-            className="grid flex-none w-[288px] h-full min-h-0 m-[0] p-[var(--ih-space-2)] [place-items:center] [border:1px_dashed_var(--ih-border)] rounded-[var(--ih-radius-sm)] [background:var(--ih-inset)] text-[var(--ih-muted)] text-[13px] text-center max-[720px]:basis-[240px] max-[720px]:w-[240px] instrument__empty"
+            className="grid flex-none w-[264px] h-full min-h-0 m-[0] p-[6px] [place-items:center] [border:1px_dashed_var(--ab-line-soft)] [background:var(--ab-stage)] text-[var(--ab-muted)] text-[10px] leading-[1.3] text-center max-[720px]:basis-[240px] max-[720px]:w-[240px] instrument__empty"
             data-testid="fx-empty"
           >
             No effects yet. Drag one onto the track or into the drop area.
           </p>
         ) : (
           <ol
-            className="flex flex-none gap-[var(--ih-space-2)] m-[0] p-[0] [list-style:none] instrument__inserts"
+            className="flex flex-none gap-[2px] m-[0] p-[0] [list-style:none] instrument__inserts"
             data-testid="fx-inserts"
           >
             {inserts.map((insert, index) => (
@@ -134,7 +136,9 @@ export function InsertChain({
           </ol>
         )}
 
-        <EffectDropZone {...(onDropEffect !== undefined ? { onDrop: onDropEffect } : {})} />
+        <EffectDropZone
+          {...(onDropEffect !== undefined ? { onDrop: onDropEffect } : {})}
+        />
       </div>
     </section>
   );

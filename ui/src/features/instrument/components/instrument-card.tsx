@@ -68,7 +68,7 @@ export function InstrumentCard({
 
   return (
     <section
-      className="flex flex-none w-[300px] h-full min-h-0 flex-col gap-[var(--ih-space-1)] p-[10px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius)] [background:var(--ih-panel-raised)] shadow-[var(--ih-shadow)] max-[720px]:basis-[240px] max-[720px]:w-[240px]  instrument__instrument-card instrument__source-card"
+      className="flex flex-none w-[264px] h-full min-h-0 flex-col [border:1px_solid_var(--ab-line)] [background:var(--ih-panel-raised)] max-[720px]:basis-[240px] max-[720px]:w-[240px] instrument__instrument-card instrument__source-card"
       aria-label="Instrument"
       data-testid="instrument-source-card"
       data-slot={patch.slot}
@@ -77,14 +77,14 @@ export function InstrumentCard({
       data-warm-state={patch.warmState}
       data-colour-index={patch.colorIndex}
     >
-      <div className="flex items-center gap-[var(--ih-space-1)] min-w-[0]">
-        <span className="[font-family:var(--ih-mono)] [font-variant-numeric:tabular-nums] text-[var(--ih-muted)] text-[12px]">
+      <div className="flex h-[22px] flex-none items-center gap-[4px] min-w-[0] [border-bottom:1px_solid_var(--ab-line)] [background:var(--ab-stage)] px-[6px] instrument__titlebar">
+        <span className="flex-none [font-family:var(--ih-mono)] [font-variant-numeric:tabular-nums] text-[var(--ih-muted)] text-[9px] tracking-[0.04em]">
           INST
         </span>
         {rename.editing ? (
           <InlineRenameInput
             className="flex flex-[1] min-w-[0] m-[0] instrument__title-rename"
-            inputClassName="w-[100%] min-w-[0] p-[1px_4px] [border:1px_solid_var(--ih-border-strong)] rounded-[var(--ih-radius-sm)] [background:var(--ih-inset)] text-[var(--ih-text-bright)] [font-family:inherit] text-[14px] font-semibold leading-[1.2] [&:focus]:[border-color:var(--ih-accent)] [&:focus]:outline-none instrument__title-input"
+            inputClassName="h-[18px] w-[100%] min-w-[0] px-[3px] [border:1px_solid_var(--ab-line-soft)] [background:var(--ab-deep)] text-[var(--ab-text-bright)] [font-family:inherit] text-[11px] font-bold leading-[1.2] [&:focus]:[border-color:var(--ab-orange)] [&:focus]:outline-none instrument__title-input"
             testId="instrument-rename-input"
             value={rename.draft}
             ariaLabel={`Track name for ${name}`}
@@ -94,7 +94,7 @@ export function InstrumentCard({
           />
         ) : (
           <h3
-            className={`m-[0] min-w-[0] overflow-hidden text-[var(--ih-text-bright)] text-[14px] font-semibold leading-[1.2] text-ellipsis whitespace-nowrap instrument__title${canRename ? " cursor-text select-none instrument__title--editable" : ""}`}
+            className={`m-[0] min-w-[0] overflow-hidden text-[var(--ab-text-bright)] text-[11px] font-bold leading-[1.2] text-ellipsis whitespace-nowrap instrument__title${canRename ? " cursor-text select-none instrument__title--editable" : ""}`}
             data-testid="instrument-name"
             title={canRename ? `${name} · double-click to rename` : name}
             onDoubleClick={
@@ -110,87 +110,96 @@ export function InstrumentCard({
           </h3>
         )}
         <span
-          className="ml-[auto] inline-flex flex-none items-center gap-[3px] p-[1px_6px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] [background:var(--ih-panel)] text-[var(--ih-text)] [font-family:var(--ih-mono)] text-[11px] [font-variant-numeric:tabular-nums] tracking-[0.02em] uppercase whitespace-nowrap instrument__badge [&[data-warm-state=active]]:[border-color:var(--ih-success)] [&[data-warm-state=active]]:text-[var(--ih-success)] [&[data-warm-state=warming]]:[border-color:var(--ih-warning)] [&[data-warm-state=warming]]:text-[var(--ih-warning)] [&[data-warm-state=cold]]:[border-color:var(--ih-border-strong)] [&[data-warm-state=cold]]:text-[var(--ih-muted)] instrument__badge--warm"
+          className="ml-[auto] inline-flex h-[16px] flex-none items-center gap-[3px] px-[4px] [border:1px_solid_var(--ab-line)] [background:var(--ab-deep)] text-[var(--ab-text)] [font-family:var(--ih-mono)] text-[9px] [font-variant-numeric:tabular-nums] tracking-[0.02em] uppercase whitespace-nowrap instrument__badge [&[data-warm-state=active]]:[border-color:var(--ab-green)] [&[data-warm-state=active]]:text-[var(--ab-green)] [&[data-warm-state=warming]]:[border-color:var(--ab-yellow)] [&[data-warm-state=warming]]:text-[var(--ab-yellow)] [&[data-warm-state=cold]]:[border-color:var(--ab-line-soft)] [&[data-warm-state=cold]]:text-[var(--ab-muted)] instrument__badge--warm"
           data-testid="instrument-warm-state"
           data-warm={patch.warm ? "true" : "false"}
           data-warm-state={patch.warmState}
         >
+          <span
+            className="h-[5px] w-[5px] flex-none [background:currentColor]"
+            aria-hidden="true"
+          />
           {patch.warmState}
         </span>
       </div>
 
-      <div
-        className="flex flex-wrap items-baseline gap-[var(--ih-space-1)_var(--ih-space-2)] min-w-[0] instrument__source-summary"
-        data-testid="instrument-source"
-        data-kind={patch.instrument.kind}
-        data-id={patch.instrument.id}
-        data-name={patch.instrument.name}
-      >
-        <span className="min-w-[0] overflow-hidden text-[14px] text-[var(--ih-text-bright)] text-ellipsis whitespace-nowrap instrument__source-name">
-          {patch.instrument.name}
-        </span>
-        <span className="flex-none text-[var(--ih-muted)] text-[11px] instrument__source-kind">
-          {sourceKindLabel(patch.instrument.kind)}
-        </span>
-        <span
-          className="ml-[auto] flex-none text-[var(--ih-muted)] [font-family:var(--ih-mono)] text-[11px] [font-variant-numeric:tabular-nums] instrument__badge--latency"
-          data-testid="instrument-latency"
-          data-latency-samples={patch.latencySamples}
-          data-latency-ms={patch.latencyMs.toFixed(3)}
-          title="Instrument latency"
+      <div className="flex min-h-0 flex-auto flex-col gap-[4px] p-[6px]">
+        <div
+          className="flex items-center gap-[4px] min-w-[0] instrument__source-summary"
+          data-testid="instrument-source"
+          data-kind={patch.instrument.kind}
+          data-id={patch.instrument.id}
+          data-name={patch.instrument.name}
         >
-          {latencyReadout(patch.latencySamples, patch.latencyMs)}
-        </span>
-      </div>
+          <span className="min-w-[0] overflow-hidden text-[10px] text-[var(--ab-text-bright)] text-ellipsis whitespace-nowrap instrument__source-name">
+            {patch.instrument.name}
+          </span>
+          <span className="flex-none text-[9px] text-[var(--ab-muted)] instrument__source-kind">
+            {sourceKindLabel(patch.instrument.kind)}
+          </span>
+          <span
+            className="ml-[auto] flex-none text-[9px] text-[var(--ab-dim)] [font-family:var(--ih-mono)] [font-variant-numeric:tabular-nums] instrument__badge--latency"
+            data-testid="instrument-latency"
+            data-latency-samples={patch.latencySamples}
+            data-latency-ms={patch.latencyMs.toFixed(3)}
+            title="Instrument latency"
+          >
+            {latencyReadout(patch.latencySamples, patch.latencyMs)}
+          </span>
+        </div>
 
-      {hasError ? (
-        <p
-          className="m-[0] text-[var(--ih-danger)] text-[12px] leading-[1.35] [overflow-wrap:anywhere]"
-          role="status"
-          data-testid="instrument-error"
-        >
-          {patch.error}
+        {hasError ? (
+          <p
+            className="m-[0] text-[var(--ih-danger)] text-[10px] leading-[1.3] [overflow-wrap:anywhere]"
+            role="status"
+            data-testid="instrument-error"
+          >
+            {patch.error}
+          </p>
+        ) : null}
+
+        <SourcePicker
+          patch={patch}
+          plugins={plugins}
+          pluginsUnavailable={pluginsUnavailable}
+          audioInputs={audioInputs}
+          sourceBusy={sourceBusy}
+          {...(onSourceChange !== undefined ? { onSourceChange } : {})}
+        />
+
+        <div className="flex flex-none flex-col gap-[3px] instrument__source-actions">
+          <SourceEditor
+            patch={patch}
+            editorOpen={editorOpen}
+            editorBusy={editorBusy}
+            {...(onOpenEditor !== undefined ? { onOpenEditor } : {})}
+            {...(onReloadPlugin !== undefined
+              ? {
+                  onReload: () => {
+                    onReloadPlugin(patch.slot);
+                  },
+                }
+              : {})}
+            reloadBusy={reloadBusy}
+          />
+          <SaveSoundAction
+            patch={patch}
+            captureBusy={captureBusy}
+            {...(onCaptureState !== undefined ? { onCaptureState } : {})}
+          />
+        </div>
+
+        {extraControls === undefined ? null : (
+          <div className="flex min-w-[0] flex-none flex-col gap-[3px] [&_button]:h-[20px] [&_button]:rounded-none [&_select]:h-[20px] [&_select]:rounded-none instrument__extra">
+            {extraControls}
+          </div>
+        )}
+
+        <p className="m-[0] mt-[auto] text-[9px] text-[var(--ab-dim)] leading-[1.2]">
+          slot {String(patch.slot + 1).padStart(2, "0")} ·{" "}
+          {armed ? "armed" : "not armed"} · {following ? "following" : "pinned"}
         </p>
-      ) : null}
-
-      <SourcePicker
-        patch={patch}
-        plugins={plugins}
-        pluginsUnavailable={pluginsUnavailable}
-        audioInputs={audioInputs}
-        sourceBusy={sourceBusy}
-        {...(onSourceChange !== undefined ? { onSourceChange } : {})}
-      />
-
-      <div className="flex flex-col gap-[var(--ih-space-1)] instrument__source-actions">
-        <SourceEditor
-          patch={patch}
-          editorOpen={editorOpen}
-          editorBusy={editorBusy}
-          {...(onOpenEditor !== undefined ? { onOpenEditor } : {})}
-          {...(onReloadPlugin !== undefined
-            ? {
-                onReload: () => {
-                  onReloadPlugin(patch.slot);
-                },
-              }
-            : {})}
-          reloadBusy={reloadBusy}
-        />
-        <SaveSoundAction
-          patch={patch}
-          captureBusy={captureBusy}
-          {...(onCaptureState !== undefined ? { onCaptureState } : {})}
-        />
       </div>
-
-      {extraControls}
-
-      <p className="m-[0] mt-[auto] text-[var(--ih-dim)] text-[11px] leading-[1.2]">
-        slot {String(patch.slot + 1).padStart(2, "0")} ·{" "}
-        {armed ? "armed" : "not armed"} ·{" "}
-        {following ? "following" : "pinned"}
-      </p>
     </section>
   );
 }

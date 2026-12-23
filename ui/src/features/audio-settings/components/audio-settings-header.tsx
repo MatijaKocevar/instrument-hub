@@ -8,17 +8,20 @@ interface AudioSettingsHeaderProps {
   readonly audio: ControlAudioState | null;
 }
 
+const STATUS_BASE =
+  "inline-flex h-[20px] items-center border px-[6px] text-[10px] [font-family:var(--ih-mono)] whitespace-nowrap max-[900px]:h-auto max-[900px]:whitespace-normal max-[900px]:[overflow-wrap:anywhere] audio-settings__status";
+
 export function AudioSettingsHeader({
   audio,
 }: AudioSettingsHeaderProps): ReactElement {
   if (audio === null) {
     return (
-      <header className="flex flex-wrap items-start justify-between gap-[var(--ih-space-2)] pb-[var(--ih-space-3)] [border-bottom:1px_solid_var(--ih-border)] audio-settings__header">
-        <h2 className="m-[0] text-[var(--ih-text-bright)] text-[18px] font-semibold audio-settings__title">
+      <header className="flex flex-wrap items-center justify-between gap-[6px_8px] border-b border-[var(--ab-line)] pb-[6px] audio-settings__header">
+        <h2 className="m-0 text-[13px] font-bold leading-[1.2] text-[var(--ab-text-bright)] audio-settings__title">
           Audio settings
         </h2>
         <span
-          className="[border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] p-[2px_7px] [background:var(--ih-panel)] text-[var(--ih-muted)] [font-family:var(--ih-mono)] text-[11px] whitespace-nowrap max-[900px]:whitespace-normal max-[900px]:[overflow-wrap:anywhere] audio-settings__status"
+          className={`${STATUS_BASE} border-[var(--ab-line)] bg-[var(--ab-stage)] text-[var(--ab-muted)]`}
           data-testid="audio-status"
         >
           Loading
@@ -28,17 +31,17 @@ export function AudioSettingsHeader({
   }
 
   return (
-    <header className="flex flex-wrap items-start justify-between gap-[var(--ih-space-2)] pb-[var(--ih-space-3)] [border-bottom:1px_solid_var(--ih-border)] audio-settings__header">
+    <header className="flex flex-wrap items-center justify-between gap-[6px_8px] border-b border-[var(--ab-line)] pb-[6px] audio-settings__header">
       <div>
-        <p className="m-[0_0_2px] text-[var(--ih-muted)] text-[12px] font-bold tracking-[0.12em] uppercase audio-settings__eyebrow">
+        <p className="m-0 mb-[1px] text-[9px] font-bold uppercase tracking-[0.1em] text-[var(--ab-muted)] audio-settings__eyebrow">
           Engine
         </p>
-        <h2 className="m-[0] text-[var(--ih-text-bright)] text-[18px] font-semibold audio-settings__title">
+        <h2 className="m-0 text-[13px] font-bold leading-[1.2] text-[var(--ab-text-bright)] audio-settings__title">
           Audio settings
         </h2>
       </div>
       <span
-        className={`[border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] p-[2px_7px] [background:var(--ih-panel)] text-[var(--ih-muted)] [font-family:var(--ih-mono)] text-[11px] whitespace-nowrap max-[900px]:whitespace-normal max-[900px]:[overflow-wrap:anywhere] audio-settings__status ${variantClass("audio-settings__status--", audio.open ? "open" : "closed")} audio-settings__status--${audio.open ? "open" : "closed"}`}
+        className={`${STATUS_BASE} ${variantClass("audio-settings__status--", audio.open ? "open" : "closed")} audio-settings__status--${audio.open ? "open" : "closed"}`}
         data-testid="audio-status"
         data-open={audio.open}
       >

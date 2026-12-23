@@ -1,4 +1,3 @@
-import { utilityClasses } from "../../../../../class-variants";
 import type { ReactElement } from "react";
 
 import type { ControlArrangementSustainEvent } from "../../../../../api/client";
@@ -23,7 +22,7 @@ export function PianoRollSustainRow({
 }: PianoRollSustainRowProps): ReactElement {
   return (
     <div
-      className="relative h-[100%] [background:#141414] midi-piano-roll__sustain-row"
+      className="relative h-[100%] bg-[var(--ab-line)] midi-piano-roll__sustain-row"
       data-testid="piano-roll-sustain-row"
       data-count={events.length}
       data-loop-length-ticks={loopLength}
@@ -31,7 +30,7 @@ export function PianoRollSustainRow({
     >
       {events.length === 0 ? (
         <span
-          className="absolute top-[50%] left-[6px] [transform:translateY(-50%)] text-[var(--ih-dim)] text-[9px] whitespace-nowrap pointer-events-none midi-piano-roll__sustain-empty"
+          className="pointer-events-none absolute left-[6px] top-[50%] -translate-y-1/2 text-[9px] whitespace-nowrap text-[var(--ab-dim)] midi-piano-roll__sustain-empty"
           data-testid="piano-roll-sustain-empty"
         >
           No sustain (CC64) events
@@ -43,7 +42,10 @@ export function PianoRollSustainRow({
         const height = Math.max(4, (event.value / 127) * 18);
         const classes = [
           "midi-piano-roll__sustain-marker",
-          outsideLoop ? "midi-piano-roll__sustain-marker--outside" : "",
+          "pointer-events-none absolute bottom-[0] block w-[3px] [background:var(--ab-blue)]",
+          outsideLoop
+            ? "opacity-[0.3] midi-piano-roll__sustain-marker--outside"
+            : "",
         ]
           .filter((entry) => entry.length > 0)
           .join(" ");
@@ -51,7 +53,7 @@ export function PianoRollSustainRow({
         return (
           <span
             key={`${String(event.tick)}-${String(index)}`}
-            className={utilityClasses(classes)}
+            className={classes}
             style={{
               left: tickToX(event.tick, ppq, pixelsPerQuarter),
               height,

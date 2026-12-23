@@ -18,10 +18,15 @@ export function PluginCard({
   assignments,
 }: PluginCardProps): ReactElement {
   const usage = usedByPlugin(assignments, plugin);
+  const kindTone = plugin.isInstrument
+    ? "border-[var(--ab-green)] text-[var(--ab-green)] plugins__kind--instrument"
+    : plugin.isEffect
+      ? "border-[var(--ab-orange)] text-[var(--ab-orange)] plugins__kind--effect"
+      : "border-[var(--ab-line-soft)] text-[var(--ab-muted)]";
 
   return (
     <li
-      className="flex flex-col gap-[var(--ih-space-2)] min-w-[0] p-[var(--ih-space-2)] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius)] [background:var(--ih-panel-gradient)] shadow-[var(--ih-shadow)] plugins__card"
+      className="flex min-w-0 flex-col gap-[4px] border border-[var(--ab-line)] bg-[var(--ab-row)] p-[6px_8px] plugins__card"
       data-testid="plugin-row"
       data-plugin-id={plugin.id}
       data-name={plugin.name}
@@ -31,23 +36,23 @@ export function PluginCard({
       data-effect={plugin.isEffect ? "true" : "false"}
       data-used-by={usage.length}
     >
-      <header className="flex items-start justify-between gap-[var(--ih-space-2)] pb-[5px] [border-bottom:1px_solid_var(--ih-border)] plugins__card-head">
-        <div className="min-w-[0] plugins__identity">
+      <header className="flex flex-wrap items-start justify-between gap-[4px] plugins__card-head">
+        <div className="flex min-w-[0] flex-[1] flex-wrap items-baseline gap-x-[6px] gap-y-[1px] plugins__identity">
           <h3
-            className="m-[0] text-[var(--ih-text-bright)] text-[14px] font-semibold [overflow-wrap:anywhere] plugins__name"
+            className="m-0 text-[11px] font-bold leading-[1.25] text-[var(--ab-text-bright)] [overflow-wrap:anywhere] plugins__name"
             data-testid="plugin-name"
           >
             {plugin.name}
           </h3>
           <p
-            className="m-[1px_0_0] text-[var(--ih-muted)] text-[12px] [overflow-wrap:anywhere] plugins__vendor"
+            className="m-0 text-[10px] text-[var(--ab-muted)] [overflow-wrap:anywhere] plugins__vendor"
             data-testid="plugin-vendor"
           >
             {plugin.vendor.length > 0 ? plugin.vendor : "Unknown vendor"}
           </p>
         </div>
         <span
-          className={`flex-none p-[1px_5px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] text-[var(--ih-muted)] text-[10px] font-bold tracking-[0.06em] uppercase whitespace-nowrap plugins__kind${plugin.isInstrument ? " [border-color:var(--ih-success)] text-[var(--ih-success)] plugins__kind--instrument" : ""}`}
+          className={`flex-none border bg-[var(--ab-stage)] px-[4px] py-[1px] text-[9px] font-bold uppercase leading-[1.2] tracking-[0.04em] whitespace-nowrap plugins__kind ${kindTone}`}
           data-testid="plugin-kind"
           data-instrument={plugin.isInstrument ? "true" : "false"}
           data-effect={plugin.isEffect ? "true" : "false"}
@@ -58,41 +63,60 @@ export function PluginCard({
 
       {plugin.description.length > 0 ? (
         <p
-          className="m-[0] text-[var(--ih-muted)] text-[13px] leading-[1.45] plugins__description"
+          className="m-0 text-[10px] leading-[1.4] text-[var(--ab-muted)] plugins__description"
           data-testid="plugin-description"
         >
           {plugin.description}
         </p>
       ) : null}
 
-      <dl className="grid grid-cols-[repeat(auto-fit,_minmax(5rem,_1fr))] gap-[var(--ih-space-1)_var(--ih-space-2)] m-[0] [&_div]:min-w-[0] [&_dt]:text-[var(--ih-muted)] [&_dt]:text-[10px] [&_dt]:tracking-[0.08em] [&_dt]:uppercase [&_dd]:m-[1px_0_0] [&_dd]:text-[var(--ih-text)] [&_dd]:[font-family:var(--ih-mono)] [&_dd]:text-[11px] [&_dd]:[font-variant-numeric:tabular-nums] [&_dd]:[overflow-wrap:anywhere] plugins__meta">
-        <div>
-          <dt>Version</dt>
-          <dd data-testid="plugin-version">
+      <dl className="m-0 flex flex-wrap items-baseline gap-x-[10px] gap-y-[2px] plugins__meta">
+        <div className="flex min-w-0 items-baseline gap-[4px]">
+          <dt className="text-[9px] uppercase tracking-[0.06em] text-[var(--ab-dim)]">
+            Version
+          </dt>
+          <dd
+            className="m-0 font-mono text-[10px] tabular-nums text-[var(--ab-text)] [overflow-wrap:anywhere]"
+            data-testid="plugin-version"
+          >
             {plugin.version.length > 0 ? plugin.version : "—"}
           </dd>
         </div>
-        <div>
-          <dt>Category</dt>
-          <dd data-testid="plugin-category">
+        <div className="flex min-w-0 items-baseline gap-[4px]">
+          <dt className="text-[9px] uppercase tracking-[0.06em] text-[var(--ab-dim)]">
+            Category
+          </dt>
+          <dd
+            className="m-0 font-mono text-[10px] tabular-nums text-[var(--ab-text)] [overflow-wrap:anywhere]"
+            data-testid="plugin-category"
+          >
             {plugin.category.length > 0 ? plugin.category : "—"}
           </dd>
         </div>
-        <div>
-          <dt>Format</dt>
-          <dd data-testid="plugin-format">{plugin.format}</dd>
+        <div className="flex min-w-0 items-baseline gap-[4px]">
+          <dt className="text-[9px] uppercase tracking-[0.06em] text-[var(--ab-dim)]">
+            Format
+          </dt>
+          <dd
+            className="m-0 font-mono text-[10px] tabular-nums text-[var(--ab-text)] [overflow-wrap:anywhere]"
+            data-testid="plugin-format"
+          >
+            {plugin.format}
+          </dd>
         </div>
       </dl>
 
       <p
-        className="flex flex-col gap-[1px] m-[0] min-w-[0] [&_code]:text-[var(--ih-text)] [&_code]:[font-family:var(--ih-mono)] [&_code]:text-[11px] [&_code]:[overflow-wrap:anywhere] plugins__path"
+        className="m-0 flex min-w-[0] items-baseline gap-[5px] plugins__path"
         data-testid="plugin-path"
         title={plugin.path}
       >
-        <span className="text-[var(--ih-muted)] text-[10px] tracking-[0.08em] uppercase plugins__path-label">
+        <span className="flex-none text-[9px] uppercase tracking-[0.06em] text-[var(--ab-dim)] plugins__path-label">
           Bundle
         </span>
-        <code>{plugin.path}</code>
+        <code className="min-w-0 truncate font-mono text-[10px] text-[var(--ab-muted)] plugins__path-value">
+          {plugin.path}
+        </code>
       </p>
 
       <PluginUsedBy usage={usage} />

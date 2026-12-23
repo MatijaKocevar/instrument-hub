@@ -52,7 +52,7 @@ export function RecordingReadout({
 
   return (
     <div
-      className={`inline-flex items-center gap-[5px] min-h-[30px] p-[2px_8px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] [background:var(--ih-inset)] text-[var(--ih-muted)] [font-family:var(--ih-mono)] text-[11px] [font-variant-numeric:tabular-nums] whitespace-nowrap arrangement-recording-readout ${variantClass("arrangement-recording-readout--", phase)} arrangement-recording-readout--${phase}`}
+      className={`inline-flex h-[22px] items-center gap-[5px] whitespace-nowrap border border-[var(--ab-line)] bg-[var(--ab-deep)] px-[6px] text-[var(--ab-muted)] [font-family:var(--ih-mono)] text-[10px] [font-variant-numeric:tabular-nums] arrangement-recording-readout ${variantClass("arrangement-recording-readout--", phase)} arrangement-recording-readout--${phase}`}
       data-testid="arrangement-recording-readout"
       data-phase={phase}
       data-length-ticks={lengthTicks}
@@ -62,14 +62,14 @@ export function RecordingReadout({
       title={title}
     >
       <span
-        className="w-[7px] h-[7px] flex-none rounded-[999px] [background:var(--ih-dim)] [.arrangement-recording-readout--armed_&]:[background:#e05d5d] [.arrangement-recording-readout--armed_&]:shadow-[0_0_6px_rgb(224_93_93_/_75%)] [.arrangement-recording-readout--recording_&]:[background:#e05d5d] [.arrangement-recording-readout--recording_&]:shadow-[0_0_6px_rgb(224_93_93_/_75%)] [.arrangement-recording-readout--recording_&]:animate-[transport-record-pulse_1s_ease-in-out_infinite] [.arrangement-recording-readout--count-in_&]:[background:var(--ih-warning)] [.arrangement-recording-readout--finalizing_&]:[background:var(--ih-warning)] [.arrangement-recording-readout--error_&]:[background:var(--ih-danger)] motion-reduce:[.arrangement-recording-readout--recording_&]:animate-none arrangement-recording-readout__dot"
+        className="h-[6px] w-[6px] flex-none rounded-[999px] bg-[var(--ab-dim)] [.arrangement-recording-readout--armed_&]:bg-[var(--ab-red)] [.arrangement-recording-readout--recording_&]:bg-[var(--ab-red)] [.arrangement-recording-readout--recording_&]:animate-[transport-record-pulse_1s_ease-in-out_infinite] [.arrangement-recording-readout--count-in_&]:bg-[var(--ab-yellow)] [.arrangement-recording-readout--finalizing_&]:bg-[var(--ab-yellow)] [.arrangement-recording-readout--error_&]:bg-[var(--ab-red)] motion-reduce:[.arrangement-recording-readout--recording_&]:animate-none arrangement-recording-readout__dot"
         aria-hidden="true"
       />
       <span className="font-semibold arrangement-recording-readout__label">
         {label}
       </span>
       {phase === "recording" && recording?.loopEnabled === true ? (
-        <span className="p-[0_4px] [border:1px_solid_rgb(240_205_142_/_45%)] rounded-[3px] text-[#f0cd8e] [font-family:var(--ih-font)] text-[8px] font-bold tracking-[0.05em] arrangement-recording-readout__tag">
+        <span className="border border-[var(--ab-orange)] px-[3px] text-[8px] font-bold tracking-[0.05em] text-[var(--ab-orange)] [font-family:var(--ih-font)] arrangement-recording-readout__tag">
           LOOP
         </span>
       ) : null}

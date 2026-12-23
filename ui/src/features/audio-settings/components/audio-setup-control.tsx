@@ -2,6 +2,7 @@ import type { ReactElement } from "react";
 
 import type { ControlAudioWizard } from "../../../api/client";
 import { Spinner } from "../../loading";
+import { AbButton } from "../../../ui";
 import { AudioSetupDialog } from "./audio-setup-dialog";
 
 interface AudioSetupControlProps {
@@ -20,10 +21,11 @@ export function AudioSetupControl({
   onDismiss,
 }: AudioSetupControlProps): ReactElement {
   return (
-    <div className="flex flex-wrap items-center gap-[var(--ih-space-1)_var(--ih-space-2)] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] p-[var(--ih-space-2)] [background:var(--ih-panel)] audio-settings__wizard-control">
-      <button
-        type="button"
-        className="inline-flex min-h-[44px] items-center justify-center gap-[var(--ih-space-1)] [border:1px_solid_var(--ih-accent)] rounded-[var(--ih-radius)] p-[0_10px] [background:var(--ih-accent-soft)] text-[var(--ih-accent-bright)] [font:inherit] text-[12px] font-semibold cursor-pointer [touch-action:manipulation] [&:disabled]:[cursor:progress] [&:disabled]:opacity-[0.55] audio-settings__wizard-button"
+    <div className="flex flex-wrap items-center gap-[6px_8px] border border-[var(--ab-line)] bg-[var(--ab-stage)] px-[8px] py-[6px] audio-settings__wizard-control">
+      <AbButton
+        variant="active"
+        className="font-bold"
+        help="Probe 64, 96 and 128 frame buffers at every supported sample rate and recommend the lowest stable latency."
         data-testid="audio-wizard-button"
         disabled={busy || onRecommend === undefined}
         onClick={() => {
@@ -34,8 +36,8 @@ export function AudioSetupControl({
           <Spinner label="Testing the audio setup" />
         ) : null}
         {busy && wizard === null ? "Testing…" : "Test & recommend"}
-      </button>
-      <span className="text-[var(--ih-muted)] text-[11px] audio-settings__muted">
+      </AbButton>
+      <span className="text-[9px] text-[var(--ab-muted)] audio-settings__muted">
         Probes 64, 96 and 128 frames at every supported rate.
       </span>
 

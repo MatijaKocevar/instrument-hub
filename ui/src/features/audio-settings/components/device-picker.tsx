@@ -1,6 +1,7 @@
 import { useState, type ReactElement } from "react";
 
 import type { ControlAudioPatch, ControlAudioState } from "../../../api/client";
+import { AbButton, AbSelect } from "../../../ui";
 import { DeviceCard } from "./device-card";
 import { isCurrentDevice, pickerDevices, rawDevices } from "../utils/model";
 
@@ -35,18 +36,18 @@ export function DevicePicker({
 
   return (
     <section
-      className="flex flex-col gap-[var(--ih-space-2)] audio-settings__picker"
+      className="flex min-w-0 flex-col gap-[6px] audio-settings__picker"
       aria-label="Output device"
       data-testid="device-picker"
     >
       <div
-        className="grid grid-cols-[repeat(auto-fit,_minmax(12rem,_1fr))] gap-[var(--ih-space-1)] [.audio-settings\_\_panel--devices_&]:flex [.audio-settings\_\_panel--devices_&]:max-h-[min(52vh,_30rem)] [.audio-settings\_\_panel--devices_&]:flex-col [.audio-settings\_\_panel--devices_&]:gap-[var(--ih-space-1)] [.audio-settings\_\_panel--devices_&]:overflow-y-auto [.audio-settings\_\_panel--devices_&]:pr-[2px] audio-settings__device-grid"
+        className="flex max-h-[min(52vh,_22rem)] flex-col gap-[2px] overflow-y-auto pr-[2px] audio-settings__device-grid"
         role="radiogroup"
         aria-label="Audio devices"
         data-testid="device-list"
       >
         {devices.length === 0 ? (
-          <span className="text-[var(--ih-muted)] text-[11px] audio-settings__muted">
+          <span className="text-[10px] text-[var(--ab-muted)] audio-settings__muted">
             No audio devices found
           </span>
         ) : (
@@ -62,10 +63,11 @@ export function DevicePicker({
         )}
       </div>
 
-      <header className="flex flex-wrap items-center justify-end gap-[var(--ih-space-2)] audio-settings__picker-head">
-        <button
-          type="button"
-          className="min-h-[40px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius)] p-[0_10px] [background:var(--ih-panel-raised)] text-[var(--ih-text)] [font:inherit] text-[12px] font-medium cursor-pointer [touch-action:manipulation] [&[aria-expanded=true]]:[border-color:var(--ih-accent)] [&[aria-expanded=true]]:[background:var(--ih-accent-soft)] [&[aria-expanded=true]]:text-[var(--ih-accent-bright)] audio-settings__advanced-toggle"
+      <header className="flex flex-wrap items-center justify-end gap-[6px] audio-settings__picker-head">
+        <AbButton
+          variant={advanced ? "active" : "default"}
+          className="font-bold"
+          help="Show or hide raw ALSA PCM device names for troubleshooting."
           data-testid="device-advanced-toggle"
           aria-expanded={advanced}
           aria-controls="device-advanced-list"
@@ -74,20 +76,22 @@ export function DevicePicker({
           }}
         >
           Advanced
-        </button>
+        </AbButton>
       </header>
 
       <div
         id="device-advanced-list"
-        className="flex flex-col gap-[var(--ih-space-1)] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] p-[var(--ih-space-2)] [background:var(--ih-inset)] [&[hidden]]:hidden audio-settings__advanced"
+        className="flex flex-col gap-[5px] border border-[var(--ab-line)] bg-[var(--ab-deep)] p-[8px] [&[hidden]]:hidden audio-settings__advanced"
         data-testid="device-advanced"
         data-open={String(advanced)}
         hidden={!advanced}
       >
-        <label className="flex flex-col gap-[var(--ih-space-1)] text-[var(--ih-muted)] text-[12px] [&_select]:w-[100%] [&_select]:min-h-[44px] [&_select]:[border:1px_solid_var(--ih-border)] [&_select]:rounded-[var(--ih-radius)] [&_select]:p-[0_8px] [&_select]:[background:var(--ih-inset)] [&_select]:text-[var(--ih-text-bright)] [&_select]:[font:inherit] [&_select]:text-[13px] [&_select]:[touch-action:manipulation] [&_select:focus-visible]:[border-color:var(--ih-accent)] [.audio-settings\_\_panel_&]:min-w-[0] audio-settings__control">
+        <label className="flex min-w-0 flex-col gap-[2px] text-[9px] font-bold uppercase tracking-[0.06em] text-[var(--ab-muted)] audio-settings__control">
           <span>Raw ALSA PCM</span>
-          <select
+          <AbSelect
+            className="w-full"
             data-testid="device-select"
+            data-help="Select a raw ALSA PCM device directly, bypassing the card picker."
             value={rawValue}
             disabled={disabled || raw.length === 0}
             onChange={(event) => {
@@ -113,9 +117,9 @@ export function DevicePicker({
                   : `${device.name} — ${device.description}`}
               </option>
             ))}
-          </select>
+          </AbSelect>
         </label>
-        <p className="m-[0] text-[var(--ih-muted)] text-[12px] audio-settings__advanced-note">
+        <p className="m-0 text-[9px] leading-[1.35] text-[var(--ab-muted)] audio-settings__advanced-note">
           Raw ALSA PCM names bypass the card picker. Use them only when the
           device you need is not listed above.
         </p>

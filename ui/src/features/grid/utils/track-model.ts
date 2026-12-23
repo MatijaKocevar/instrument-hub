@@ -16,6 +16,7 @@ export interface GridTrack {
   readonly name: string;
   readonly slot: number;
   readonly selected: boolean;
+  readonly armed: boolean;
   readonly colorIndex: number;
   readonly status: TrackStatus;
   readonly hasInstrument: boolean;
@@ -107,6 +108,7 @@ export function createTrackGridModel(
         name: track.name,
         slot: track.slot,
         selected: track.selected,
+        armed: armedSlot >= 0 && track.slot === armedSlot,
         colorIndex: clampColourIndex(track.index),
         status: trackStatus(track, pluginPage),
         hasInstrument: track.instrument.kind !== "empty",

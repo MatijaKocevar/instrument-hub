@@ -47,7 +47,7 @@ export function RecordingStatusBanner({
     >
       {error.length > 0 ? (
         <div
-          className="flex items-center justify-between gap-[var(--ih-space-2)] p-[6px_10px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] [background:var(--ih-panel)] text-[var(--ih-muted)] text-[12px] arrangement-banner [border-color:rgb(217_97_97_/_50%)] [background:var(--ih-danger-soft)] text-[var(--ih-danger-text)] arrangement-banner--error"
+          className="flex items-center justify-between gap-[6px] border border-[var(--ab-red)] bg-[#3a1f1f] px-[7px] py-[3px] text-[11px] text-[var(--ab-red)] arrangement-banner arrangement-banner--error"
           role="alert"
           data-testid="arrangement-recording-error"
         >
@@ -57,12 +57,12 @@ export function RecordingStatusBanner({
 
       {phase === "finalizing" ? (
         <div
-          className="flex items-center justify-between gap-[var(--ih-space-2)] p-[6px_10px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] [background:var(--ih-panel)] text-[var(--ih-muted)] text-[12px] arrangement-banner [border-color:rgb(214_166_60_/_45%)] [background:var(--ih-warning-soft)] text-[var(--ih-warning-text)] justify-start arrangement-banner--finalizing"
+          className="flex items-center justify-start gap-[6px] border border-[var(--ab-yellow)] bg-[#3a3118] px-[7px] py-[3px] text-[11px] text-[var(--ab-yellow)] arrangement-banner arrangement-banner--finalizing"
           role="status"
           data-testid="arrangement-recording-finalizing"
         >
           <span
-            className="w-[12px] h-[12px] flex-none [border:2px_solid_rgb(232_207_151_/_35%)] [border-top-color:var(--ih-warning-text)] rounded-[999px] animate-[arrangement-spin_0.8s_linear_infinite] motion-reduce:animate-none arrangement-banner__spinner"
+            className="h-[10px] w-[10px] flex-none rounded-[999px] border-2 border-[rgb(255_196_61_/_35%)] border-t-[var(--ab-yellow)] animate-[arrangement-spin_0.8s_linear_infinite] motion-reduce:animate-none arrangement-banner__spinner"
             aria-hidden="true"
           />
           <span>Finalizing recording — writing clips and media…</span>
@@ -71,7 +71,7 @@ export function RecordingStatusBanner({
 
       {showWarning ? (
         <div
-          className="flex items-center justify-between gap-[var(--ih-space-2)] p-[6px_10px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] [background:var(--ih-panel)] text-[var(--ih-muted)] text-[12px] arrangement-banner [border-color:rgb(214_166_60_/_45%)] [background:var(--ih-warning-soft)] text-[var(--ih-warning-text)] arrangement-banner--warming"
+          className="flex items-center justify-between gap-[6px] border border-[var(--ab-yellow)] bg-[#3a3118] px-[7px] py-[3px] text-[11px] text-[var(--ab-yellow)] arrangement-banner arrangement-banner--warming"
           role="status"
           data-testid="arrangement-recording-warning"
         >
@@ -84,7 +84,7 @@ export function RecordingStatusBanner({
 
       {showArmed ? (
         <div
-          className="flex items-center justify-between gap-[var(--ih-space-2)] p-[6px_10px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] [background:var(--ih-panel)] text-[var(--ih-muted)] text-[12px] arrangement-banner [border-color:rgb(217_97_97_/_38%)] [background:rgb(217_97_97_/_8%)] text-[#e6b3b3] arrangement-banner--armed"
+          className="flex items-center justify-between gap-[6px] border border-[var(--ab-red)] bg-[#3a2a2a] px-[7px] py-[3px] text-[11px] text-[var(--ab-text)] arrangement-banner arrangement-banner--armed"
           role="status"
           data-testid="arrangement-armed-summary"
           data-armed-count={armedTracks.length}

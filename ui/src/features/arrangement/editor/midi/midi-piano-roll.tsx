@@ -89,7 +89,7 @@ export function MidiPianoRoll({
   return (
     <section
       ref={focus.rootRef}
-      className="[--pr-gutter-width:58px] [--pr-ruler-height:24px] [--pr-velocity-height:62px] [--pr-sustain-height:26px] flex flex-auto flex-col min-w-[0] min-h-[0] overflow-hidden [background:#202020] [&:focus-visible]:[outline:1px_solid_var(--ih-accent)] [&:focus-visible]:-outline-offset-[1px] max-[900px]:[--pr-gutter-width:48px] max-[900px]:[--pr-velocity-height:54px] midi-piano-roll"
+      className="[--pr-gutter-width:38px] [--pr-ruler-height:24px] [--pr-velocity-height:54px] [--pr-sustain-height:22px] flex flex-auto flex-col min-w-[0] min-h-[0] overflow-hidden [background:var(--ab-stage)] [&:focus-visible]:[outline:1px_solid_var(--ab-orange)] [&:focus-visible]:-outline-offset-[1px] max-[900px]:[--pr-gutter-width:34px] max-[900px]:[--pr-velocity-height:48px] midi-piano-roll"
       data-testid="piano-roll"
       data-clip-id={clip.id}
       data-clip-name={clip.name}

@@ -205,7 +205,7 @@ export function TrackLevelMeter({
       data-connected={current.live ? "true" : "false"}
     >
       <span
-        className="absolute top-[42px] bottom-[18px] left-[38%] w-[6px] overflow-hidden [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] [background:var(--ih-inset)] [transform:translateX(-50%)] [.track-grid\_\_volume--inactive_&]:[border-color:var(--ih-border)] [.track-grid\_\_volume--inactive_&]:[background:var(--ih-inset)] [.stage\_\_mixer_&]:top-[30px] [.stage\_\_mixer_&]:bottom-[14px] track-grid__fader-rail"
+        className="absolute top-[42px] bottom-[18px] left-[38%] w-[5px] overflow-hidden [border:1px_solid_var(--ab-line)] rounded-[0] [background:var(--ab-deep)] [transform:translateX(-50%)] [.track-grid\_\_volume--inactive_&]:[border-color:var(--ab-line-soft)] [.track-grid\_\_volume--inactive_&]:[background:var(--ab-deep)] [.stage\_\_mixer_&]:top-[30px] [.stage\_\_mixer_&]:bottom-[14px] track-grid__fader-rail"
         data-testid={`${prefix}-fader-rail`}
         aria-hidden="true"
       >
@@ -233,7 +233,7 @@ export function TrackLevelMeter({
 
       <span
         ref={peakRef}
-        className="[.track-grid\_\_volume--inactive_&]:[background:transparent] [.track-grid\_\_volume--inactive_&]:text-[var(--ih-dim)] absolute top-[18px] left-[4px] p-[1px_3px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] [background:var(--ih-inset)] text-[var(--ih-muted)] [font-family:var(--ih-mono)] text-[10px] [font-variant-numeric:tabular-nums] leading-[1] [&[data-live=true]]:text-[var(--ih-text)] [.stage\_\_mixer_&]:hidden track-grid__fader-peak"
+        className="[.track-grid\_\_volume--inactive_&]:text-[var(--ab-dim)] absolute top-[18px] left-[4px] px-[2px] py-[1px] [border:1px_solid_var(--ab-line)] rounded-[0] [background:var(--ab-deep)] text-[var(--ab-muted)] [font-family:var(--ih-mono)] text-[9px] [font-variant-numeric:tabular-nums] leading-[1] [&[data-live=true]]:text-[var(--ab-text)] [.stage\_\_mixer_&]:hidden track-grid__fader-peak"
         data-testid={`${prefix}-fader-peak`}
         data-db="-inf"
         data-live={current.live ? "true" : "false"}
@@ -245,8 +245,13 @@ export function TrackLevelMeter({
       {showClip ? (
         <button
           type="button"
-          className="absolute top-[4px] left-[4px] z-[2] p-[1px_3px] [border:0] rounded-[var(--ih-radius-sm)] [background:var(--ih-danger)] text-[#fff] [font:inherit] [font-family:var(--ih-mono)] text-[10px] font-bold tracking-[0.04em] leading-[1] cursor-pointer pointer-events-auto [&:focus-visible]:[outline:2px_solid_var(--ih-text-bright)] [&:focus-visible]:outline-offset-[1px] track-grid__meter-clip"
+          className="absolute top-[4px] left-[4px] z-[2] p-[1px_3px] [border:0] rounded-[0] [background:var(--ab-red)] text-[var(--ih-on-danger)] [font:inherit] [font-family:var(--ih-mono)] text-[9px] font-bold tracking-[0.04em] leading-[1] cursor-pointer pointer-events-auto [&:focus-visible]:[outline:1px_solid_var(--ab-text-bright)] [&:focus-visible]:outline-offset-[1px] track-grid__meter-clip"
           data-testid={`${prefix}-meter-clip`}
+          data-help={
+            source === "master"
+              ? "Clear the master clip indicator."
+              : `Clear the clip indicator on track ${String(index + 1)}.`
+          }
           aria-label={
             source === "master"
               ? "Clear master clip"

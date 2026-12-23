@@ -7,6 +7,7 @@ import {
   parseNumericField,
 } from "../../../utils/clip-fields";
 import { useSyncedDraft } from "../../../hooks/use-synced-draft";
+import { AB_BUTTON, AB_BUTTON_ACTIVE, AB_INPUT, cx } from "../../../../../ui";
 
 interface AudioGainToolsProps {
   readonly clipId: string;
@@ -85,16 +86,17 @@ export function AudioGainTools({
 
   return (
     <div
-      className="inline-flex flex-wrap items-center gap-[4px] min-w-[0] p-[2px_6px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] [background:var(--ih-inset)] audio-waveform-editor__tool-group"
+      className="inline-flex min-w-[0] flex-wrap items-center gap-[4px] border-r border-[var(--ab-line)] pr-[6px] last:border-r-0 last:pr-0 audio-waveform-editor__tool-group"
       role="group"
       aria-label="Clip gain and mute"
     >
-      <span className="text-[var(--ih-muted)] text-[9px] font-bold tracking-[0.06em] uppercase whitespace-nowrap audio-waveform-editor__tool-label">
+      <span className="text-[9px] font-bold uppercase tracking-[0.06em] text-[var(--ab-muted)] whitespace-nowrap audio-waveform-editor__tool-label">
         Gain
       </span>
       <input
-        className="w-[86px] [accent-color:var(--ih-accent)] [&:disabled]:opacity-[0.45] [&:disabled]:cursor-not-allowed max-[900px]:w-[64px] audio-waveform-editor__slider"
+        className="w-[86px] max-[900px]:w-[64px] [accent-color:var(--ab-orange)] [&:disabled]:cursor-not-allowed [&:disabled]:opacity-[0.45] audio-waveform-editor__slider"
         data-testid="audio-editor-gain-slider"
+        data-help="Drag to adjust the clip gain; the change is committed when released."
         type="range"
         aria-label="Clip gain in dB"
         min={MIN_GAIN_DB}
@@ -117,8 +119,12 @@ export function AudioGainTools({
         onBlur={commitSlider}
       />
       <input
-        className="min-w-[0] w-[68px] h-[23px] p-[1px_4px] [border:1px_solid_var(--ih-border)] rounded-[4px] [background:var(--ih-panel)] text-[var(--ih-text-bright)] [font:inherit] text-[10px] [font-family:var(--ih-mono)] [font-variant-numeric:tabular-nums] [&:focus-visible]:[outline:2px_solid_var(--ih-accent)] [&:focus-visible]:-outline-offset-[1px] [&:disabled]:opacity-[0.5] [&:disabled]:cursor-not-allowed audio-waveform-editor__number"
+        className={cx(
+          AB_INPUT,
+          "w-[64px] [font-family:var(--ih-mono)] [font-variant-numeric:tabular-nums] audio-waveform-editor__number",
+        )}
         data-testid="audio-editor-gain"
+        data-help="Type an exact clip gain in decibels; press Enter or leave the field to apply."
         type="number"
         aria-label="Clip gain in dB"
         min={MIN_GAIN_DB}
@@ -139,14 +145,22 @@ export function AudioGainTools({
         onBlur={commitNumeric}
         onKeyDown={onNumericKeyDown}
       />
-      <span className="text-[var(--ih-dim)] [font-family:var(--ih-mono)] text-[9px] whitespace-nowrap max-[900px]:text-[8px] audio-waveform-editor__tool-hint">
+      <span className="text-[9px] text-[var(--ab-dim)] [font-family:var(--ih-mono)] whitespace-nowrap audio-waveform-editor__tool-hint">
         dB
       </span>
       <button
         type="button"
-        className={`min-h-[23px] p-[1px_7px] [border:1px_solid_var(--ih-border-strong)] rounded-[4px] [background:var(--ih-panel-raised)] text-[var(--ih-text)] [font:inherit] text-[10px] font-semibold cursor-pointer [&:hover:not(:disabled)]:[border-color:var(--ih-accent)] [&:hover:not(:disabled)]:text-[var(--ih-text-bright)] [&:focus-visible]:[outline:2px_solid_var(--ih-accent)] [&:focus-visible]:outline-offset-[1px] [&:disabled]:opacity-[0.4] [&:disabled]:cursor-not-allowed [.audio-waveform-editor\\_\\_placeholder_&]:pointer-events-auto audio-waveform-editor__button${muted ? " [border-color:rgb(224_160_60_/_65%)] [background:rgb(224_160_60_/_14%)] text-[#f0cd8e] audio-waveform-editor__button--on" : ""}`}
+        className={cx(
+          AB_BUTTON,
+          muted && AB_BUTTON_ACTIVE,
+          "audio-waveform-editor__button",
+          muted && "audio-waveform-editor__button--on",
+        )}
         data-testid="audio-editor-mute"
         data-muted={muted ? "true" : "false"}
+        data-help={
+          muted ? "Unmute the selected clip." : "Mute the selected audio clip."
+        }
         aria-pressed={muted}
         title={muted ? "Unmute clip" : "Mute clip"}
         disabled={editingLocked}

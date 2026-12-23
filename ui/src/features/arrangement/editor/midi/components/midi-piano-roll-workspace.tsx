@@ -82,12 +82,12 @@ export function MidiPianoRollWorkspace({
   return (
     <div className="grid flex-auto grid-cols-[var(--pr-gutter-width)_minmax(0,_1fr)] grid-rows-[var(--pr-ruler-height)_minmax(0,_1fr)_var(--pr-velocity-height)_var(--pr-sustain-height)] min-w-[0] min-h-[0] midi-piano-roll__workspace">
       <div
-        className="flex items-center justify-center min-w-[0] [border-right:1px_solid_var(--ih-border)] [background:linear-gradient(180deg,_#262626_0%,_#202020_100%)] text-[var(--ih-muted)] text-[9px] font-bold tracking-[0.06em] uppercase select-none [border-bottom:1px_solid_var(--ih-border)] midi-piano-roll__corner"
+        className="flex min-w-[0] items-center justify-center border-r border-b border-[var(--ab-line)] bg-[var(--ab-stage)] text-[9px] font-bold uppercase tracking-[0.06em] text-[var(--ab-muted)] select-none midi-piano-roll__corner"
         aria-hidden="true"
       >
         Pitch
       </div>
-      <div className="relative min-w-[0] overflow-hidden [border-bottom:1px_solid_var(--ih-border)] [background:linear-gradient(180deg,_#242424_0%,_#1f1f1f_100%)] midi-piano-roll__ruler-viewport">
+      <div className="relative min-w-[0] overflow-hidden border-b border-[var(--ab-line)] bg-[var(--ab-stage)] midi-piano-roll__ruler-viewport">
         <div
           className="relative h-[100%] [will-change:transform] midi-piano-roll__ruler-content"
           style={{
@@ -110,7 +110,7 @@ export function MidiPianoRollWorkspace({
         </div>
       </div>
 
-      <div className="relative min-w-[0] min-h-[0] overflow-hidden [background:#1a1a1a] midi-piano-roll__keys-viewport">
+      <div className="relative min-w-[0] min-h-[0] overflow-hidden bg-[var(--ab-deep)] midi-piano-roll__keys-viewport">
         <div
           className="relative w-[100%] [will-change:transform] midi-piano-roll__keys-content"
           style={{ transform: `translateY(${String(-scrollTop)}px)` }}
@@ -125,7 +125,7 @@ export function MidiPianoRollWorkspace({
 
       <div
         ref={gridRef}
-        className="relative min-w-[0] min-h-[0] overflow-auto [overscroll-behavior:contain] [background:#171717] [scrollbar-width:thin] midi-piano-roll__grid-viewport"
+        className="relative min-w-[0] min-h-[0] overflow-auto [overscroll-behavior:contain] bg-[var(--ab-inset)] [scrollbar-width:thin] midi-piano-roll__grid-viewport"
         data-testid="piano-roll-grid-viewport"
         data-scroll-left={Math.round(scrollLeft)}
         data-scroll-top={Math.round(scrollTop)}
@@ -162,10 +162,10 @@ export function MidiPianoRollWorkspace({
         />
       </div>
 
-      <div className="flex items-center justify-center min-w-[0] [border-right:1px_solid_var(--ih-border)] [background:linear-gradient(180deg,_#262626_0%,_#202020_100%)] text-[var(--ih-muted)] text-[9px] font-bold tracking-[0.06em] uppercase select-none [border-top:1px_solid_var(--ih-border)] midi-piano-roll__lane-gutter">
+      <div className="flex min-w-[0] items-center justify-center border-r border-t border-[var(--ab-line)] bg-[var(--ab-stage)] text-[9px] font-bold uppercase tracking-[0.06em] text-[var(--ab-muted)] select-none midi-piano-roll__lane-gutter">
         Vel
       </div>
-      <div className="relative min-w-[0] min-h-[0] overflow-hidden [border-top:1px_solid_var(--ih-border)] [background:#161616] midi-piano-roll__lane-viewport">
+      <div className="relative min-w-[0] min-h-[0] overflow-hidden border-t border-[var(--ab-line)] bg-[var(--ab-deep)] midi-piano-roll__lane-viewport">
         <div
           className="relative h-[100%] [will-change:transform] midi-piano-roll__lane-content"
           data-testid="piano-roll-velocity-content"
@@ -184,13 +184,13 @@ export function MidiPianoRollWorkspace({
       </div>
 
       <div
-        className="flex items-center justify-center min-w-[0] [border-right:1px_solid_var(--ih-border)] [background:linear-gradient(180deg,_#262626_0%,_#202020_100%)] text-[var(--ih-muted)] text-[9px] font-bold tracking-[0.06em] uppercase select-none [border-top:1px_solid_var(--ih-border)] midi-piano-roll__lane-gutter"
+        className="flex min-w-[0] items-center justify-center border-r border-t border-[var(--ab-line)] bg-[var(--ab-stage)] text-[9px] font-bold uppercase tracking-[0.06em] text-[var(--ab-muted)] select-none midi-piano-roll__lane-gutter"
         data-testid="piano-roll-sustain-gutter"
         title="Sustain (CC64) events are preserved by note edits"
       >
         CC64
       </div>
-      <div className="relative min-w-[0] min-h-[0] overflow-hidden [border-top:1px_solid_var(--ih-border)] [background:#161616] midi-piano-roll__lane-viewport">
+      <div className="relative min-w-[0] min-h-[0] overflow-hidden border-t border-[var(--ab-line)] bg-[var(--ab-deep)] midi-piano-roll__lane-viewport">
         <div
           className="relative h-[100%] [will-change:transform] midi-piano-roll__lane-content"
           style={laneStyle}

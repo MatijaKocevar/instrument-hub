@@ -77,7 +77,7 @@ export function MidiActivityIndicator({
 
   return (
     <span
-      className={`inline-flex items-center justify-center w-[16px] h-[16px] flex-none arrangement-activity${active ? " arrangement-activity--on" : ""}`}
+      className={`inline-flex items-center justify-center w-[12px] h-[12px] flex-none arrangement-activity${active ? " arrangement-activity--on" : ""}`}
       data-testid="arrangement-midi-activity"
       data-active={active ? "true" : "false"}
       data-count={activity.count}
@@ -88,10 +88,11 @@ export function MidiActivityIndicator({
           ? `${String(activity.count)} routed MIDI messages`
           : "No routed MIDI activity"
       }
+      data-help-body="Lights up when MIDI messages are routed to this track."
       aria-label={active ? "MIDI activity detected" : "No recent MIDI activity"}
     >
       <span
-        className="w-[8px] h-[8px] [border:1px_solid_#555] rounded-[999px] [background:#1f1f1f] [transition:background-color_80ms_linear,_box-shadow_80ms_linear] [.arrangement-activity--on_&]:[border-color:#93d693] [.arrangement-activity--on_&]:[background:var(--ih-success)] [.arrangement-activity--on_&]:shadow-[0_0_7px_rgb(121_188_121_/_80%)] motion-reduce:[transition:none] arrangement-activity__dot"
+        className="w-[6px] h-[6px] rounded-[999px] [background:#404040] [transition:background-color_80ms_linear] [.arrangement-activity--on_&]:[background:var(--ab-green)] motion-reduce:[transition:none] arrangement-activity__dot"
         aria-hidden="true"
       />
     </span>

@@ -53,6 +53,29 @@ interface ClipBlockProps {
   readonly onLoadPeaks: (assetId: string) => void;
 }
 
+function clipTextColour(hex: string): string {
+  const value = safeClipColour(hex, "#5480e4").slice(1);
+  const full =
+    value.length === 3
+      ? value
+          .split("")
+          .map((part) => part + part)
+          .join("")
+      : value.slice(0, 6);
+  const channels = [0, 2, 4].map((offset) =>
+    parseInt(full.slice(offset, offset + 2), 16),
+  );
+  const [r = 0, g = 0, b = 0] = channels.map((channel) => {
+    const unit = channel / 255;
+    return unit <= 0.03928
+      ? unit / 12.92
+      : Math.pow((unit + 0.055) / 1.055, 2.4);
+  });
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+
+  return luminance < 0.18 ? "#f3f3f3" : "#191919";
+}
+
 function ClipBlockComponent({
   clip,
   trackColour,
@@ -72,7 +95,10 @@ function ClipBlockComponent({
   onDoubleClick,
   onLoadPeaks,
 }: ClipBlockProps): ReactElement {
-  const colour = safeClipColour(clip.colour, trackColour);
+  const colour = safeClipColour(
+    trackColour,
+    safeClipColour(clip.colour, "#5480e4"),
+  );
   const left = tickToPx(clip.startTick, ppq, pixelsPerQuarter);
   const width = Math.max(4, tickToPx(clip.lengthTicks, ppq, pixelsPerQuarter));
   const asset =
@@ -94,9 +120,10 @@ function ClipBlockComponent({
     left,
     width,
     "--clip-colour": colour,
-    "--clip-bg": withAlpha(colour, 0.28),
-    "--clip-bg-strong": withAlpha(colour, 0.42),
-    "--clip-border": withAlpha(colour, 0.8),
+    "--clip-bg": withAlpha(colour, 0.88),
+    "--clip-bg-strong": colour,
+    "--clip-border": withAlpha(colour, 1),
+    "--clip-text": clipTextColour(colour),
   } as CSSProperties;
   const loopLength = clip.type === "midi" ? clip.loopLengthTicks : undefined;
   const gain = clip.type === "audio" ? clip.gainDb : undefined;
@@ -135,6 +162,8 @@ function ClipBlockComponent({
       title={`${clip.name} · ${clip.type.toUpperCase()} · bar ${String(
         Math.floor(clip.startTick / (ppq * 4)) + 1,
       )}${clip.type === "midi" ? " · double-click to edit notes" : ""}`}
+      data-help-title={clip.name}
+      data-help-body={`${clip.type === "midi" ? "MIDI" : "Audio"} clip. Click to select, drag to move, drag the edges to trim, or double-click to open the clip editor.`}
       onPointerDown={(event) => {
         onPointerDown(event, clip);
       }}
@@ -147,7 +176,7 @@ function ClipBlockComponent({
       onKeyDown={onKeyDown}
     >
       <span
-        className="absolute top-[0] bottom-[0] z-[4] block w-[7px] rounded-[3px] [background:var(--ih-accent-bright)] opacity-[0] cursor-ew-resize [touch-action:none] [transition:opacity_70ms_linear] [.arrangement-clip:hover_&]:opacity-[0.92] [.arrangement-clip--selected_&]:opacity-[0.92] [.arrangement-clip--trimming_&]:opacity-[0.92] [&:hover]:shadow-[0_0_6px_rgb(255_194_102_/_75%)] [&[data-disabled=true]]:cursor-not-allowed [&[data-disabled=true]]:opacity-[0.18] motion-reduce:[transition:none] arrangement-clip__trim left-[0] arrangement-clip__trim--start"
+        className="absolute top-[0] bottom-[0] z-[4] block w-[5px] [background:var(--ab-orange)] opacity-[0] cursor-ew-resize [touch-action:none] [transition:opacity_70ms_linear] [.arrangement-clip:hover_&]:opacity-[0.92] [.arrangement-clip--selected_&]:opacity-[0.92] [.arrangement-clip--trimming_&]:opacity-[0.92] [&[data-disabled=true]]:cursor-not-allowed [&[data-disabled=true]]:opacity-[0.2] motion-reduce:[transition:none] arrangement-clip__trim left-[0] arrangement-clip__trim--start"
         data-testid="clip-trim-start"
         data-clip-id={clip.id}
         data-disabled={editingLocked ? "true" : "false"}
@@ -156,12 +185,13 @@ function ClipBlockComponent({
             ? "Stop recording to trim clips"
             : "Drag to trim clip start"
         }
+        data-help="Drag the clip's left edge to trim its start."
         onPointerDown={(event) => {
           onTrimPointerDown(event, clip, "start");
         }}
       />
       <span
-        className="absolute top-[0] bottom-[0] z-[4] block w-[7px] rounded-[3px] [background:var(--ih-accent-bright)] opacity-[0] cursor-ew-resize [touch-action:none] [transition:opacity_70ms_linear] [.arrangement-clip:hover_&]:opacity-[0.92] [.arrangement-clip--selected_&]:opacity-[0.92] [.arrangement-clip--trimming_&]:opacity-[0.92] [&:hover]:shadow-[0_0_6px_rgb(255_194_102_/_75%)] [&[data-disabled=true]]:cursor-not-allowed [&[data-disabled=true]]:opacity-[0.18] motion-reduce:[transition:none] arrangement-clip__trim right-[0] arrangement-clip__trim--end"
+        className="absolute top-[0] bottom-[0] z-[4] block w-[5px] [background:var(--ab-orange)] opacity-[0] cursor-ew-resize [touch-action:none] [transition:opacity_70ms_linear] [.arrangement-clip:hover_&]:opacity-[0.92] [.arrangement-clip--selected_&]:opacity-[0.92] [.arrangement-clip--trimming_&]:opacity-[0.92] [&[data-disabled=true]]:cursor-not-allowed [&[data-disabled=true]]:opacity-[0.2] motion-reduce:[transition:none] arrangement-clip__trim right-[0] arrangement-clip__trim--end"
         data-testid="clip-trim-end"
         data-clip-id={clip.id}
         data-disabled={editingLocked ? "true" : "false"}
@@ -170,27 +200,28 @@ function ClipBlockComponent({
             ? "Stop recording to trim clips"
             : "Drag to trim clip end"
         }
+        data-help="Drag the clip's right edge to trim its end."
         onPointerDown={(event) => {
           onTrimPointerDown(event, clip, "end");
         }}
       />
-      <div className="flex items-center gap-[4px] h-[18px] flex-[0_0_18px] p-[0_5px] [background:linear-gradient(180deg,_rgb(0_0_0_/_20%),_transparent)] text-[10px] leading-[1] arrangement-clip__head">
+      <div className="flex items-center gap-[3px] h-[16px] flex-[0_0_16px] px-[4px] border-b border-[rgb(25_25_25_/_28%)] text-[10px] leading-[1] arrangement-clip__head">
         <span
-          className="inline-grid [place-items:center] w-[12px] h-[12px] flex-none [border:1px_solid_var(--clip-border)] rounded-[3px] [background:rgb(0_0_0_/_24%)] text-[var(--ih-text-bright)] [font-family:var(--ih-mono)] text-[8px] font-bold arrangement-clip__icon"
+          className="inline-grid [place-items:center] w-[11px] h-[11px] flex-none border border-[rgb(25_25_25_/_50%)] bg-[rgb(25_25_25_/_22%)] text-[8px] font-bold text-[var(--clip-text,#191919)] [font-family:var(--ih-mono)] arrangement-clip__icon"
           aria-hidden="true"
         >
           {clip.type === "midi" ? "M" : "A"}
         </span>
-        <span className="overflow-hidden flex-[1] text-[var(--ih-text-bright)] text-[10px] font-semibold text-ellipsis whitespace-nowrap arrangement-clip__name">
+        <span className="overflow-hidden flex-[1] text-[10px] font-bold text-ellipsis whitespace-nowrap arrangement-clip__name">
           {clip.name}
         </span>
         {clip.muted ? (
-          <span className="[.arrangement-clip--live_&]:text-[#ffd6d6] flex-none text-[#f0c0c0] text-[8px] font-bold tracking-[0.04em] uppercase arrangement-clip__muted">
+          <span className="[.arrangement-clip--live_&]:text-[#ffd6d6] flex-none text-[8px] font-bold tracking-[0.04em] uppercase opacity-[0.7] arrangement-clip__muted">
             Muted
           </span>
         ) : null}
       </div>
-      <div className="relative flex-auto min-h-[0] p-[1px_2px_2px] text-[rgb(255_255_255_/_78%)] arrangement-clip__body">
+      <div className="relative flex-auto min-h-[0] p-[1px_2px_2px] text-[var(--clip-text,#191919)] arrangement-clip__body">
         {clip.type === "midi" ? (
           <MidiClipPreview clip={clip} />
         ) : (

@@ -88,8 +88,9 @@ export function PianoRollGrid({
 }: PianoRollGridProps): ReactElement {
   return (
     <div
-      className="relative [background:#1b1b1b] cursor-crosshair [touch-action:none] select-none [-webkit-user-select:none] [&[data-drag-mode=move]]:cursor-grabbing [&[data-drag-mode=resize]]:cursor-ew-resize midi-piano-roll__grid-content"
+      className="relative [background:var(--ab-inset)] cursor-crosshair [touch-action:none] select-none [-webkit-user-select:none] [&[data-drag-mode=move]]:cursor-grabbing [&[data-drag-mode=resize]]:cursor-ew-resize midi-piano-roll__grid-content"
       data-testid="piano-roll-grid-content"
+      data-help="Click the grid to add a note at the snapped position; drag notes to move them or right-click for actions."
       data-clip-id={clip.id}
       data-length-ticks={clip.lengthTicks}
       data-loop-enabled={loopEnabled ? "true" : "false"}

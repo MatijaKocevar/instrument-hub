@@ -1,4 +1,3 @@
-import { utilityClasses } from "../../../../../class-variants";
 import type { ReactElement } from "react";
 
 import {
@@ -43,12 +42,17 @@ export function PianoRollKeyboard({
         const inScale = isPitchInScale(pitch, scaleRoot, scaleMode);
         const classes = [
           "midi-piano-roll__key",
-          black ? "midi-piano-roll__key--black" : "midi-piano-roll__key--white",
-          isC ? "midi-piano-roll__key--c" : "",
-          scaleEnabled && inScale
-            ? "[box-shadow:inset_-2px_0_0_rgb(120_168_200_/_55%)]"
+          "border-box absolute left-[0] overflow-hidden pl-[4px] [font-family:var(--ih-mono)] text-[9px] leading-[12px] whitespace-nowrap select-none",
+          black
+            ? "right-[32%] z-[1] [border-bottom:1px_solid_var(--ab-line)] bg-[var(--ab-canvas)] text-[var(--ab-muted)] midi-piano-roll__key--black"
+            : "right-[0] [border-bottom:1px_solid_var(--ab-line)] bg-[var(--ab-text)] text-[var(--ab-deep)] midi-piano-roll__key--white",
+          isC
+            ? "[border-top:1px_solid_var(--ab-line)] font-bold midi-piano-roll__key--c"
             : "",
-          scaleEnabled && !inScale ? "opacity-[0.5]" : "",
+          scaleEnabled && inScale
+            ? "[box-shadow:inset_-2px_0_0_var(--ab-blue)]"
+            : "",
+          scaleEnabled && !inScale ? "opacity-[0.55]" : "",
         ]
           .filter((entry) => entry.length > 0)
           .join(" ");
@@ -56,7 +60,7 @@ export function PianoRollKeyboard({
         return (
           <div
             key={pitch}
-            className={utilityClasses(classes)}
+            className={classes}
             data-pitch={pitch}
             data-note={noteName(pitch)}
             data-black={black ? "true" : "false"}

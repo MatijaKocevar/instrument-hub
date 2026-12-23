@@ -229,23 +229,25 @@ export function PositionDisplay({
   return (
     <div
       ref={rootRef}
-      className="flex flex-col gap-[2px] min-w-[148px] p-[2px_8px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] [background:var(--ih-inset)] [font-family:var(--ih-mono)] [font-variant-numeric:tabular-nums] max-[900px]:min-w-[128px] arrangement-position"
+      className="flex h-[22px] min-w-[132px] flex-col justify-center gap-0 border border-[var(--ab-line)] bg-[var(--ab-deep)] px-[6px] [font-family:var(--ih-mono)] [font-variant-numeric:tabular-nums] max-[900px]:min-w-[112px] arrangement-position"
       data-testid="arrangement-position"
       data-tick={initialRef.current.tick}
       data-playing={initialRef.current.playing}
       data-state={stateKey}
+      data-help-title="Transport position"
+      data-help-body="Current bar . beat . sixteenth position. Click or drag the timeline ruler to seek."
     >
-      <div className="flex items-baseline gap-[7px] arrangement-position__top">
+      <div className="flex items-baseline gap-[5px] arrangement-position__top">
         <span
           ref={labelRef}
-          className="text-[var(--ih-text-bright)] text-[16px] font-bold tracking-[0.02em] leading-[1.1] arrangement-position__value"
+          className="text-[var(--ab-text-bright)] text-[12px] font-bold tracking-[0.02em] leading-[1] arrangement-position__value"
           data-testid="arrangement-position-label"
           title="Bar . Beat . Sixteenth"
         >
           {initialRef.current.label}
         </span>
         <span
-          className={`overflow-hidden text-[var(--ih-muted)] [font-family:var(--ih-font)] text-[10px] font-semibold text-ellipsis whitespace-nowrap arrangement-position__state ${variantClass("arrangement-position__state--", stateKey)} arrangement-position__state--${stateKey}`}
+          className={`overflow-hidden text-[var(--ab-muted)] [font-family:var(--ih-font)] text-[8px] font-semibold leading-[1] text-ellipsis whitespace-nowrap arrangement-position__state ${variantClass("arrangement-position__state--", stateKey)} arrangement-position__state--${stateKey}`}
           data-testid="arrangement-transport-state"
           data-state={stateKey}
         >
@@ -253,7 +255,7 @@ export function PositionDisplay({
         </span>
       </div>
       <span
-        className="overflow-hidden text-[var(--ih-muted)] text-[9px] leading-[1.1] text-ellipsis whitespace-nowrap arrangement-position__loop"
+        className="overflow-hidden text-[var(--ab-dim)] text-[8px] leading-[1] text-ellipsis whitespace-nowrap arrangement-position__loop"
         data-testid="arrangement-loop-summary"
         data-loop-enabled={transport?.loop.enabled === true ? "true" : "false"}
         data-loop-start={transport?.loop.startTick ?? 0}

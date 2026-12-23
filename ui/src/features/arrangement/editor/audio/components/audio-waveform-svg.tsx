@@ -46,7 +46,7 @@ export function AudioWaveformSvg({
 
   return (
     <svg
-      className="absolute inset-[0] z-[2] block w-[100%] h-[100%] text-[#f0b56a] pointer-events-none audio-waveform-editor__wave-svg"
+      className="pointer-events-none absolute inset-[0] z-[2] block h-[100%] w-[100%] [color:var(--aw-wave-colour,var(--ab-blue))] audio-waveform-editor__wave-svg"
       data-testid="audio-waveform-svg"
       data-column-count={columns.length}
       data-wave-max-abs={maxAbs.toFixed(3)}
@@ -59,11 +59,11 @@ export function AudioWaveformSvg({
       aria-hidden="true"
     >
       <path
-        className="[fill:rgb(240_181_106_/_7%)] audio-waveform-editor__fade-fill"
+        className="[fill:var(--ab-orange)] [fill-opacity:0.08] audio-waveform-editor__fade-fill"
         d={fillPath}
         aria-hidden="true"
       />
-      <g className="opacity-[0.86] audio-waveform-editor__wave-bars">
+      <g className="opacity-[0.92] audio-waveform-editor__wave-bars">
         {columns.map((column, index) => {
           const scale = gain * column.fade;
           const top = 50 - clampUnit(column.max * scale) * 44;
@@ -77,14 +77,13 @@ export function AudioWaveformSvg({
               y={Math.min(top, bottom)}
               width={Math.max(0.5, column.width * 0.86)}
               height={height}
-              rx={0.3}
               fill="currentColor"
             />
           );
         })}
       </g>
       <path
-        className="[stroke:var(--ih-accent-bright)] [stroke-width:1.5] [stroke-opacity:0.85] [vector-effect:non-scaling-stroke] audio-waveform-editor__fade-line"
+        className="[stroke:var(--ab-orange)] [stroke-width:1] [stroke-opacity:0.95] [vector-effect:non-scaling-stroke] audio-waveform-editor__fade-line"
         data-testid="audio-editor-fade-envelope"
         data-fade-in-ticks={fadeInTicks}
         data-fade-out-ticks={fadeOutTicks}

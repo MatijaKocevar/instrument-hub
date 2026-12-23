@@ -23,7 +23,7 @@ export function TrackButton({
 
   return (
     <button
-      className={`[.remote_button&]:flex [.remote_button&]:flex-col [.remote_button&]:items-start [.remote_button&]:justify-center [.remote_button&]:gap-[2px] [.remote_button&]:min-h-[64px] [.remote_button&]:p-[10px_12px] [.remote_button&]:overflow-hidden [.remote_button&]:text-left max-[430px]:[.remote_button&]:p-[8px_10px] remote__track${armed ? " [.remote_button&]:[border-color:var(--ih-accent)] [.remote_button&]:[border-left-width:4px] [.remote_button&]:[background:var(--ih-accent-soft)] [.remote[data-contrast=high]_button&]:[border-color:#ffc266] [.remote[data-contrast=high]_button&]:[background:#1a1200] remote__track--armed" : ""}`}
+      className={`[.remote_button&]:flex [.remote_button&]:flex-col [.remote_button&]:items-start [.remote_button&]:justify-center [.remote_button&]:gap-[2px] [.remote_button&]:min-h-[64px] [.remote_button&]:p-[10px_12px] [.remote_button&]:overflow-hidden [.remote_button&]:text-left max-[430px]:[.remote_button&]:p-[8px_10px] remote__track${armed ? " [.remote_button&]:[border-color:var(--ab-orange)] [.remote_button&]:[border-left-width:4px] [.remote_button&]:[background:var(--ab-orange-soft)] [.remote[data-contrast=high]_button&]:[border-color:var(--ab-orange)] [.remote[data-contrast=high]_button&]:[background:var(--remote-bg)] remote__track--armed" : ""}`}
       type="button"
       data-testid="remote-track"
       data-slot={patch.slot}
@@ -38,10 +38,10 @@ export function TrackButton({
             }
       }
     >
-      <span className="text-[var(--remote-muted)] [font-family:var(--ih-mono)] text-[11px] [font-variant-numeric:tabular-nums] tracking-[0.06em] [.remote\_\_track--armed_&]:text-[var(--ih-accent-bright)] [.remote[data-contrast=high]_&]:text-[#ffffff] [.remote[data-contrast=high]_.remote\_\_track--armed_&]:text-[#ffc266] remote__track-index">
+      <span className="text-[var(--remote-muted)] [font-family:var(--ih-font)] text-[11px] [font-variant-numeric:tabular-nums] tracking-[0.06em] [.remote\_\_track--armed_&]:text-[var(--ab-orange-bright)] [.remote[data-contrast=high]_&]:text-[#ffffff] [.remote[data-contrast=high]_.remote\_\_track--armed_&]:text-[var(--ab-orange-bright)] remote__track-index">
         {pad2(index + 1)}
       </span>
-      <span className="overflow-hidden w-[100%] text-[var(--ih-text-bright)] text-[clamp(17px,_4.2vw,_24px)] font-semibold leading-[1.1] text-ellipsis whitespace-nowrap [.remote\_\_track--armed_&]:text-[var(--ih-accent-bright)] [.remote[data-contrast=high]_&]:text-[#ffffff] [.remote[data-contrast=high]_.remote\_\_track--armed_&]:text-[#ffc266] remote__track-name">
+      <span className="overflow-hidden w-[100%] text-[var(--ab-text-bright)] text-[clamp(17px,_4.2vw,_24px)] font-semibold leading-[1.1] text-ellipsis whitespace-nowrap [.remote\_\_track--armed_&]:text-[var(--ab-orange-bright)] [.remote[data-contrast=high]_&]:text-[#ffffff] [.remote[data-contrast=high]_.remote\_\_track--armed_&]:text-[var(--ab-orange-bright)] remote__track-name">
         {patch.name}
       </span>
       {patch.instrumentName === patch.name ? null : (

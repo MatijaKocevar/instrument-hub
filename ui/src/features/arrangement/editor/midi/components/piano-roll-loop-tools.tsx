@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 
 import type { ControlArrangementMidiClip } from "../../../../../api/client";
+import { AB_INPUT, cx } from "../../../../../ui";
 import { parseNumericField } from "../../../utils/clip-fields";
 import { useSyncedDraft } from "../../../hooks/use-synced-draft";
 
@@ -49,17 +50,18 @@ export function PianoRollLoopTools({
 
   return (
     <div
-      className="inline-flex items-center gap-[4px] min-w-[0] p-[2px_6px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] [background:var(--ih-inset)] midi-piano-roll__tool-group"
+      className="inline-flex min-w-[0] items-center gap-[4px] border-r border-[var(--ab-line)] pr-[6px] last:border-r-0 last:pr-0 midi-piano-roll__tool-group"
       role="group"
       aria-label="Clip loop"
     >
-      <span className="text-[var(--ih-muted)] text-[9px] font-bold tracking-[0.06em] uppercase whitespace-nowrap midi-piano-roll__tool-label">
+      <span className="text-[9px] font-bold uppercase tracking-[0.06em] text-[var(--ab-muted)] whitespace-nowrap midi-piano-roll__tool-label">
         Loop
       </span>
-      <label className="inline-flex items-center gap-[3px] text-[var(--ih-text)] text-[10px] whitespace-nowrap cursor-pointer [&_input]:w-[13px] [&_input]:h-[13px] [&_input]:m-[0] [&_input]:[accent-color:var(--ih-accent)] [&_input:disabled]:cursor-not-allowed midi-piano-roll__check">
+      <label className="inline-flex items-center gap-[3px] text-[10px] text-[var(--ab-text)] whitespace-nowrap cursor-pointer [&_input]:m-0 [&_input]:h-[12px] [&_input]:w-[12px] [&_input]:[accent-color:var(--ab-orange)] [&_input:disabled]:cursor-not-allowed midi-piano-roll__check">
         <input
           type="checkbox"
           data-testid="piano-roll-loop-toggle"
+          data-help="Loop MIDI clip playback over the loop length."
           checked={loopEnabled}
           disabled={editingLocked}
           onChange={(event) => {
@@ -71,8 +73,12 @@ export function PianoRollLoopTools({
         <span>{loopEnabled ? "On" : "Off"}</span>
       </label>
       <input
-        className="min-w-[0] h-[23px] p-[1px_4px] [border:1px_solid_var(--ih-border)] rounded-[4px] [background:var(--ih-panel)] text-[var(--ih-text-bright)] [font:inherit] text-[10px] w-[66px] [font-family:var(--ih-mono)] [font-variant-numeric:tabular-nums] [&:focus-visible]:[outline:2px_solid_var(--ih-accent)] [&:focus-visible]:-outline-offset-[1px] [&:disabled]:opacity-[0.5] [&:disabled]:cursor-not-allowed midi-piano-roll__number"
+        className={cx(
+          AB_INPUT,
+          "w-[62px] [font-family:var(--ih-mono)] [font-variant-numeric:tabular-nums] midi-piano-roll__number",
+        )}
         data-testid="piano-roll-loop-end"
+        data-help="Loop end position in ticks, from 1 up to the clip length."
         type="number"
         aria-label="Loop end in ticks"
         min={1}
@@ -96,7 +102,7 @@ export function PianoRollLoopTools({
           }
         }}
       />
-      <span className="text-[var(--ih-dim)] [font-family:var(--ih-mono)] text-[9px] whitespace-nowrap max-[900px]:hidden midi-piano-roll__tool-hint">
+      <span className="text-[9px] text-[var(--ab-dim)] [font-family:var(--ih-mono)] whitespace-nowrap max-[900px]:hidden midi-piano-roll__tool-hint">
         / {String(clip.lengthTicks)} ticks
       </span>
     </div>

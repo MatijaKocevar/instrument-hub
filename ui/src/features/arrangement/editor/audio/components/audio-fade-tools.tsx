@@ -1,6 +1,7 @@
 import type { KeyboardEvent as ReactKeyboardEvent, ReactElement } from "react";
 
 import type { ControlArrangementAudioClip } from "../../../../../api/client";
+import { AB_INPUT, cx } from "../../../../../ui";
 import { secondsForTicks } from "../../../utils/audio-trim-fields";
 import { parseNumericField } from "../../../utils/clip-fields";
 import { useSyncedDraft } from "../../../hooks/use-synced-draft";
@@ -79,20 +80,24 @@ export function AudioFadeTools({
 
   return (
     <div
-      className="inline-flex flex-wrap items-center gap-[4px] min-w-[0] p-[2px_6px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] [background:var(--ih-inset)] audio-waveform-editor__tool-group"
+      className="inline-flex min-w-[0] flex-wrap items-center gap-[4px] border-r border-[var(--ab-line)] pr-[6px] last:border-r-0 last:pr-0 audio-waveform-editor__tool-group"
       role="group"
       aria-label="Clip fades"
     >
-      <span className="text-[var(--ih-muted)] text-[9px] font-bold tracking-[0.06em] uppercase whitespace-nowrap audio-waveform-editor__tool-label">
+      <span className="text-[9px] font-bold uppercase tracking-[0.06em] text-[var(--ab-muted)] whitespace-nowrap audio-waveform-editor__tool-label">
         Fade
       </span>
-      <label className="inline-flex items-center gap-[3px] min-w-[0] audio-waveform-editor__inline-field">
-        <span className="text-[var(--ih-dim)] [font-family:var(--ih-mono)] text-[9px] whitespace-nowrap max-[900px]:text-[8px] audio-waveform-editor__tool-hint">
+      <label className="inline-flex min-w-[0] items-center gap-[3px] audio-waveform-editor__inline-field">
+        <span className="text-[9px] text-[var(--ab-dim)] [font-family:var(--ih-mono)] whitespace-nowrap audio-waveform-editor__tool-hint">
           In
         </span>
         <input
-          className="min-w-[0] w-[68px] h-[23px] p-[1px_4px] [border:1px_solid_var(--ih-border)] rounded-[4px] [background:var(--ih-panel)] text-[var(--ih-text-bright)] [font:inherit] text-[10px] [font-family:var(--ih-mono)] [font-variant-numeric:tabular-nums] [&:focus-visible]:[outline:2px_solid_var(--ih-accent)] [&:focus-visible]:-outline-offset-[1px] [&:disabled]:opacity-[0.5] [&:disabled]:cursor-not-allowed audio-waveform-editor__number"
+          className={cx(
+            AB_INPUT,
+            "w-[62px] [font-family:var(--ih-mono)] [font-variant-numeric:tabular-nums] audio-waveform-editor__number",
+          )}
           data-testid="audio-editor-fade-in"
+          data-help="Length of the clip fade-in in ticks; press Enter or leave the field to apply."
           type="number"
           aria-label="Fade in ticks"
           min={0}
@@ -111,19 +116,23 @@ export function AudioFadeTools({
           }}
         />
         <span
-          className="text-[var(--ih-dim)] [font-family:var(--ih-mono)] text-[9px] whitespace-nowrap max-[900px]:text-[8px] audio-waveform-editor__tool-hint"
+          className="text-[9px] text-[var(--ab-dim)] [font-family:var(--ih-mono)] whitespace-nowrap audio-waveform-editor__tool-hint"
           data-testid="audio-editor-fade-in-seconds"
         >
           = {fadeInSeconds.toFixed(3)} s
         </span>
       </label>
-      <label className="inline-flex items-center gap-[3px] min-w-[0] audio-waveform-editor__inline-field">
-        <span className="text-[var(--ih-dim)] [font-family:var(--ih-mono)] text-[9px] whitespace-nowrap max-[900px]:text-[8px] audio-waveform-editor__tool-hint">
+      <label className="inline-flex min-w-[0] items-center gap-[3px] audio-waveform-editor__inline-field">
+        <span className="text-[9px] text-[var(--ab-dim)] [font-family:var(--ih-mono)] whitespace-nowrap audio-waveform-editor__tool-hint">
           Out
         </span>
         <input
-          className="min-w-[0] w-[68px] h-[23px] p-[1px_4px] [border:1px_solid_var(--ih-border)] rounded-[4px] [background:var(--ih-panel)] text-[var(--ih-text-bright)] [font:inherit] text-[10px] [font-family:var(--ih-mono)] [font-variant-numeric:tabular-nums] [&:focus-visible]:[outline:2px_solid_var(--ih-accent)] [&:focus-visible]:-outline-offset-[1px] [&:disabled]:opacity-[0.5] [&:disabled]:cursor-not-allowed audio-waveform-editor__number"
+          className={cx(
+            AB_INPUT,
+            "w-[62px] [font-family:var(--ih-mono)] [font-variant-numeric:tabular-nums] audio-waveform-editor__number",
+          )}
           data-testid="audio-editor-fade-out"
+          data-help="Length of the clip fade-out in ticks; press Enter or leave the field to apply."
           type="number"
           aria-label="Fade out ticks"
           min={0}
@@ -142,7 +151,7 @@ export function AudioFadeTools({
           }}
         />
         <span
-          className="text-[var(--ih-dim)] [font-family:var(--ih-mono)] text-[9px] whitespace-nowrap max-[900px]:text-[8px] audio-waveform-editor__tool-hint"
+          className="text-[9px] text-[var(--ab-dim)] [font-family:var(--ih-mono)] whitespace-nowrap audio-waveform-editor__tool-hint"
           data-testid="audio-editor-fade-out-seconds"
         >
           = {fadeOutSeconds.toFixed(3)} s

@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
 
+import { AB_LABEL, AB_PANEL_HEADER, cx } from "../../../ui";
 import { Skeleton } from "../../loading";
 
 interface PairingHeaderProps {
@@ -13,21 +14,23 @@ export function PairingHeader({
 }: PairingHeaderProps): ReactElement {
   return (
     <>
-      <header className="flex items-start justify-between gap-[var(--ih-space-2)] flex-wrap pb-[var(--ih-space-2)] [border-bottom:1px_solid_var(--ih-border)] pairing__header">
-        <div>
-          <p className="m-[0_0_2px] text-[var(--ih-muted)] text-[12px] font-bold tracking-[0.12em] uppercase pairing__eyebrow">
-            Remote
-          </p>
-          <h2 className="m-[0] text-[var(--ih-text-bright)] text-[15px] font-semibold pairing__title">
+      <header className={cx(AB_PANEL_HEADER, "pairing__header")}>
+        <div className="flex min-w-0 items-center gap-[6px]">
+          <h2 className="m-0 truncate text-[10px] font-bold uppercase tracking-[0.06em] text-[var(--ab-text)] pairing__title">
             Tablet pairing
           </h2>
+          <span className={cx(AB_LABEL, "pairing__eyebrow")}>Remote</span>
         </div>
         <span
-          className={`p-[2px_7px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius)] [background:var(--ih-panel-raised)] text-[var(--ih-muted)] text-[11px] font-bold tracking-[0.06em] uppercase whitespace-nowrap status-pill [border:1px_solid_var(--pairing-line)] text-[var(--pairing-muted)] pairing__status${lanEnabled ? " [border-color:var(--ih-success)] text-[var(--ih-success)] pairing__status--on" : ""}`}
+          className={`inline-flex h-[18px] flex-none items-center border bg-[var(--ab-stage)] px-[5px] text-[9px] font-bold uppercase leading-[1.2] tracking-[0.04em] whitespace-nowrap pairing__status ${
+            lanEnabled
+              ? "border-[var(--ab-green)] text-[var(--ab-green)] pairing__status--on"
+              : "border-[var(--ab-line-soft)] text-[var(--ab-muted)]"
+          }`}
           data-testid="pairing-lan-status"
         >
           {loading ? (
-            <Skeleton width="6.5rem" height="0.95rem" />
+            <Skeleton width="4.5rem" height="0.65rem" />
           ) : lanEnabled ? (
             "LAN mode on"
           ) : (
@@ -36,9 +39,9 @@ export function PairingHeader({
         </span>
       </header>
 
-      <p className="m-[0] max-w-[46rem] text-[var(--pairing-muted)] text-[13px] leading-[1.5] pairing__lede">
+      <p className="m-0 max-w-[46rem] px-[8px] pt-[6px] text-[10px] leading-[1.4] text-[var(--ab-muted)] pairing__lede">
         {loading ? (
-          <Skeleton width="min(28rem, 100%)" height="0.9rem" />
+          <Skeleton width="min(28rem, 100%)" height="0.7rem" />
         ) : lanEnabled ? (
           "Scan this code with the tablet camera. The code is single-use and expires; a fresh one appears here automatically."
         ) : (

@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
 
+import { AB_BUTTON, AB_SELECT, cx } from "../../../../../ui";
 import type { QuantizeOption } from "../utils/midi-roll-geometry";
 
 interface PianoRollQuantizeToolsProps {
@@ -31,16 +32,17 @@ export function PianoRollQuantizeTools({
 
   return (
     <div
-      className="inline-flex items-center gap-[4px] min-w-[0] p-[2px_6px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] [background:var(--ih-inset)] midi-piano-roll__tool-group"
+      className="inline-flex min-w-[0] items-center gap-[4px] border-r border-[var(--ab-line)] pr-[6px] last:border-r-0 last:pr-0 midi-piano-roll__tool-group"
       role="group"
       aria-label="Quantize notes"
     >
-      <span className="text-[var(--ih-muted)] text-[9px] font-bold tracking-[0.06em] uppercase whitespace-nowrap midi-piano-roll__tool-label">
+      <span className="text-[9px] font-bold uppercase tracking-[0.06em] text-[var(--ab-muted)] whitespace-nowrap midi-piano-roll__tool-label">
         Quantize
       </span>
       <select
-        className="min-w-[0] h-[23px] p-[1px_4px] [border:1px_solid_var(--ih-border)] rounded-[4px] [background:var(--ih-panel)] text-[var(--ih-text-bright)] [font:inherit] text-[10px] cursor-pointer [&:focus-visible]:[outline:2px_solid_var(--ih-accent)] [&:focus-visible]:-outline-offset-[1px] [&:disabled]:opacity-[0.5] [&:disabled]:cursor-not-allowed midi-piano-roll__select"
+        className={cx(AB_SELECT, "midi-piano-roll__select")}
         data-testid="piano-roll-quantize-grid"
+        data-help="Choose the grid resolution used when quantizing note starts."
         aria-label="Quantize grid resolution"
         value={grid}
         disabled={editingLocked}
@@ -54,10 +56,11 @@ export function PianoRollQuantizeTools({
           </option>
         ))}
       </select>
-      <label className="inline-flex items-center gap-[3px] text-[var(--ih-text)] text-[10px] whitespace-nowrap cursor-pointer [&_input]:w-[13px] [&_input]:h-[13px] [&_input]:m-[0] [&_input]:[accent-color:var(--ih-accent)] [&_input:disabled]:cursor-not-allowed midi-piano-roll__check">
+      <label className="inline-flex items-center gap-[3px] text-[10px] text-[var(--ab-text)] whitespace-nowrap cursor-pointer [&_input]:m-0 [&_input]:h-[12px] [&_input]:w-[12px] [&_input]:[accent-color:var(--ab-orange)] [&_input:disabled]:cursor-not-allowed midi-piano-roll__check">
         <input
           type="checkbox"
           data-testid="piano-roll-quantize-durations"
+          data-help="Also quantize note durations when applying quantize."
           checked={durations}
           disabled={editingLocked}
           onChange={(event) => {
@@ -68,8 +71,9 @@ export function PianoRollQuantizeTools({
       </label>
       <button
         type="button"
-        className="min-h-[23px] p-[1px_7px] [border:1px_solid_var(--ih-border-strong)] rounded-[4px] [background:var(--ih-panel-raised)] text-[var(--ih-text)] [font:inherit] text-[10px] font-semibold cursor-pointer [&:hover:not(:disabled)]:[border-color:var(--ih-accent)] [&:hover:not(:disabled)]:text-[var(--ih-text-bright)] [&:focus-visible]:[outline:2px_solid_var(--ih-accent)] [&:focus-visible]:outline-offset-[1px] [&:disabled]:opacity-[0.4] [&:disabled]:cursor-not-allowed midi-piano-roll__button"
+        className={cx(AB_BUTTON, "midi-piano-roll__button")}
         data-testid="piano-roll-quantize-apply"
+        data-help="Quantize note starts to the selected grid; durations are included when enabled."
         disabled={editingLocked || notesCount === 0 || busy}
         title={
           notesCount === 0

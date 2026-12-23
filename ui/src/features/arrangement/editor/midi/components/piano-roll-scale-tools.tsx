@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
 
+import { AB_SELECT, cx } from "../../../../../ui";
 import {
   SCALE_MODES,
   SCALE_ROOT_OPTIONS,
@@ -18,8 +19,7 @@ interface PianoRollScaleToolsProps {
   readonly onModeChange: (mode: ScaleModeId) => void;
 }
 
-const SELECT_CLASS =
-  "min-w-[0] h-[23px] p-[1px_4px] [border:1px_solid_var(--ih-border)] rounded-[4px] [background:var(--ih-panel)] text-[var(--ih-text-bright)] [font:inherit] text-[10px] cursor-pointer [&:focus-visible]:[outline:2px_solid_var(--ih-accent)] [&:focus-visible]:-outline-offset-[1px] [&:disabled]:opacity-[0.5] [&:disabled]:cursor-not-allowed midi-piano-roll__select";
+const SELECT_CLASS = cx(AB_SELECT, "midi-piano-roll__select");
 
 export function PianoRollScaleTools({
   enabled,
@@ -31,18 +31,19 @@ export function PianoRollScaleTools({
 }: PianoRollScaleToolsProps): ReactElement {
   return (
     <div
-      className="inline-flex items-center gap-[4px] min-w-[0] p-[2px_6px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] [background:var(--ih-inset)] midi-piano-roll__tool-group"
+      className="inline-flex min-w-[0] items-center gap-[4px] border-r border-[var(--ab-line)] pr-[6px] last:border-r-0 last:pr-0 midi-piano-roll__tool-group"
       role="group"
       aria-label="Scale highlighting"
       title={`${scaleRootLabel(root)} ${scaleModeLabel(mode)} scale highlighting`}
     >
-      <span className="text-[var(--ih-muted)] text-[9px] font-bold tracking-[0.06em] uppercase whitespace-nowrap midi-piano-roll__tool-label">
+      <span className="text-[9px] font-bold uppercase tracking-[0.06em] text-[var(--ab-muted)] whitespace-nowrap midi-piano-roll__tool-label">
         Scale
       </span>
-      <label className="inline-flex items-center gap-[3px] text-[var(--ih-text)] text-[10px] whitespace-nowrap cursor-pointer [&_input]:w-[13px] [&_input]:h-[13px] [&_input]:m-[0] [&_input]:[accent-color:var(--ih-accent)] midi-piano-roll__check">
+      <label className="inline-flex items-center gap-[3px] text-[10px] text-[var(--ab-text)] whitespace-nowrap cursor-pointer [&_input]:m-0 [&_input]:h-[12px] [&_input]:w-[12px] [&_input]:[accent-color:var(--ab-orange)] midi-piano-roll__check">
         <input
           type="checkbox"
           data-testid="piano-roll-scale-toggle"
+          data-help="Toggle scale highlighting for the piano roll rows."
           checked={enabled}
           onChange={(event) => {
             onEnabledChange(event.currentTarget.checked);
@@ -53,6 +54,7 @@ export function PianoRollScaleTools({
       <select
         className={SELECT_CLASS}
         data-testid="piano-roll-scale-root"
+        data-help="Choose the root note used for scale highlighting."
         aria-label="Scale root note"
         value={root}
         disabled={!enabled}
@@ -69,6 +71,7 @@ export function PianoRollScaleTools({
       <select
         className={SELECT_CLASS}
         data-testid="piano-roll-scale-mode"
+        data-help="Choose the scale mode used for scale highlighting."
         aria-label="Scale mode"
         value={mode}
         disabled={!enabled}

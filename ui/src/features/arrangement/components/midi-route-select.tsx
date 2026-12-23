@@ -23,6 +23,9 @@ interface MidiRouteSelectProps {
   readonly onCommit: (value: MidiInput) => void;
 }
 
+const SELECT_CLASS =
+  "min-w-[0] h-[21px] border border-[var(--ab-line)] bg-[var(--ab-deep)] px-[3px] text-[10px] text-[var(--ab-text)] outline-none hover:border-[var(--ab-line-soft)] focus-visible:border-[var(--ab-orange)] [&_option]:bg-[var(--ab-row)] [&_option]:text-[var(--ab-text)] arrangement-route__select";
+
 export function MidiRouteSelect({
   trackIndex,
   trackName,
@@ -49,19 +52,20 @@ export function MidiRouteSelect({
 
   return (
     <div
-      className="flex items-center gap-[3px] min-w-[0] flex-[1] arrangement-route"
+      className="flex min-w-[0] flex-[1] items-center gap-[3px] arrangement-route"
       data-testid="arrangement-midi-route"
       data-track-index={trackIndex}
     >
-      <span className="flex-none text-[var(--ih-muted)] text-[9px] font-semibold tracking-[0.02em] whitespace-nowrap max-[900px]:hidden arrangement-route__label">
+      <span className="flex-none whitespace-nowrap text-[9px] font-semibold tracking-[0.02em] text-[var(--ab-muted)] max-[900px]:hidden arrangement-route__label">
         MIDI In
       </span>
       <select
-        className="min-w-[0] h-[23px] p-[1px_4px] [border:1px_solid_var(--ih-border)] rounded-[4px] [background:var(--ih-inset)] text-[var(--ih-text)] [font:inherit] text-[10px] cursor-pointer [&:hover]:[border-color:var(--ih-border-strong)] [&:focus-visible]:[outline:2px_solid_var(--ih-accent)] [&:focus-visible]:-outline-offset-[1px] [&_option]:[background:var(--ih-panel)] [&_option]:text-[var(--ih-text)] arrangement-route__select flex-auto w-[0] min-w-[58px] max-[900px]:min-w-[44px] arrangement-route__select--source"
+        className={`${SELECT_CLASS} w-[0] min-w-[58px] flex-auto max-[900px]:min-w-[44px] arrangement-route__select--source`}
         data-testid="arrangement-midi-source"
         data-track-index={trackIndex}
         aria-label={`MIDI input source for ${trackName}`}
         title={`MIDI input source for ${trackName}`}
+        data-help="Choose which MIDI input feeds this track."
         value={value.source}
         onChange={(event) => {
           onCommit({
@@ -77,11 +81,12 @@ export function MidiRouteSelect({
         ))}
       </select>
       <select
-        className="min-w-[0] h-[23px] p-[1px_4px] [border:1px_solid_var(--ih-border)] rounded-[4px] [background:var(--ih-inset)] text-[var(--ih-text)] [font:inherit] text-[10px] cursor-pointer [&:hover]:[border-color:var(--ih-border-strong)] [&:focus-visible]:[outline:2px_solid_var(--ih-accent)] [&:focus-visible]:-outline-offset-[1px] [&_option]:[background:var(--ih-panel)] [&_option]:text-[var(--ih-text)] arrangement-route__select flex-[0_0_56px] w-[56px] max-[900px]:basis-[48px] max-[900px]:w-[48px] arrangement-route__select--channel"
+        className={`${SELECT_CLASS} w-[56px] flex-[0_0_56px] max-[900px]:w-[48px] max-[900px]:basis-[48px] arrangement-route__select--channel`}
         data-testid="arrangement-midi-channel"
         data-track-index={trackIndex}
         aria-label={`MIDI input channel for ${trackName}`}
         title={`MIDI input channel for ${trackName}`}
+        data-help="Choose which MIDI channel this track listens to, or Omni for all channels."
         value={value.channel}
         onChange={(event) => {
           const channel = Number(event.currentTarget.value);

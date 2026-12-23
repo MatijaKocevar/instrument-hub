@@ -32,6 +32,8 @@ export function NavLink({
       className={utilityClasses(classes.join(" "))}
       href={pathForRoute(item.route)}
       data-testid={`nav-${item.route}`}
+      data-help-title={item.label}
+      data-help-body={item.help}
       data-active={active ? "true" : "false"}
       data-workspace-item={
         variant === "footer" || item.route === "settings" ? "false" : "true"
@@ -53,7 +55,7 @@ export function NavLink({
       }}
     >
       <span
-        className="grid [place-items:center] w-[16px] h-[16px] flex-none text-[var(--ih-muted)] [.shell\_\_link--active_&]:text-[var(--ih-accent-bright)] [&_svg]:w-[16px] [&_svg]:h-[16px] [.shell\_\_link--footer_&]:w-[14px] [.shell\_\_link--footer_&]:h-[14px] [.shell\_\_link--footer_&_svg]:w-[14px] [.shell\_\_link--footer_&_svg]:h-[14px] shell__icon"
+        className="grid w-[12px] h-[12px] flex-none place-items-center text-current [&_svg]:h-[12px] [&_svg]:w-[12px] shell__icon"
         aria-hidden="true"
       >
         <RouteIcon route={item.route} />

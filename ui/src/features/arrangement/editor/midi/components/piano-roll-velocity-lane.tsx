@@ -1,4 +1,3 @@
-import { utilityClasses } from "../../../../../class-variants";
 import type {
   KeyboardEvent,
   PointerEvent as ReactPointerEvent,
@@ -60,7 +59,7 @@ export function PianoRollVelocityLane({
 
   return (
     <div
-      className="relative w-[100%] h-[100%] [background-image:linear-gradient(_to_top,_rgb(255_255_255_/_5%)_1px,_transparent_1px_)] [background-size:100%_25%] midi-piano-roll__velocity-lane"
+      className="relative h-[100%] w-[100%] bg-[var(--ab-deep)] [background-image:linear-gradient(_to_top,_rgb(255_255_255_/_5%)_1px,_transparent_1px_)] [background-size:100%_25%] midi-piano-roll__velocity-lane"
       data-testid="piano-roll-velocity-lane"
     >
       {notes.map((note) => {
@@ -72,8 +71,11 @@ export function PianoRollVelocityLane({
         const selected = selectedIds.includes(note.id);
         const classes = [
           "midi-piano-roll__velocity-bar",
+          "absolute top-[0] bottom-[0] flex min-w-[8px] items-end justify-center px-[1px] cursor-ns-resize [touch-action:none] select-none [&:hover]:[background:rgb(255_255_255_/_6%)] [&:focus-visible]:[outline:1px_solid_var(--ab-orange)] [&:focus-visible]:-outline-offset-[1px]",
           selected ? "midi-piano-roll__velocity-bar--selected" : "",
-          editingLocked ? "midi-piano-roll__velocity-bar--locked" : "",
+          editingLocked
+            ? "cursor-not-allowed opacity-[0.72] midi-piano-roll__velocity-bar--locked"
+            : "",
         ]
           .filter((entry) => entry.length > 0)
           .join(" ");
@@ -81,9 +83,10 @@ export function PianoRollVelocityLane({
         return (
           <div
             key={note.id}
-            className={utilityClasses(classes)}
+            className={classes}
             style={{ left, width }}
             data-testid="piano-roll-velocity-bar"
+            data-help="Drag vertically to change the note velocity, or use the arrow keys."
             data-note-id={note.id}
             data-velocity={note.velocity}
             data-selected={selected ? "true" : "false"}
@@ -102,7 +105,7 @@ export function PianoRollVelocityLane({
             }}
           >
             <span
-              className="block w-[100%] min-h-[2px] rounded-[2px_2px_0_0] [background:linear-gradient(180deg,_var(--ih-accent-bright),_#b9781f)] shadow-[0_0_4px_rgb(224_160_60_/_35%)] pointer-events-none [.midi-piano-roll\_\_velocity-bar--selected_&]:[background:linear-gradient(180deg,_#ffe1ae,_#d8982f)] [.midi-piano-roll\_\_velocity-bar--selected_&]:shadow-[0_0_6px_rgb(255_194_102_/_65%)] midi-piano-roll__velocity-fill"
+              className={`pointer-events-none block min-h-[2px] w-[100%] midi-piano-roll__velocity-fill ${selected ? "bg-[var(--ab-orange-bright)]" : "bg-[var(--ab-orange)]"}`}
               style={{ height: `${String((note.velocity / 127) * 100)}%` }}
             />
           </div>

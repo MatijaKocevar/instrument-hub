@@ -116,11 +116,12 @@ export function TimelineRuler({
   return (
     <div
       ref={rulerRef}
-      className={`relative h-[var(--arrangement-ruler-height)] [border-bottom:1px_solid_var(--ih-border)] [background:linear-gradient(180deg,_#242424_0%,_#1f1f1f_100%)] cursor-pointer [touch-action:none] arrangement-ruler${dragging ? " cursor-ew-resize arrangement-ruler--seeking" : ""}`}
+      className={`relative h-[var(--arrangement-ruler-height)] border-b border-[var(--ab-line)] bg-[var(--ab-stage)] cursor-pointer [touch-action:none] arrangement-ruler${dragging ? " cursor-ew-resize arrangement-ruler--seeking" : ""}`}
       data-testid="arrangement-ruler"
       data-snap-enabled={snapEnabled ? "true" : "false"}
       data-snap-ticks={snapTicks}
       title="Click or drag to seek the playhead"
+      data-help="Click or drag along the ruler to move the playhead and seek the timeline."
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={finish}
@@ -131,19 +132,19 @@ export function TimelineRuler({
         tick.kind === "bar" ? (
           <div
             key={`bar-${String(tick.tick)}`}
-            className="absolute top-[0] bottom-[0] pointer-events-none arrangement-ruler__tick [border-left:1px_solid_var(--ih-border-strong)] arrangement-ruler__tick--bar"
+            className="absolute top-[0] bottom-[0] pointer-events-none [border-left:1px_solid_var(--ab-line-soft)] arrangement-ruler__tick arrangement-ruler__tick--bar"
             data-kind="bar"
             data-tick={tick.tick}
             style={{ left: tick.leftPx }}
           >
-            <span className="absolute top-[5px] left-[5px] text-[var(--ih-muted)] [font-family:var(--ih-mono)] text-[10px] [font-variant-numeric:tabular-nums] leading-[1.1] whitespace-nowrap max-[900px]:text-[9px] arrangement-ruler__label">
+            <span className="absolute top-[4px] left-[4px] text-[var(--ab-muted)] [font-family:var(--ih-mono)] text-[9px] [font-variant-numeric:tabular-nums] leading-[1.1] whitespace-nowrap max-[900px]:text-[8px] arrangement-ruler__label">
               {tick.label}
             </span>
           </div>
         ) : (
           <div
             key={`beat-${String(tick.tick)}`}
-            className="absolute top-[0] bottom-[0] pointer-events-none arrangement-ruler__tick top-[auto] h-[34%] [border-left:1px_solid_#3b3b3b] arrangement-ruler__tick--beat"
+            className="absolute top-[0] bottom-[0] pointer-events-none top-[auto] h-[34%] [border-left:1px_solid_#3b3b3b] arrangement-ruler__tick--beat"
             data-kind="beat"
             data-tick={tick.tick}
             style={{ left: tick.leftPx }}

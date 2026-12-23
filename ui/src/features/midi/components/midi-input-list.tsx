@@ -20,7 +20,7 @@ export function MidiInputList({
   if (inputs.length === 0) {
     return (
       <p
-        className="min-h-[5rem] grid [place-items:center] m-[0] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] [background:var(--ih-panel)] text-[var(--ih-muted)] text-[13px] midi__empty"
+        className="m-0 grid min-h-[3rem] place-items-center border border-[var(--ab-line)] bg-[var(--ab-stage)] px-[8px] py-[8px] text-[10px] text-[var(--ab-muted)] midi__empty"
         data-testid="midi-empty"
       >
         No MIDI inputs were found. Connect a controller and reload.
@@ -30,7 +30,7 @@ export function MidiInputList({
 
   return (
     <ul
-      className="grid gap-[2px] m-[0] p-[0] [list-style:none] midi__inputs"
+      className="m-0 grid list-none gap-[2px] p-0 midi__inputs"
       data-testid="midi-inputs"
     >
       {inputs.map((input) => (

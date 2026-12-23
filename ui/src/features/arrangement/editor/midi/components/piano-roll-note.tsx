@@ -1,4 +1,3 @@
-import { utilityClasses } from "../../../../../class-variants";
 import type {
   CSSProperties,
   KeyboardEvent,
@@ -56,13 +55,17 @@ export function PianoRollNote({
 }: PianoRollNoteProps): ReactElement {
   const left = tickToX(note.startTick, ppq, pixelsPerQuarter);
   const width = Math.max(4, tickToX(note.durationTicks, ppq, pixelsPerQuarter));
-  const alpha = 0.34 + (Math.min(127, Math.max(1, note.velocity)) / 127) * 0.5;
+  const alpha = 0.72 + (Math.min(127, Math.max(1, note.velocity)) / 127) * 0.22;
   const classes = [
     "midi-piano-roll__note",
-    selected ? "midi-piano-roll__note--selected" : "",
-    editingLocked ? "midi-piano-roll__note--locked" : "",
+    "border-box absolute flex min-w-[4px] items-center overflow-hidden px-[2px] border border-[var(--ab-line)] [background:var(--note-bg)] text-[var(--ab-text-bright)] cursor-grab [touch-action:none] select-none [transition:filter_70ms_linear] [&:hover]:[filter:brightness(1.12)] [&:focus-visible]:[outline:1px_solid_var(--ab-orange)] [&:focus-visible]:outline-offset-0 motion-reduce:[transition:none]",
+    draft
+      ? "z-[6] [outline:1px_dashed_var(--ab-orange)] outline-offset-0 opacity-[0.85] pointer-events-none midi-piano-roll__note--draft"
+      : selected
+        ? "z-[5] [outline:1px_solid_var(--ab-orange)] outline-offset-0 [box-shadow:inset_0_0_0_1px_rgb(255_255_255_/_70%)] midi-piano-roll__note--selected"
+        : "z-[4]",
+    editingLocked ? "cursor-not-allowed midi-piano-roll__note--locked" : "",
     dimmed && !selected ? "opacity-[0.72]" : "",
-    draft ? "midi-piano-roll__note--draft" : "",
   ]
     .filter((entry) => entry.length > 0)
     .join(" ");
@@ -72,8 +75,6 @@ export function PianoRollNote({
     top: pitchToY(note.pitch) + 1,
     height: MIDI_ROLL_ROW_HEIGHT - 1,
     "--note-bg": withAlpha(colour, alpha),
-    "--note-border": withAlpha(colour, 0.95),
-    "--note-accent": colour,
   } as CSSProperties;
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
@@ -87,9 +88,14 @@ export function PianoRollNote({
 
   return (
     <div
-      className={utilityClasses(classes)}
+      className={classes}
       style={style}
       data-testid={draft ? "piano-roll-add-draft" : "piano-roll-note"}
+      data-help={
+        draft
+          ? undefined
+          : `${noteName(note.pitch)} note. Drag to move it, drag the right edge to resize it, or right-click for actions.`
+      }
       data-note-id={note.id}
       data-pitch={note.pitch}
       data-note-name={noteName(note.pitch)}
@@ -123,13 +129,14 @@ export function PianoRollNote({
       }
       onKeyDown={onKeyDown}
     >
-      <span className="overflow-hidden text-[8px] leading-[1] text-ellipsis whitespace-nowrap pointer-events-none midi-piano-roll__note-label">
+      <span className="pointer-events-none overflow-hidden text-[8px] leading-[1] text-ellipsis whitespace-nowrap midi-piano-roll__note-label">
         {noteName(note.pitch)}
       </span>
       {!draft ? (
         <span
-          className="absolute top-[0] right-[0] bottom-[0] z-[2] block w-[7px] [background:linear-gradient(to_right,_transparent,_rgb(255_255_255_/_22%))] [border-right:1px_solid_rgb(255_255_255_/_50%)] opacity-[0] cursor-ew-resize [touch-action:none] [transition:opacity_70ms_linear] [.midi-piano-roll\_\_note:hover_&]:opacity-[0.9] [.midi-piano-roll\_\_note--selected_&]:opacity-[0.9] [.midi-piano-roll\_\_note--locked_&]:opacity-[0.2] [.midi-piano-roll\_\_note--locked_&]:cursor-not-allowed motion-reduce:[transition:none] midi-piano-roll__note-resize"
+          className="absolute top-[0] right-[0] bottom-[0] z-[2] block w-[5px] [background:var(--ab-orange-bright)] opacity-[0] cursor-ew-resize [touch-action:none] [transition:opacity_70ms_linear] [.midi-piano-roll__note:hover_&]:opacity-[0.9] [.midi-piano-roll__note--selected_&]:opacity-[0.9] [.midi-piano-roll__note--locked_&]:opacity-[0.2] [.midi-piano-roll__note--locked_&]:cursor-not-allowed motion-reduce:[transition:none] midi-piano-roll__note-resize"
           data-testid="piano-roll-note-resize"
+          data-help="Drag the right edge of the note to change its duration."
           data-note-id={note.id}
           title={
             editingLocked

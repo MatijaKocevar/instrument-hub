@@ -42,6 +42,9 @@ export interface AudioSettingsPanelProps {
   readonly wifiPanel?: ReactNode;
 }
 
+const SECTION_HEADER =
+  "m-0 flex h-[22px] flex-none items-center border-b border-[var(--ab-line)] bg-[var(--ab-stage)] px-[6px] text-[9px] font-bold uppercase leading-none tracking-[0.08em] text-[var(--ab-muted)]";
+
 export function AudioSettingsPanel({
   audio,
   measurement = null,
@@ -71,7 +74,7 @@ export function AudioSettingsPanel({
 
   return (
     <section
-      className="flex flex-col gap-[var(--ih-space-3)] p-[0] [border:0] rounded-[0] [background:transparent] text-[var(--ih-text)] audio-settings"
+      className="flex min-w-0 flex-col gap-[8px] bg-[var(--ab-row)] p-0 text-[var(--ab-text)] audio-settings"
       aria-label="Audio settings"
       aria-busy={busy}
       data-testid="audio-settings"
@@ -84,7 +87,7 @@ export function AudioSettingsPanel({
 
       {tab === "device" ? (
         <>
-          <p className="m-[0] max-w-[72ch] text-[var(--ih-muted)] text-[13px] leading-[1.5] audio-settings__lede">
+          <p className="m-0 max-w-[78ch] text-[10px] leading-[1.4] text-[var(--ab-muted)] audio-settings__lede">
             Pick the interface you play through, then set the sample rate and
             buffer. Smaller buffers mean lower latency; raise the buffer again
             if audio starts crackling.
@@ -92,46 +95,50 @@ export function AudioSettingsPanel({
 
           <RestoreNotice audio={audio} busy={busy} onChange={onChange} />
 
-          <div className="grid grid-cols-[minmax(0,_1.35fr)_minmax(0,_1fr)] gap-[var(--ih-space-3)] items-start max-[1100px]:grid-cols-[minmax(0,_1fr)] audio-settings__layout">
-            <section className="flex flex-col gap-[var(--ih-space-2)] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius)] p-[var(--ih-space-2)_var(--ih-space-3)] [background:var(--ih-panel)] audio-settings__panel min-h-[0] audio-settings__panel--devices">
-              <h3 className="m-[0] text-[var(--ih-muted)] text-[11px] font-bold tracking-[0.12em] uppercase audio-settings__panel-title">
-                Interface
-              </h3>
-              <DevicePicker audio={audio} busy={busy} onChange={onChange} />
+          <div className="grid grid-cols-[minmax(0,_1.35fr)_minmax(0,_1fr)] items-start gap-[8px] max-[1100px]:grid-cols-[minmax(0,_1fr)] audio-settings__layout">
+            <section className="flex min-h-0 min-w-0 flex-col border border-[var(--ab-line)] bg-[var(--ab-row)] audio-settings__panel audio-settings__panel--devices">
+              <h3 className={SECTION_HEADER}>Interface</h3>
+              <div className="flex min-h-0 flex-col p-[8px] audio-settings__panel-body">
+                <DevicePicker audio={audio} busy={busy} onChange={onChange} />
+              </div>
             </section>
 
-            <div className="flex min-w-[0] flex-col gap-[var(--ih-space-3)] audio-settings__column">
-              <section className="flex flex-col gap-[var(--ih-space-2)] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius)] p-[var(--ih-space-2)_var(--ih-space-3)] [background:var(--ih-panel)] audio-settings__panel">
-                <h3 className="m-[0] text-[var(--ih-muted)] text-[11px] font-bold tracking-[0.12em] uppercase audio-settings__panel-title">
-                  Format
-                </h3>
-                <DeviceControls audio={audio} busy={busy} onChange={onChange} />
+            <div className="flex min-w-0 flex-col gap-[8px] audio-settings__column">
+              <section className="flex min-w-0 flex-col border border-[var(--ab-line)] bg-[var(--ab-row)] audio-settings__panel">
+                <h3 className={SECTION_HEADER}>Format</h3>
+                <div className="flex flex-col p-[8px] audio-settings__panel-body">
+                  <DeviceControls
+                    audio={audio}
+                    busy={busy}
+                    onChange={onChange}
+                  />
+                </div>
               </section>
 
-              <section className="flex flex-col gap-[var(--ih-space-2)] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius)] p-[var(--ih-space-2)_var(--ih-space-3)] [background:var(--ih-panel)] audio-settings__panel">
-                <h3 className="m-[0] text-[var(--ih-muted)] text-[11px] font-bold tracking-[0.12em] uppercase audio-settings__panel-title">
-                  Latency
-                </h3>
-                <LatencyReadout latency={audio.latency} />
+              <section className="flex min-w-0 flex-col border border-[var(--ab-line)] bg-[var(--ab-row)] audio-settings__panel">
+                <h3 className={SECTION_HEADER}>Latency</h3>
+                <div className="flex flex-col p-[8px] audio-settings__panel-body">
+                  <LatencyReadout latency={audio.latency} />
+                </div>
               </section>
 
               {wifiPanel}
 
-              <section className="flex flex-col gap-[var(--ih-space-2)] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius)] p-[var(--ih-space-2)_var(--ih-space-3)] [background:var(--ih-panel)] audio-settings__panel">
-                <h3 className="m-[0] text-[var(--ih-muted)] text-[11px] font-bold tracking-[0.12em] uppercase audio-settings__panel-title">
-                  Diagnostics
-                </h3>
-                <div className="grid grid-cols-[minmax(6rem,_auto)_minmax(0,_1fr)] gap-[var(--ih-space-2)] items-stretch audio-settings__readout-row">
-                  <XrunCounter
-                    xruns={audio.xruns}
-                    deviceXruns={audio.deviceXruns}
-                    callbackOverruns={audio.callbackOverruns}
-                  />
-                  <MeasureControl
-                    measurement={measurement}
-                    busy={busy}
-                    onMeasure={onMeasure}
-                  />
+              <section className="flex min-w-0 flex-col border border-[var(--ab-line)] bg-[var(--ab-row)] audio-settings__panel">
+                <h3 className={SECTION_HEADER}>Diagnostics</h3>
+                <div className="flex flex-col gap-[6px] p-[8px] audio-settings__panel-body">
+                  <div className="grid grid-cols-[minmax(6rem,_auto)_minmax(0,_1fr)] items-stretch gap-[6px] max-[720px]:grid-cols-[minmax(0,_1fr)] audio-settings__readout-row">
+                    <XrunCounter
+                      xruns={audio.xruns}
+                      deviceXruns={audio.deviceXruns}
+                      callbackOverruns={audio.callbackOverruns}
+                    />
+                    <MeasureControl
+                      measurement={measurement}
+                      busy={busy}
+                      onMeasure={onMeasure}
+                    />
+                  </div>
                 </div>
               </section>
 

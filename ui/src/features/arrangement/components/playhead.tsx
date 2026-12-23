@@ -29,7 +29,7 @@ export function Playhead({
   return (
     <div
       ref={ref}
-      className="absolute top-[0] bottom-[0] left-[0] z-[5] w-[1px] [background:var(--ih-accent-bright)] shadow-[0_0_6px_rgb(255_194_102_/_55%)] pointer-events-none [will-change:transform] arrangement-playhead"
+      className="pointer-events-none absolute top-[0] bottom-[0] left-[0] z-[5] w-[1px] bg-[var(--ab-orange)] [will-change:transform] arrangement-playhead"
       data-testid="arrangement-playhead"
       data-tick={Math.round(initialTick)}
       data-left-px={initialLeft.toFixed(2)}
@@ -37,7 +37,7 @@ export function Playhead({
       style={{ transform: `translate3d(${initialLeft}px,0,0)` }}
       aria-hidden="true"
     >
-      <span className="absolute top-[0] -left-[5px] w-[11px] h-[9px] [background:var(--ih-accent-bright)] [clip-path:polygon(0_0,_100%_0,_50%_100%)] arrangement-playhead__head" />
+      <span className="absolute -left-[4px] top-[0] h-[8px] w-[9px] bg-[var(--ab-orange)] [clip-path:polygon(0_0,_100%_0,_50%_100%)] arrangement-playhead__head" />
     </div>
   );
 }

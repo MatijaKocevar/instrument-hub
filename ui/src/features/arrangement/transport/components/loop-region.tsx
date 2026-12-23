@@ -131,17 +131,18 @@ export function LoopRegion({
       style={{ left, width }}
     >
       <span
-        className="absolute top-[var(--arrangement-ruler-height)] bottom-[0] left-[0] right-[0] [border-right:1px_solid_rgb(224_160_60_/_35%)] [border-left:1px_solid_rgb(224_160_60_/_35%)] [background:rgb(224_160_60_/_7%)] [.arrangement-loop--disabled_&]:[border-color:rgb(160_160_160_/_22%)] [.arrangement-loop--disabled_&]:[background:rgb(160_160_160_/_4%)] arrangement-loop__shade"
+        className="absolute top-[var(--arrangement-ruler-height)] bottom-[0] left-[0] right-[0] [border-right:1px_solid_rgb(255_165_41_/_35%)] [border-left:1px_solid_rgb(255_165_41_/_35%)] [background:rgb(255_165_41_/_7%)] [.arrangement-loop--disabled_&]:[border-color:rgb(160_160_160_/_22%)] [.arrangement-loop--disabled_&]:[background:rgb(160_160_160_/_4%)] arrangement-loop__shade"
         aria-hidden="true"
       />
       <div
-        className="absolute top-[0] right-[10px] left-[10px] h-[11px] [border-top:3px_solid_var(--ih-accent-bright)] [border-right:1px_solid_rgb(255_194_102_/_55%)] [border-left:1px_solid_rgb(255_194_102_/_55%)] [background:rgb(224_160_60_/_16%)] pointer-events-auto cursor-grab [touch-action:none] [.arrangement-loop--disabled_&]:[border-top-style:dashed] [.arrangement-loop--disabled_&]:[border-top-color:#9a8c72] [.arrangement-loop--disabled_&]:[border-right-color:rgb(160_160_160_/_35%)] [.arrangement-loop--disabled_&]:[border-left-color:rgb(160_160_160_/_35%)] [.arrangement-loop--disabled_&]:[background:rgb(160_160_160_/_8%)] [.arrangement-loop--dragging_&]:cursor-grabbing [.arrangement-loop--dragging_&]:[background:rgb(224_160_60_/_26%)] [.arrangement-loop--locked_&]:pointer-events-none [.arrangement-loop--locked_&]:cursor-default arrangement-loop__bracket"
+        className="absolute top-[0] right-[8px] left-[8px] h-[8px] [border-top:2px_solid_var(--ab-orange)] [border-right:1px_solid_rgb(255_165_41_/_45%)] [border-left:1px_solid_rgb(255_165_41_/_45%)] pointer-events-auto cursor-grab [touch-action:none] [.arrangement-loop--disabled_&]:[border-top-style:dashed] [.arrangement-loop--disabled_&]:[border-top-color:#8a857c] [.arrangement-loop--disabled_&]:[border-right-color:rgb(160_160_160_/_30%)] [.arrangement-loop--disabled_&]:[border-left-color:rgb(160_160_160_/_30%)] [.arrangement-loop--dragging_&]:cursor-grabbing [.arrangement-loop--dragging_&]:[border-top-color:var(--ab-orange-bright)] [.arrangement-loop--locked_&]:pointer-events-none [.arrangement-loop--locked_&]:cursor-default arrangement-loop__bracket"
         data-testid="arrangement-loop-bracket"
         title={
           locked
             ? "Stop recording to edit the loop region"
             : "Drag to move the loop region"
         }
+        data-help="Drag the loop bracket to move the playback loop range."
         onPointerDown={(event) => {
           begin("move", event);
         }}
@@ -149,10 +150,11 @@ export function LoopRegion({
       />
       <button
         type="button"
-        className="absolute top-[0] bottom-[0] flex items-stretch justify-center w-[11px] p-[0] [border:0] [background:transparent] pointer-events-auto cursor-ew-resize [touch-action:none] [&_span]:w-[4px] [&_span]:rounded-[2px] [&_span]:[background:var(--ih-accent-bright)] [&_span]:shadow-[0_0_5px_rgb(255_194_102_/_55%)] [.arrangement-loop--disabled_&_span]:[background:#9a8c72] [.arrangement-loop--disabled_&_span]:shadow-none [.arrangement-loop--locked_&]:pointer-events-none [.arrangement-loop--locked_&]:cursor-default arrangement-loop__handle left-[0] arrangement-loop__handle--start"
+        className="absolute top-[0] bottom-[0] flex items-stretch justify-center w-[9px] p-[0] [border:0] bg-transparent pointer-events-auto cursor-ew-resize [touch-action:none] [&_span]:w-[3px] [&_span]:[background:var(--ab-orange)] [.arrangement-loop--disabled_&_span]:[background:#8a857c] [.arrangement-loop--locked_&]:pointer-events-none [.arrangement-loop--locked_&]:cursor-default arrangement-loop__handle left-[0] arrangement-loop__handle--start"
         data-testid="arrangement-loop-start-handle"
         aria-label="Drag loop start"
         title={locked ? "Stop recording to edit the loop" : "Drag loop start"}
+        data-help="Drag the left loop handle to move the loop start."
         onPointerDown={(event) => {
           begin("start", event);
         }}
@@ -162,10 +164,11 @@ export function LoopRegion({
       </button>
       <button
         type="button"
-        className="absolute top-[0] bottom-[0] flex items-stretch justify-center w-[11px] p-[0] [border:0] [background:transparent] pointer-events-auto cursor-ew-resize [touch-action:none] [&_span]:w-[4px] [&_span]:rounded-[2px] [&_span]:[background:var(--ih-accent-bright)] [&_span]:shadow-[0_0_5px_rgb(255_194_102_/_55%)] [.arrangement-loop--disabled_&_span]:[background:#9a8c72] [.arrangement-loop--disabled_&_span]:shadow-none [.arrangement-loop--locked_&]:pointer-events-none [.arrangement-loop--locked_&]:cursor-default arrangement-loop__handle right-[0] arrangement-loop__handle--end"
+        className="absolute top-[0] bottom-[0] flex items-stretch justify-center w-[9px] p-[0] [border:0] bg-transparent pointer-events-auto cursor-ew-resize [touch-action:none] [&_span]:w-[3px] [&_span]:[background:var(--ab-orange)] [.arrangement-loop--disabled_&_span]:[background:#8a857c] [.arrangement-loop--locked_&]:pointer-events-none [.arrangement-loop--locked_&]:cursor-default arrangement-loop__handle right-[0] arrangement-loop__handle--end"
         data-testid="arrangement-loop-end-handle"
         aria-label="Drag loop end"
         title={locked ? "Stop recording to edit the loop" : "Drag loop end"}
+        data-help="Drag the right loop handle to move the loop end."
         onPointerDown={(event) => {
           begin("end", event);
         }}
@@ -175,7 +178,7 @@ export function LoopRegion({
       </button>
       {width > 52 ? (
         <span
-          className="absolute top-[13px] left-[14px] text-[var(--ih-accent-bright)] [font-family:var(--ih-mono)] text-[8px] font-bold tracking-[0.06em] pointer-events-none [.arrangement-loop--disabled_&]:text-[var(--ih-dim)] arrangement-loop__label"
+          className="absolute top-[10px] left-[11px] text-[var(--ab-orange)] [font-family:var(--ih-mono)] text-[8px] font-bold tracking-[0.06em] pointer-events-none [.arrangement-loop--disabled_&]:text-[var(--ab-dim)] arrangement-loop__label"
           aria-hidden="true"
         >
           {loop.enabled ? "LOOP" : "LOOP OFF"}

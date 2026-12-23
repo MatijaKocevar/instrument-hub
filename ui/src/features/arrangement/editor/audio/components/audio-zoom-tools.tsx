@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
 
+import { AB_BUTTON, cx } from "../../../../../ui";
 import { channelLabel } from "../../../utils/audio-waveform";
 
 interface AudioZoomToolsProps {
@@ -25,17 +26,21 @@ export function AudioZoomTools({
 }: AudioZoomToolsProps): ReactElement {
   return (
     <div
-      className="inline-flex flex-wrap items-center gap-[4px] min-w-[0] p-[2px_6px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] [background:var(--ih-inset)] audio-waveform-editor__tool-group ml-[auto] max-[900px]:ml-[0] audio-waveform-editor__tool-group--zoom"
+      className="ml-auto inline-flex min-w-[0] flex-wrap items-center gap-[4px] border-r border-[var(--ab-line)] pr-[6px] last:border-r-0 last:pr-0 max-[900px]:ml-0 audio-waveform-editor__tool-group audio-waveform-editor__tool-group--zoom"
       role="group"
       aria-label="Waveform zoom"
     >
-      <span className="text-[var(--ih-muted)] text-[9px] font-bold tracking-[0.06em] uppercase whitespace-nowrap audio-waveform-editor__tool-label">
+      <span className="text-[9px] font-bold uppercase tracking-[0.06em] text-[var(--ab-muted)] whitespace-nowrap audio-waveform-editor__tool-label">
         Zoom
       </span>
       <button
         type="button"
-        className="min-h-[23px] p-[1px_7px] [border:1px_solid_var(--ih-border-strong)] rounded-[4px] [background:var(--ih-panel-raised)] text-[var(--ih-text)] [font:inherit] text-[10px] font-semibold cursor-pointer [&:hover:not(:disabled)]:[border-color:var(--ih-accent)] [&:hover:not(:disabled)]:text-[var(--ih-text-bright)] [&:focus-visible]:[outline:2px_solid_var(--ih-accent)] [&:focus-visible]:outline-offset-[1px] [&:disabled]:opacity-[0.4] [&:disabled]:cursor-not-allowed [.audio-waveform-editor\_\_placeholder_&]:pointer-events-auto audio-waveform-editor__button min-w-[22px] p-[1px_5px] text-[12px] leading-[1] audio-waveform-editor__button--icon"
+        className={cx(
+          AB_BUTTON,
+          "min-w-[22px] audio-waveform-editor__button audio-waveform-editor__button--icon",
+        )}
         data-testid="audio-editor-zoom-out"
+        data-help="Zoom out the waveform to see more of the clip."
         aria-label="Zoom out waveform"
         disabled={!canZoomOut}
         onClick={onZoomOut}
@@ -43,7 +48,7 @@ export function AudioZoomTools({
         −
       </button>
       <span
-        className="min-w-[56px] text-[var(--ih-text)] [font-family:var(--ih-mono)] text-[9px] [font-variant-numeric:tabular-nums] text-center audio-waveform-editor__zoom-label"
+        className="min-w-[52px] text-center text-[9px] text-[var(--ab-text)] [font-family:var(--ih-mono)] [font-variant-numeric:tabular-nums] audio-waveform-editor__zoom-label"
         data-testid="audio-editor-zoom-label"
         data-pixels-per-quarter={zoom}
       >
@@ -51,8 +56,12 @@ export function AudioZoomTools({
       </span>
       <button
         type="button"
-        className="min-h-[23px] p-[1px_7px] [border:1px_solid_var(--ih-border-strong)] rounded-[4px] [background:var(--ih-panel-raised)] text-[var(--ih-text)] [font:inherit] text-[10px] font-semibold cursor-pointer [&:hover:not(:disabled)]:[border-color:var(--ih-accent)] [&:hover:not(:disabled)]:text-[var(--ih-text-bright)] [&:focus-visible]:[outline:2px_solid_var(--ih-accent)] [&:focus-visible]:outline-offset-[1px] [&:disabled]:opacity-[0.4] [&:disabled]:cursor-not-allowed [.audio-waveform-editor\_\_placeholder_&]:pointer-events-auto audio-waveform-editor__button min-w-[22px] p-[1px_5px] text-[12px] leading-[1] audio-waveform-editor__button--icon"
+        className={cx(
+          AB_BUTTON,
+          "min-w-[22px] audio-waveform-editor__button audio-waveform-editor__button--icon",
+        )}
         data-testid="audio-editor-zoom-in"
+        data-help="Zoom in on the waveform for finer editing."
         aria-label="Zoom in waveform"
         disabled={!canZoomIn}
         onClick={onZoomIn}
@@ -61,18 +70,19 @@ export function AudioZoomTools({
       </button>
       <button
         type="button"
-        className="min-h-[23px] p-[1px_7px] [border:1px_solid_var(--ih-border-strong)] rounded-[4px] [background:var(--ih-panel-raised)] text-[var(--ih-text)] [font:inherit] text-[10px] font-semibold cursor-pointer [&:hover:not(:disabled)]:[border-color:var(--ih-accent)] [&:hover:not(:disabled)]:text-[var(--ih-text-bright)] [&:focus-visible]:[outline:2px_solid_var(--ih-accent)] [&:focus-visible]:outline-offset-[1px] [&:disabled]:opacity-[0.4] [&:disabled]:cursor-not-allowed [.audio-waveform-editor\_\_placeholder_&]:pointer-events-auto audio-waveform-editor__button"
+        className={cx(AB_BUTTON, "audio-waveform-editor__button")}
         data-testid="audio-editor-zoom-fit"
+        data-help="Fit the whole clip length into the editor viewport."
         title="Fit clip length to the editor viewport"
         onClick={onZoomFit}
       >
         Fit
       </button>
-      <span className="text-[var(--ih-dim)] [font-family:var(--ih-mono)] text-[9px] whitespace-nowrap max-[900px]:text-[8px] audio-waveform-editor__tool-hint">
+      <span className="text-[9px] text-[var(--ab-dim)] [font-family:var(--ih-mono)] whitespace-nowrap audio-waveform-editor__tool-hint">
         {String(ppq)} PPQ
       </span>
       <span
-        className="p-[1px_5px] [border:1px_solid_var(--ih-border)] rounded-[999px] text-[var(--ih-muted)] text-[9px] whitespace-nowrap audio-waveform-editor__channel-badge"
+        className="inline-flex h-[16px] items-center border border-[var(--ab-line)] bg-[var(--ab-row)] px-[4px] text-[9px] text-[var(--ab-muted)] whitespace-nowrap audio-waveform-editor__channel-badge"
         data-testid="audio-editor-channels"
         data-channels={channels ?? ""}
       >

@@ -4,6 +4,7 @@ import type {
   ControlFxInsert,
   ControlFxInsertUpdate,
 } from "../../../api/client";
+import { AbKnob } from "../../../ui";
 import {
   DRIVE_PRESETS,
   driveParametersForPreset,
@@ -25,6 +26,7 @@ interface DriveSliderProps {
   readonly value: number;
   readonly display: string;
   readonly testId: string;
+  readonly help: string;
   readonly onChange: (value: number) => void;
 }
 
@@ -48,34 +50,23 @@ function DriveSlider({
   value,
   display,
   testId,
+  help,
   onChange,
 }: DriveSliderProps): ReactElement {
   return (
-    <label
-      className="grid grid-cols-[48px_minmax(0,_1fr)_46px] items-center gap-[var(--ih-space-1)] instrument__drive-row"
-      htmlFor={id}
-    >
-      <span className="text-[var(--ih-muted)] text-[12px] instrument__drive-label">
-        {label}
-      </span>
-      <input
-        id={id}
-        className="w-[100%] [accent-color:var(--ih-accent)] [touch-action:manipulation] instrument__drive-fader"
-        type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        data-testid={testId}
-        data-value={value.toFixed(3)}
-        onChange={(event) => {
-          onChange(Number(event.currentTarget.value));
-        }}
-      />
-      <output className="text-[var(--ih-text-bright)] [font-family:var(--ih-mono)] text-[11px] [font-variant-numeric:tabular-nums] text-right instrument__drive-value">
-        {display}
-      </output>
-    </label>
+    <AbKnob
+      id={id}
+      label={label}
+      min={min}
+      max={max}
+      step={step}
+      value={value}
+      display={display}
+      testId={testId}
+      help={help}
+      onChange={onChange}
+      className="instrument__drive-knob"
+    />
   );
 }
 
@@ -102,30 +93,36 @@ export function DriveControls({
 
   return (
     <details
-      className="mt-[var(--ih-space-1)] pt-[var(--ih-space-1)] [border-top:1px_solid_var(--ih-border)] instrument__drive"
+      className="mt-[2px] pt-[2px] [border-top:1px_solid_var(--ab-line)] instrument__drive"
       data-testid="fx-drive"
       ref={detailsRef}
     >
-      <summary className="flex items-center justify-between gap-[var(--ih-space-1)] text-[var(--ih-muted)] cursor-pointer text-[12px] font-semibold [list-style:none] select-none [&::-webkit-details-marker]:hidden [&::before]:content-['▸'] [&::before]:text-[var(--ih-muted)] [&::before]:text-[10px] [.instrument\_\_drive[open]_&::before]:content-['▾'] [&_>span:first-of-type]:mr-[auto] instrument__drive-summary">
+      <summary
+        className="flex h-[18px] items-center justify-between gap-[4px] text-[var(--ab-muted)] cursor-pointer text-[10px] font-semibold [list-style:none] select-none [&::-webkit-details-marker]:hidden [&::before]:content-['▸'] [&::before]:text-[var(--ab-muted)] [&::before]:text-[9px] [.instrument\_\_drive[open]_&::before]:content-['▾'] [&_>span:first-of-type]:mr-[auto] instrument__drive-summary"
+        data-help="Show or hide the drive controls."
+        title="Drive controls"
+      >
         <span>Drive controls</span>
-        <span className="text-[var(--ih-text-bright)] [font-family:var(--ih-mono)] text-[11px] tracking-[0.04em] uppercase instrument__drive-summary-model">
+        <span className="text-[var(--ab-text-bright)] [font-family:var(--ih-mono)] text-[9px] tracking-[0.04em] uppercase instrument__drive-summary-model">
           {preset.label}
         </span>
       </summary>
 
-      <div className="flex flex-col gap-[6px] mt-[var(--ih-space-2)] instrument__drive-body">
+      <div className="mt-[3px] flex flex-wrap items-start gap-x-[6px] gap-y-[4px] instrument__drive-body">
         <label
-          className="grid grid-cols-[48px_minmax(0,_1fr)_46px] items-center gap-[var(--ih-space-1)] instrument__drive-row grid-cols-[48px_minmax(0,_1fr)] instrument__drive-row--model"
+          className="grid h-[20px] w-full grid-cols-[40px_minmax(0,_1fr)] items-center gap-[3px] instrument__drive-row instrument__drive-row--model"
           htmlFor={`${baseId}-preset`}
         >
-          <span className="text-[var(--ih-muted)] text-[12px] instrument__drive-label">
+          <span className="text-[var(--ab-muted)] text-[9px] instrument__drive-label">
             Preset
           </span>
           <select
             id={`${baseId}-preset`}
-            className="w-[100%] min-h-[30px] p-[2px_6px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] [background:var(--ih-inset)] text-[var(--ih-text)] [font:inherit] text-[12px] instrument__drive-select"
+            className="h-[20px] w-[100%] px-[4px] [border:1px_solid_var(--ab-line)] [background:var(--ab-deep)] text-[var(--ab-text)] [font:inherit] text-[10px] cursor-pointer [&:hover]:[border-color:var(--ab-line-soft)] instrument__drive-select"
             value={String(preset.model)}
             data-testid="fx-drive-preset"
+            data-help="Choose the drive model preset."
+            title="Preset"
             onChange={(event) => {
               const next = drivePresetForModel(
                 Number(event.currentTarget.value),
@@ -154,6 +151,7 @@ export function DriveControls({
           value={drive}
           display={`${String(Math.round(drive * 100))}%`}
           testId="fx-drive-amount"
+          help="Set the amount of drive."
           onChange={(value) => {
             updateParameters({ drive: value });
           }}
@@ -168,6 +166,7 @@ export function DriveControls({
           value={tone}
           display={`${String(Math.round(tone * 100))}%`}
           testId="fx-drive-tone"
+          help="Set the tone brightness of the drive."
           onChange={(value) => {
             updateParameters({ tone: value });
           }}
@@ -182,17 +181,20 @@ export function DriveControls({
           value={levelDb}
           display={`${levelDb.toFixed(1)} dB`}
           testId="fx-drive-level"
+          help="Set the drive output level in decibels."
           onChange={(value) => {
             updateParameters({ levelDb: value });
           }}
         />
 
         <button
-          className={`min-h-[44px] min-w-[44px] p-[4px_10px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius)] [background:var(--ih-panel-raised)] text-[var(--ih-text)] [font:inherit] text-[13px] cursor-pointer [touch-action:manipulation] [&:hover:not(:disabled)]:[border-color:var(--ih-border-strong)] [&:hover:not(:disabled)]:[background:var(--ih-panel-hover)] [&:hover:not(:disabled)]:text-[var(--ih-text-bright)] instrument__toggle min-h-[36px] min-w-[40px] p-[2px_6px] text-[12px] [.instrument\\_\\_insert-actions_&]:min-w-[38px] instrument__toggle--small w-[100%] mt-[2px] instrument__drive-cab${cab ? " [border-color:var(--ih-accent)] [background:var(--ih-accent)] text-[var(--ih-on-accent)] [&:hover:not(:disabled)]:[border-color:var(--ih-accent-bright)] [&:hover:not(:disabled)]:[background:var(--ih-accent-bright)] [&:hover:not(:disabled)]:text-[var(--ih-on-accent)] instrument__toggle--on" : ""}`}
+          className={`h-[20px] w-full [border:1px_solid_var(--ab-line)] [background:var(--ab-stage)] text-[var(--ab-muted)] [font:inherit] text-[9px] font-semibold uppercase leading-none cursor-pointer [touch-action:manipulation] [&:hover:not(:disabled)]:[border-color:var(--ab-line-soft)] [&:hover:not(:disabled)]:text-[var(--ab-text-bright)] instrument__toggle instrument__toggle--small instrument__drive-cab${cab ? " [border-color:var(--ab-orange)] [background:var(--ab-orange)] text-[var(--ab-on-accent)] [&:hover:not(:disabled)]:[border-color:var(--ab-orange-bright)] [&:hover:not(:disabled)]:[background:var(--ab-orange-bright)] [&:hover:not(:disabled)]:text-[var(--ab-on-accent)] instrument__toggle--on" : ""}`}
           type="button"
           aria-pressed={cab}
           data-testid="fx-drive-cab"
           data-cab={cab ? "true" : "false"}
+          data-help="Toggle cabinet simulation for the drive."
+          title="Cabinet simulation"
           onClick={() => {
             updateParameters({ cab: cab ? 0 : 1 });
           }}

@@ -12,10 +12,14 @@ export function PairingQrSection({
   pairing,
 }: PairingQrSectionProps): ReactElement {
   return (
-    <div className="flex flex-col items-center gap-[var(--ih-space-1)] max-[640px]:items-start pairing__qr-column">
-      <QrCodeImage value={pairingPayload(pairing)} size={228} />
+    <div className="flex flex-col items-center gap-[4px] max-[640px]:items-start pairing__qr-column">
+      <QrCodeImage
+        value={pairingPayload(pairing)}
+        size={180}
+        className="!w-[min(180px,_52vw)]"
+      />
       <p
-        className="m-[0] text-[var(--pairing-muted)] [font-family:var(--ih-mono)] text-[12px] pairing__endpoint"
+        className="m-0 font-mono text-[10px] text-[var(--ab-muted)] pairing__endpoint"
         data-testid="pairing-endpoint"
       >
         {pairing.address}:{pairing.port}

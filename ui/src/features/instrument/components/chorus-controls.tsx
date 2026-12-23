@@ -69,7 +69,7 @@ export function ChorusControls({
   return (
     <details
       open
-      className="mt-[var(--ih-space-1)] pt-[var(--ih-space-1)] [border-top:1px_solid_var(--ih-border)] instrument__chorus"
+      className="mt-[2px] pt-[2px] [border-top:1px_solid_var(--ab-line)] instrument__chorus"
       data-testid="fx-chorus"
       data-rate={rateHz.toFixed(2)}
       data-depth={depth.toFixed(2)}
@@ -78,14 +78,18 @@ export function ChorusControls({
       data-width={stereoWidth.toFixed(2)}
       data-mix={mix.toFixed(2)}
     >
-      <summary className="flex items-center justify-between gap-[var(--ih-space-1)] text-[var(--ih-muted)] cursor-pointer text-[12px] font-semibold [list-style:none] select-none [&::-webkit-details-marker]:hidden [&::before]:content-['▾'] [&::before]:text-[var(--ih-muted)] [&::before]:text-[10px] instrument__chorus-summary">
+      <summary
+        className="flex h-[18px] items-center justify-between gap-[4px] text-[var(--ab-muted)] cursor-pointer text-[10px] font-semibold [list-style:none] select-none [&::-webkit-details-marker]:hidden [&::before]:content-['▾'] [&::before]:text-[var(--ab-muted)] [&::before]:text-[9px] instrument__chorus-summary"
+        data-help="Show or hide the chorus controls."
+        title="Chorus controls"
+      >
         <span>Chorus controls</span>
-        <span className="text-[var(--ih-text-bright)] [font-family:var(--ih-mono)] text-[11px] tracking-[0.02em] instrument__chorus-summary-state">
+        <span className="text-[var(--ab-text-bright)] [font-family:var(--ih-mono)] text-[9px] tracking-[0.02em] instrument__chorus-summary-state">
           {insert.bypassed ? "Bypassed" : "Active"}
         </span>
       </summary>
 
-      <div className="flex flex-col gap-[6px] mt-[var(--ih-space-2)] instrument__chorus-body">
+      <div className="mt-[3px] flex flex-wrap items-start gap-x-[6px] gap-y-[4px] instrument__chorus-body">
         <ChorusSlider
           id={`${baseId}-rate`}
           label="Rate"
@@ -95,6 +99,7 @@ export function ChorusControls({
           value={rateHz}
           display={`${rateHz.toFixed(2)} Hz`}
           testId="fx-chorus-rate"
+          help="Set the chorus modulation rate in hertz."
           onChange={(value) => {
             updateParameters({ rateHz: value });
           }}
@@ -109,6 +114,7 @@ export function ChorusControls({
           value={depth}
           display={`${String(Math.round(depth * 100))}%`}
           testId="fx-chorus-depth"
+          help="Set the chorus modulation depth."
           onChange={(value) => {
             updateParameters({ depth: value });
           }}
@@ -123,6 +129,7 @@ export function ChorusControls({
           value={delayMs}
           display={`${delayMs.toFixed(1)} ms`}
           testId="fx-chorus-delay"
+          help="Set the chorus delay time in milliseconds."
           onChange={(value) => {
             updateParameters({ delayMs: value });
           }}
@@ -137,6 +144,7 @@ export function ChorusControls({
           value={stereoWidth}
           display={`${String(Math.round(stereoWidth * 100))}%`}
           testId="fx-chorus-width"
+          help="Set the stereo width of the chorus."
           onChange={(value) => {
             updateParameters({ stereoWidth: value });
           }}
@@ -151,6 +159,7 @@ export function ChorusControls({
           value={feedback}
           display={`${String(Math.round(feedback * 100))}%`}
           testId="fx-chorus-feedback"
+          help="Set the chorus feedback amount."
           onChange={(value) => {
             updateParameters({ feedback: value });
           }}
@@ -165,6 +174,7 @@ export function ChorusControls({
           value={mix}
           display={`${String(Math.round(mix * 100))}% wet`}
           testId="fx-chorus-mix"
+          help="Set how much wet chorus signal is mixed in."
           onChange={(value) => {
             onUpdate?.({ wet: value });
           }}

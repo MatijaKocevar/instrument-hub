@@ -121,116 +121,120 @@ export function TransportBar({
   const [topbarSlot, setTopbarSlot] = useState<HTMLElement | null>(null);
 
   useLayoutEffect(() => {
-    setTopbarSlot(document.querySelector<HTMLElement>('[data-testid="app-topbar-slot"]'));
+    setTopbarSlot(
+      document.querySelector<HTMLElement>('[data-testid="app-topbar-slot"]'),
+    );
   }, []);
 
   const mainControls = (
-      <div className="flex flex-none flex-nowrap items-center gap-[5px] min-w-[0] arrangement-transport-bar__main">
-        <TransportButtons
-          playing={playing}
-          countingIn={countingIn}
-          canPlay={canPlay}
-          playDisabledReason={playDisabledReason}
-          recordingActive={recordingActive}
-          recordingState={recordingState}
-          recordBusy={recordBusy}
-          recordDisabledReason={recordDisabledReason}
-          loopEnabled={transport?.loop.enabled === true}
-          disabled={transportDisabled}
-          onTogglePlay={togglePlay}
-          onStop={onStop}
-          onRewind={onRewind}
-          onToggleRecord={onToggleRecord}
-          onToggleLoop={() => {
-            if (
-              transportDisabled ||
-              transport === null ||
-              recordingActive ||
-              recordBusy ||
-              finalizing
-            )
-              return;
+    <div className="flex h-[24px] flex-none flex-nowrap items-center gap-[4px] min-w-[0] arrangement-transport-bar__main">
+      <TransportButtons
+        playing={playing}
+        countingIn={countingIn}
+        canPlay={canPlay}
+        playDisabledReason={playDisabledReason}
+        recordingActive={recordingActive}
+        recordingState={recordingState}
+        recordBusy={recordBusy}
+        recordDisabledReason={recordDisabledReason}
+        loopEnabled={transport?.loop.enabled === true}
+        disabled={transportDisabled}
+        onTogglePlay={togglePlay}
+        onStop={onStop}
+        onRewind={onRewind}
+        onToggleRecord={onToggleRecord}
+        onToggleLoop={() => {
+          if (
+            transportDisabled ||
+            transport === null ||
+            recordingActive ||
+            recordBusy ||
+            finalizing
+          )
+            return;
 
-            void onUpdateTransport({
-              loop: { enabled: !transport.loop.enabled },
-            });
-          }}
-        />
+          void onUpdateTransport({
+            loop: { enabled: !transport.loop.enabled },
+          });
+        }}
+      />
 
-        <PositionDisplay
-          transport={transport}
-          ppq={ppq}
-          timeSignature={timeSignature}
-          recordingState={recordingState}
-        />
+      <PositionDisplay
+        transport={transport}
+        ppq={ppq}
+        timeSignature={timeSignature}
+        recordingState={recordingState}
+      />
 
-        <TempoControl
-          bpm={transport?.bpm ?? 120}
-          locked={tempoLocked}
-          disabled={transportDisabled}
-          onCommit={(bpm) => onUpdateTransport({ bpm })}
-          onTap={() => onUpdateTransport({ tapTempo: true })}
-        />
+      <TempoControl
+        bpm={transport?.bpm ?? 120}
+        locked={tempoLocked}
+        disabled={transportDisabled}
+        onCommit={(bpm) => onUpdateTransport({ bpm })}
+        onTap={() => onUpdateTransport({ tapTempo: true })}
+      />
 
-        <TimeSignatureControl
-          numerator={timeSignature.numerator}
-          denominator={timeSignature.denominator}
-          disabled={transportDisabled}
-          onChange={(numerator, denominator) => {
-            void onUpdateTransport({
-              timeSignature: { numerator, denominator },
-            });
-          }}
-        />
+      <TimeSignatureControl
+        numerator={timeSignature.numerator}
+        denominator={timeSignature.denominator}
+        disabled={transportDisabled}
+        onChange={(numerator, denominator) => {
+          void onUpdateTransport({
+            timeSignature: { numerator, denominator },
+          });
+        }}
+      />
 
-        <TransportOptions
-          metronome={transport?.metronome === true}
-          countInBars={transport?.countInBars ?? 0}
-          disabled={transportDisabled}
-          onToggleMetronome={() => {
-            if (transport === null) return;
+      <TransportOptions
+        metronome={transport?.metronome === true}
+        countInBars={transport?.countInBars ?? 0}
+        disabled={transportDisabled}
+        onToggleMetronome={() => {
+          if (transport === null) return;
 
-            void onUpdateTransport({ metronome: !transport.metronome });
-          }}
-          onCountInChange={(bars) => {
-            void onUpdateTransport({ countInBars: bars });
-          }}
-        />
+          void onUpdateTransport({ metronome: !transport.metronome });
+        }}
+        onCountInChange={(bars) => {
+          void onUpdateTransport({ countInBars: bars });
+        }}
+      />
 
-        <div
-          className="inline-flex items-center gap-[3px] min-w-[0] p-[2px_4px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] [background:var(--ih-inset)] arrangement-history"
-          role="group"
-          aria-label="Arrangement history"
+      <div
+        className="inline-flex h-[22px] items-center gap-[1px] pl-[4px] ml-[2px] border-l border-[var(--ab-line)] arrangement-history"
+        role="group"
+        aria-label="Arrangement history"
+      >
+        <button
+          type="button"
+          className="inline-flex h-[22px] min-w-[22px] items-center justify-center border border-transparent bg-transparent p-[0_4px] text-[12px] leading-none text-[var(--ab-text)] hover:bg-[var(--ab-hover)] hover:text-[var(--ab-text-bright)] disabled:cursor-default disabled:opacity-35 transport-button transport-button--small"
+          data-testid="arrangement-undo"
+          aria-label="Undo arrangement edit"
+          title="Undo arrangement edit (Ctrl/Cmd+Z)"
+          data-help="Undo the last arrangement edit."
+          disabled={historyDisabled || !canUndo}
+          onClick={onUndo}
         >
-          <button
-            type="button"
-            className="inline-flex items-center justify-center gap-[4px] min-w-[30px] min-h-[28px] p-[2px_7px] [border:1px_solid_transparent] rounded-[4px] [background:transparent] text-[var(--ih-text)] [font:inherit] text-[12px] font-semibold leading-[1] cursor-pointer [&:hover:not(:disabled)]:[border-color:var(--ih-border-strong)] [&:hover:not(:disabled)]:[background:var(--ih-panel-hover)] [&:hover:not(:disabled)]:text-[var(--ih-text-bright)] [&:focus-visible]:[outline:2px_solid_var(--ih-accent)] [&:focus-visible]:outline-offset-[1px] [&:disabled]:opacity-[0.38] [&:disabled]:cursor-default transport-button min-w-[24px] min-h-[26px] p-[1px_5px] text-[13px] transport-button--small"
-            data-testid="arrangement-undo"
-            aria-label="Undo arrangement edit"
-            title="Undo arrangement edit (Ctrl/Cmd+Z)"
-            disabled={historyDisabled || !canUndo}
-            onClick={onUndo}
-          >
-            ↶
-          </button>
-          <button
-            type="button"
-            className="inline-flex items-center justify-center gap-[4px] min-w-[30px] min-h-[28px] p-[2px_7px] [border:1px_solid_transparent] rounded-[4px] [background:transparent] text-[var(--ih-text)] [font:inherit] text-[12px] font-semibold leading-[1] cursor-pointer [&:hover:not(:disabled)]:[border-color:var(--ih-border-strong)] [&:hover:not(:disabled)]:[background:var(--ih-panel-hover)] [&:hover:not(:disabled)]:text-[var(--ih-text-bright)] [&:focus-visible]:[outline:2px_solid_var(--ih-accent)] [&:focus-visible]:outline-offset-[1px] [&:disabled]:opacity-[0.38] [&:disabled]:cursor-default transport-button min-w-[24px] min-h-[26px] p-[1px_5px] text-[13px] transport-button--small"
-            data-testid="arrangement-redo"
-            aria-label="Redo arrangement edit"
-            title="Redo arrangement edit (Ctrl/Cmd+Y)"
-            disabled={historyDisabled || !canRedo}
-            onClick={onRedo}
-          >
-            ↷
-          </button>
-        </div>
+          ↶
+        </button>
+        <button
+          type="button"
+          className="inline-flex h-[22px] min-w-[22px] items-center justify-center border border-transparent bg-transparent p-[0_4px] text-[12px] leading-none text-[var(--ab-text)] hover:bg-[var(--ab-hover)] hover:text-[var(--ab-text-bright)] disabled:cursor-default disabled:opacity-35 transport-button transport-button--small"
+          data-testid="arrangement-redo"
+          aria-label="Redo arrangement edit"
+          title="Redo arrangement edit (Ctrl/Cmd+Y)"
+          data-help="Redo the last undone arrangement edit."
+          disabled={historyDisabled || !canRedo}
+          onClick={onRedo}
+        >
+          ↷
+        </button>
       </div>
+    </div>
   );
 
   const controls = (
     <div
-      className="flex w-full min-w-0 flex-nowrap items-center gap-[6px] arrangement-transport-bar"
+      className="flex h-[24px] w-full min-w-0 flex-nowrap items-center gap-[4px] arrangement-transport-bar"
       data-testid="arrangement-transport-bar"
       data-playing={playing ? "true" : "false"}
       data-recording={recordingActive ? "true" : "false"}
@@ -261,7 +265,7 @@ export function TransportBar({
       {topbarSlot !== null ? (
         createPortal(controls, topbarSlot)
       ) : (
-        <div className="sticky top-[0] z-[20] flex-none p-[6px_8px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius)] [background:var(--ih-panel-gradient)]">
+        <div className="sticky top-[0] z-[20] flex-none border-b border-[var(--ab-line)] bg-[var(--ab-deep)] px-[4px] py-[2px]">
           {controls}
         </div>
       )}

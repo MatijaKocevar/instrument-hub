@@ -44,19 +44,19 @@ export function PianoRollHeader({
   onClose,
 }: PianoRollHeaderProps): ReactElement {
   return (
-    <header className="flex-none p-[6px_10px_4px] [background:linear-gradient(180deg,_#2c2c2c_0%,_#272727_100%)] midi-piano-roll__header">
-      <div className="flex flex-wrap items-center gap-[5px_8px] min-w-[0] midi-piano-roll__title-row">
-        <span className="flex-none p-[1px_6px] [border:1px_solid_rgb(224_160_60_/_55%)] rounded-[999px] [background:var(--ih-accent-soft)] text-[var(--ih-accent-bright)] text-[9px] font-bold tracking-[0.08em] uppercase whitespace-nowrap midi-piano-roll__badge">
+    <header className="flex h-[24px] flex-none items-center border-b border-[var(--ab-line)] bg-[var(--ab-stage)] px-[8px] midi-piano-roll__header">
+      <div className="flex min-w-[0] items-center gap-[6px] midi-piano-roll__title-row">
+        <span className="flex-none whitespace-nowrap border border-[var(--ab-line)] bg-[var(--ab-row)] px-[4px] text-[9px] font-bold uppercase tracking-[0.06em] text-[var(--ab-orange)] midi-piano-roll__badge">
           MIDI piano roll
         </span>
         <strong
-          className="overflow-hidden max-w-[260px] text-[var(--ih-text-bright)] text-[13px] font-semibold text-ellipsis whitespace-nowrap max-[900px]:max-w-[160px] midi-piano-roll__clip-name"
+          className="max-w-[260px] overflow-hidden text-ellipsis whitespace-nowrap text-[11px] font-bold text-[var(--ab-text-bright)] max-[900px]:max-w-[160px] midi-piano-roll__clip-name"
           data-testid="piano-roll-clip-name"
           title={clip.name}
         >
           {clip.name}
         </strong>
-        <span className="text-[var(--ih-muted)] text-[10px] whitespace-nowrap midi-piano-roll__meta">
+        <span className="whitespace-nowrap text-[9px] text-[var(--ab-muted)] midi-piano-roll__meta">
           {trackName} ·{" "}
           <span data-testid="piano-roll-counts">
             {String(notesCount)} notes · {String(sustainCount)} sustain
@@ -64,7 +64,7 @@ export function PianoRollHeader({
           </span>
         </span>
         <span
-          className="text-[var(--ih-dim)] [font-family:var(--ih-mono)] text-[9px] whitespace-nowrap max-[900px]:hidden midi-piano-roll__sync"
+          className="whitespace-nowrap text-[8px] text-[var(--ab-dim)] [font-family:var(--ih-mono)] max-[1200px]:hidden midi-piano-roll__sync"
           data-testid="piano-roll-sync-note"
           title="The piano roll has independent zoom and horizontal scroll; bars, beats and snap grid follow the timeline"
         >
@@ -73,10 +73,11 @@ export function PianoRollHeader({
         </span>
         <button
           type="button"
-          className="min-h-[24px] ml-[auto] p-[2px_9px] [border:1px_solid_var(--ih-border-strong)] rounded-[4px] [background:var(--ih-panel-raised)] text-[var(--ih-text)] [font:inherit] text-[10px] font-semibold cursor-pointer [&:hover]:[border-color:var(--ih-accent)] [&:hover]:text-[var(--ih-text-bright)] [&:focus-visible]:[outline:2px_solid_var(--ih-accent)] [&:focus-visible]:outline-offset-[1px] midi-piano-roll__close"
+          className="ml-[auto] h-[20px] flex-none border border-[var(--ab-line-soft)] bg-[var(--ab-row)] px-[7px] text-[10px] font-semibold leading-none text-[var(--ab-text)] hover:border-[var(--ab-orange)] hover:text-[var(--ab-text-bright)] focus-visible:outline-1 focus-visible:outline-[var(--ab-orange)] midi-piano-roll__close"
           data-testid="piano-roll-close"
           aria-label="Close piano roll editor"
           title="Close piano roll (Esc)"
+          data-help="Close the clip editor and return to the Instrument panel."
           onClick={onClose}
         >
           Close

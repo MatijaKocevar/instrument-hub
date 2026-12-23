@@ -5,6 +5,7 @@ import type {
   ControlMidiInput,
   ControlMidiState,
 } from "../../../api/client";
+import { AbButton } from "../../../ui";
 import { formatMs } from "../utils/model";
 
 export interface WifiMidiPanelProps {
@@ -48,19 +49,19 @@ function WifiMidiRow({
     roundTrip !== undefined && oneWay !== undefined && !emptySession;
 
   return (
-    <div className="flex flex-col gap-[var(--ih-space-2)] [.audio-settings\_\_wifi-row_+&]:pt-[var(--ih-space-2)] [.audio-settings\_\_wifi-row_+&]:[border-top:1px_solid_var(--ih-border)] audio-settings__wifi-row">
-      <div className="flex items-baseline justify-between gap-[var(--ih-space-2)] audio-settings__wifi-head">
-        <strong className="text-[var(--ih-text-bright)] text-[13px] font-semibold audio-settings__wifi-name">
+    <div className="flex flex-col gap-[4px] [.audio-settings__wifi-row_+&]:mt-[6px] [.audio-settings__wifi-row_+&]:border-t [.audio-settings__wifi-row_+&]:border-[var(--ab-line)] [.audio-settings__wifi-row_+&]:pt-[6px] audio-settings__wifi-row">
+      <div className="flex items-baseline justify-between gap-[8px] audio-settings__wifi-head">
+        <strong className="text-[11px] font-bold text-[var(--ab-text-bright)] audio-settings__wifi-name">
           {input.name}
         </strong>
-        <span className="text-[var(--ih-muted)] [font-family:var(--ih-mono)] text-[11px] whitespace-nowrap audio-settings__wifi-state">
+        <span className="whitespace-nowrap text-[9px] text-[var(--ab-muted)] [font-family:var(--ih-mono)] audio-settings__wifi-state">
           {input.port} · {input.open ? "connected" : "disabled"}
         </span>
       </div>
 
       {hasNumbers ? (
         <>
-          <dl className="grid grid-cols-[repeat(4,_minmax(0,_1fr))] gap-[var(--ih-space-1)] m-[0] p-[var(--ih-space-2)] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] [background:var(--ih-panel)] [&_div]:flex [&_div]:flex-col-reverse [&_div]:gap-[2px] [&_dt]:text-[var(--ih-muted)] [&_dt]:text-[10px] [&_dt]:tracking-[0.08em] [&_dt]:uppercase [&_dd]:m-[0] [&_dd]:text-[var(--ih-text-bright)] [&_dd]:[font-family:var(--ih-mono)] [&_dd]:text-[14px] [&_dd]:[font-variant-numeric:tabular-nums] max-[720px]:grid-cols-[repeat(2,_minmax(0,_1fr))] [.audio-settings\_\_panel_&]:[border:0] [.audio-settings\_\_panel_&]:p-[0] [.audio-settings\_\_panel_&]:[background:transparent] audio-settings__latency">
+          <dl className="m-0 grid grid-cols-[repeat(4,_minmax(0,_1fr))] gap-[6px] [&_div]:flex [&_div]:min-w-0 [&_div]:flex-col [&_div]:gap-[1px] [&_dt]:text-[9px] [&_dt]:font-bold [&_dt]:uppercase [&_dt]:tracking-[0.06em] [&_dt]:text-[var(--ab-muted)] [&_dd]:m-0 [&_dd]:text-[12px] [&_dd]:text-[var(--ab-text-bright)] [&_dd]:[font-family:var(--ih-mono)] [&_dd]:[font-variant-numeric:tabular-nums] max-[720px]:grid-cols-[repeat(2,_minmax(0,_1fr))] audio-settings__latency">
             <div>
               <dt>Round trip</dt>
               <dd data-testid="wifi-midi-round-trip">
@@ -71,7 +72,7 @@ function WifiMidiRow({
               <dt>One-way</dt>
               <dd data-testid="wifi-midi-one-way">{formatMs(oneWay)} ms</dd>
             </div>
-            <div className="[&_dd]:text-[var(--ih-accent-bright)] audio-settings__latency-total">
+            <div className="[&_dd]:text-[var(--ab-orange-bright)] audio-settings__latency-total">
               <dt>To sound</dt>
               <dd data-testid="wifi-midi-total">
                 {formatMs(oneWay + (browser ?? 0) + desktopMs)} ms
@@ -88,12 +89,12 @@ function WifiMidiRow({
           </dl>
 
           {running ? (
-            <p className="m-[0_0_var(--ih-space-2)] text-[var(--ih-muted)] text-[12px] leading-[1.5] audio-settings__section-note">
+            <p className="m-0 text-[9px] leading-[1.4] text-[var(--ab-muted)] audio-settings__section-note">
               Measuring: {String(Math.ceil(measurement.remainingMs / 1000))} s
               left · {String(measurement.samples)} samples. Play normally.
             </p>
           ) : (
-            <p className="m-[0_0_var(--ih-space-2)] text-[var(--ih-muted)] text-[12px] leading-[1.5] audio-settings__section-note">
+            <p className="m-0 text-[9px] leading-[1.4] text-[var(--ab-muted)] audio-settings__section-note">
               p95 {formatMs(p95 ?? 0)} ms round trip,{" "}
               {formatMs((p95 ?? 0) / 2 + (browserP95 ?? 0) + desktopMs)} ms to
               sound.
@@ -104,19 +105,20 @@ function WifiMidiRow({
           )}
         </>
       ) : emptySession ? (
-        <p className="m-[0_0_var(--ih-space-2)] text-[var(--ih-muted)] text-[12px] leading-[1.5] audio-settings__section-note">
+        <p className="m-0 text-[9px] leading-[1.4] text-[var(--ab-muted)] audio-settings__section-note">
           No samples arrived. Reload the phone page, turn WiFi MIDI back on,
           then measure again.
         </p>
       ) : (
-        <p className="m-[0_0_var(--ih-space-2)] text-[var(--ih-muted)] text-[12px] leading-[1.5] audio-settings__section-note">
+        <p className="m-0 text-[9px] leading-[1.4] text-[var(--ab-muted)] audio-settings__section-note">
           Waiting for the phone&apos;s first report. Play a note on the stage.
         </p>
       )}
 
-      <button
-        className="self-start min-h-[36px] p-[0_12px] [border:1px_solid_var(--ih-accent)] rounded-[var(--ih-radius)] [background:var(--ih-accent-soft)] text-[var(--ih-accent-bright)] [font:inherit] text-[12px] font-semibold cursor-pointer [&:disabled]:cursor-default [&:disabled]:opacity-[0.55] audio-settings__wifi-measure"
-        type="button"
+      <AbButton
+        variant="active"
+        className="self-start font-bold disabled:cursor-default audio-settings__wifi-measure"
+        help="Measure WiFi MIDI round-trip latency for 30 seconds while playing notes on the phone."
         data-testid="wifi-midi-measure"
         disabled={!input.open || busy || running}
         onClick={() => {
@@ -124,7 +126,7 @@ function WifiMidiRow({
         }}
       >
         {running ? "Measuring…" : done ? "Measure again" : "Measure 30 s"}
-      </button>
+      </AbButton>
     </div>
   );
 }
@@ -142,29 +144,30 @@ export function WifiMidiPanel({
 
   return (
     <section
-      className="flex flex-col gap-[var(--ih-space-2)] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius)] p-[var(--ih-space-2)_var(--ih-space-3)] [background:var(--ih-panel)] audio-settings__panel"
+      className="flex min-w-0 flex-col border border-[var(--ab-line)] bg-[var(--ab-row)] audio-settings__panel audio-settings__wifi"
       data-testid="wifi-midi-latency"
     >
-      <h3 className="m-[0] text-[var(--ih-muted)] text-[11px] font-bold tracking-[0.12em] uppercase audio-settings__panel-title">
+      <h3 className="m-0 flex h-[22px] flex-none items-center border-b border-[var(--ab-line)] bg-[var(--ab-stage)] px-[6px] text-[9px] font-bold uppercase leading-none tracking-[0.08em] text-[var(--ab-muted)]">
         WiFi MIDI
       </h3>
-
-      {inputs.length === 0 ? (
-        <p className="m-[0_0_var(--ih-space-2)] text-[var(--ih-muted)] text-[12px] leading-[1.5] audio-settings__section-note">
-          No phone connected. Turn on WiFi MIDI on the phone to see its latency
-          here.
-        </p>
-      ) : (
-        inputs.map((input) => (
-          <WifiMidiRow
-            key={input.id}
-            input={input}
-            desktopMs={desktopMs}
-            busy={busy}
-            onMeasure={onMeasure}
-          />
-        ))
-      )}
+      <div className="flex flex-col p-[8px]">
+        {inputs.length === 0 ? (
+          <p className="m-0 text-[10px] leading-[1.4] text-[var(--ab-muted)] audio-settings__section-note">
+            No phone connected. Turn on WiFi MIDI on the phone to see its
+            latency here.
+          </p>
+        ) : (
+          inputs.map((input) => (
+            <WifiMidiRow
+              key={input.id}
+              input={input}
+              desktopMs={desktopMs}
+              busy={busy}
+              onMeasure={onMeasure}
+            />
+          ))
+        )}
+      </div>
     </section>
   );
 }

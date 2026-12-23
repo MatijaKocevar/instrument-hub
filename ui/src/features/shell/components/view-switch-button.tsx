@@ -24,9 +24,16 @@ export function ViewSwitchButton({
     <button
       ref={button}
       type="button"
-      className="flex h-[24px] items-center gap-[5px] rounded-[4px] px-[8px] text-[12px] font-medium text-[var(--ih-text)] cursor-pointer [border:1px_solid_var(--ih-border)] [background:var(--ih-panel-raised)] [&:hover]:[border-color:var(--ih-accent)] [&:hover]:text-[var(--ih-text-bright)] view-switch-button"
+      className="flex h-[22px] flex-none items-center gap-[4px] border border-[var(--ab-line-soft)] bg-[var(--ab-row)] px-[6px] text-[11px] leading-none text-[var(--ab-text)] cursor-pointer hover:border-[var(--ab-orange)] hover:bg-[var(--ab-hover)] hover:text-[var(--ab-text-bright)] view-switch-button"
       title="Switch between Grid and Arrangement (Tab)"
-      aria-label={target === "grid" ? "Switch to Grid" : "Switch to Arrangement"}
+      data-help={
+        target === "grid"
+          ? "Open the Session Grid, where instruments and effect chains are loaded per track."
+          : "Open the Arrangement timeline to record and edit clips. Shortcut: Tab."
+      }
+      aria-label={
+        target === "grid" ? "Switch to Grid" : "Switch to Arrangement"
+      }
       data-testid="view-switch-button"
       onClick={(event) => {
         event.currentTarget.blur();

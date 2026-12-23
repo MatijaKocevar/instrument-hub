@@ -26,20 +26,22 @@ export function SourceEditor({
 
   return (
     <div
-      className="[.instrument\_\_source-actions_&]:gap-[var(--ih-space-1)] [.instrument\_\_source-actions_&]:pt-[0] [.instrument\_\_source-actions_&]:[border-top:0] flex flex-col gap-[var(--ih-space-2)] pt-[var(--ih-space-1)] [.stage\_\_instrument_.instrument\_\_source-card_&]:p-[0] instrument__editor"
+      className="flex flex-none flex-col gap-[3px] instrument__editor"
       data-testid="source-editor"
       data-kind={patch.instrument.kind}
       data-open={editor ? "true" : "false"}
       data-slot={patch.slot}
       data-error={hasError ? "true" : "false"}
     >
-      <div className="flex flex-wrap items-center gap-[var(--ih-space-1)] [.stage\_\_instrument_.instrument\_\_source-card_&]:flex [.stage\_\_instrument_.instrument\_\_source-card_&]:gap-[var(--ih-space-1)] instrument__editor-actions">
+      <div className="flex items-center gap-[3px] min-w-[0] instrument__editor-actions">
         <button
-          className="min-h-[44px] min-w-[44px] p-[4px_10px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius)] [background:var(--ih-panel-raised)] text-[var(--ih-text)] [font:inherit] text-[13px] cursor-pointer [touch-action:manipulation] [&:hover:not(:disabled)]:[border-color:var(--ih-border-strong)] [&:hover:not(:disabled)]:[background:var(--ih-panel-hover)] [&:hover:not(:disabled)]:text-[var(--ih-text-bright)] [&:disabled]:opacity-[0.45] [&:disabled]:cursor-not-allowed inline-flex items-center justify-center gap-[var(--ih-space-1)] [.instrument\_\_add_&]:w-[100%] [.stage\_\_instrument_.instrument\_\_source-card_&]:min-h-[34px] [.stage\_\_instrument_.instrument\_\_source-card_&]:p-[2px_8px] [.stage\_\_instrument_.instrument\_\_source-card_&]:text-[12px] instrument__button"
+          className="inline-flex h-[22px] flex-auto min-w-[0] items-center justify-center gap-[3px] px-[5px] [border:1px_solid_var(--ab-line)] [background:var(--ab-row)] text-[var(--ab-text)] [font:inherit] text-[10px] leading-none cursor-pointer [touch-action:manipulation] [&:hover:not(:disabled)]:[border-color:var(--ab-line-soft)] [&:hover:not(:disabled)]:[background:var(--ab-hover)] [&:hover:not(:disabled)]:text-[var(--ab-text-bright)] [&:disabled]:opacity-[0.45] [&:disabled]:cursor-not-allowed instrument__button"
           type="button"
           data-testid="source-open-editor"
           data-slot={patch.slot}
           data-busy={editorBusy === true ? "true" : "false"}
+          data-help="Open the plug-in editor window on the engine desktop."
+          title="Open editor"
           disabled={
             !isPlugin || editorBusy === true || onOpenEditor === undefined
           }
@@ -51,10 +53,12 @@ export function SourceEditor({
         </button>
         {isPlugin ? (
           <button
-            className="min-h-[44px] min-w-[44px] p-[4px_10px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius)] [background:var(--ih-panel-raised)] text-[var(--ih-text)] [font:inherit] text-[13px] cursor-pointer [touch-action:manipulation] [&:hover:not(:disabled)]:[border-color:var(--ih-border-strong)] [&:hover:not(:disabled)]:[background:var(--ih-panel-hover)] [&:hover:not(:disabled)]:text-[var(--ih-text-bright)] [&:disabled]:opacity-[0.45] [&:disabled]:cursor-not-allowed inline-flex items-center justify-center gap-[var(--ih-space-1)] [.instrument\_\_add_&]:w-[100%] [.stage\_\_instrument_.instrument\_\_source-card_&]:min-h-[34px] [.stage\_\_instrument_.instrument\_\_source-card_&]:p-[2px_8px] [.stage\_\_instrument_.instrument\_\_source-card_&]:text-[12px] instrument__button min-h-[36px] p-[2px_8px] text-[12px] instrument__button--small"
+            className="inline-flex h-[22px] flex-none items-center justify-center gap-[3px] px-[5px] [border:1px_solid_var(--ab-line)] [background:var(--ab-row)] text-[var(--ab-text)] [font:inherit] text-[10px] leading-none cursor-pointer [touch-action:manipulation] [&:hover:not(:disabled)]:[border-color:var(--ab-line-soft)] [&:hover:not(:disabled)]:[background:var(--ab-hover)] [&:hover:not(:disabled)]:text-[var(--ab-text-bright)] [&:disabled]:opacity-[0.45] [&:disabled]:cursor-not-allowed instrument__button instrument__button--small"
             type="button"
             data-testid="source-reload"
             data-busy={reloadBusy === true ? "true" : "false"}
+            data-help="Reload the plug-in if it stops responding."
+            title="Reload plugin"
             disabled={reloadBusy === true || onReload === undefined}
             onClick={() => {
               onReload?.();
@@ -66,7 +70,7 @@ export function SourceEditor({
       </div>
 
       <p
-        className="[.instrument\_\_source-card_&]:max-w-[48rem] [.instrument\_\_source-actions_&]:text-[12px] m-[0] text-[var(--ih-muted)] text-[13px] leading-[1.4] [.stage\_\_instrument_.instrument\_\_source-card_&]:hidden instrument__field-hint"
+        className="m-[0] text-[var(--ab-muted)] text-[10px] leading-[1.35] [.stage\_\_instrument_.instrument\_\_source-card_&]:hidden instrument__field-hint"
         data-testid="source-editor-hint"
       >
         {isPlugin

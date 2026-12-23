@@ -1,4 +1,3 @@
-import { variantClass } from "../../../../../class-variants";
 import { useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent, ReactElement } from "react";
 
@@ -105,11 +104,12 @@ export function AudioWaveformRuler({
   return (
     <div
       ref={rulerRef}
-      className={`relative w-[100%] h-[100%] cursor-pointer [touch-action:none] select-none audio-waveform-editor__ruler${dragging ? " cursor-ew-resize audio-waveform-editor__ruler--seeking" : ""}`}
+      className={`relative h-[100%] w-[100%] cursor-pointer [touch-action:none] select-none audio-waveform-editor__ruler${dragging ? " cursor-ew-resize audio-waveform-editor__ruler--seeking" : ""}`}
       data-testid="audio-editor-ruler"
       data-dragging={dragging ? "true" : "false"}
       data-clip-start-tick={clipStartTick}
       data-length-ticks={lengthTicks}
+      data-help="Click or drag to move the playhead to a position within the audio clip."
       title="Click or drag to seek the playhead"
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -122,16 +122,21 @@ export function AudioWaveformRuler({
         if (tick.kind === "beat" && tick.label.length === 0 && left < 0)
           return null;
 
+        const tickClass =
+          tick.kind === "bar"
+            ? "[border-left:1px_solid_var(--ab-line-soft)]"
+            : "[border-left:1px_solid_var(--ab-canvas)]";
+
         return (
           <div
             key={`${tick.kind}-${String(tick.tick)}`}
-            className={`absolute top-[0] bottom-[0] pointer-events-none audio-waveform-editor__ruler-tick ${variantClass("audio-waveform-editor__ruler-tick--", tick.kind)} audio-waveform-editor__ruler-tick--${tick.kind}`}
+            className={`pointer-events-none absolute top-[0] bottom-[0] ${tickClass} audio-waveform-editor__ruler-tick audio-waveform-editor__ruler-tick--${tick.kind}`}
             data-tick={tick.tick}
             data-kind={tick.kind}
             style={{ left }}
           >
             {tick.label.length > 0 ? (
-              <span className="absolute top-[4px] left-[4px] text-[var(--ih-muted)] [font-family:var(--ih-mono)] text-[9px] [font-variant-numeric:tabular-nums] leading-[1.1] whitespace-nowrap audio-waveform-editor__ruler-label">
+              <span className="absolute left-[4px] top-[4px] text-[9px] leading-[1.1] text-[var(--ab-muted)] [font-family:var(--ih-mono)] [font-variant-numeric:tabular-nums] whitespace-nowrap audio-waveform-editor__ruler-label">
                 {tick.label}
               </span>
             ) : null}

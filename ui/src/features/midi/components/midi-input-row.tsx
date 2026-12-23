@@ -1,10 +1,10 @@
-import { variantClass } from "../../../class-variants";
 import type { ReactElement } from "react";
 
 import type {
   ControlMidiInput,
   ControlMidiInputUpdate,
 } from "../../../api/client";
+import { AbSelect, cx } from "../../../ui";
 import { MidiGridControls } from "./midi-grid-controls";
 import {
   isLaunchpadDaInput,
@@ -30,7 +30,13 @@ export function MidiInputRow({
 
   return (
     <li
-      className={`grid grid-cols-[minmax(0,_1fr)_auto] gap-[2px_var(--ih-space-2)] items-center [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] p-[5px_8px] [background:var(--ih-panel-gradient)] shadow-[var(--ih-shadow)] max-[640px]:grid-cols-[1fr] midi__input${input.enabled ? " [border-left:3px_solid_var(--ih-success)] [background:var(--ih-panel-raised)] midi__input--enabled" : ""}${inert ? " opacity-[0.65] midi__input--inert" : ""}`}
+      className={cx(
+        "grid grid-cols-[minmax(0,_1fr)_auto] items-center gap-[2px_8px] border border-l-[3px] border-[var(--ab-line)] px-[8px] py-[5px] max-[640px]:grid-cols-[1fr] midi__input",
+        input.enabled
+          ? "border-l-[var(--ab-orange)] bg-[var(--ih-panel-raised)] midi__input--enabled"
+          : "border-l-[var(--ab-line)] bg-[var(--ab-stage)]",
+        inert && "opacity-[0.65] midi__input--inert",
+      )}
       data-testid="midi-input"
       data-id={input.id}
       data-name={input.name}
@@ -42,12 +48,18 @@ export function MidiInputRow({
       data-leds={input.leds ? "true" : "false"}
       data-learn-active={input.learnActive ? "true" : "false"}
     >
-      <div className="[.midi\_\_input--inert_&]:cursor-default flex items-start gap-[var(--ih-space-2)] min-w-[0] [&_input]:w-[18px] [&_input]:h-[18px] [&_input]:mt-[1px] [&_input]:[accent-color:var(--ih-success)] [&_input]:[touch-action:manipulation] midi__input-label">
+      <div className="flex min-w-0 items-start gap-[6px] midi__input-label">
         <input
           id={`midi-toggle-${input.id}`}
           type="checkbox"
+          className="mt-[1px] h-[14px] w-[14px] flex-none [accent-color:var(--ab-orange)] [touch-action:manipulation]"
           data-testid="midi-input-toggle"
           data-id={input.id}
+          data-help={
+            inert
+              ? "The DA port carries no pads or LEDs; the grid uses MI."
+              : `Enable or disable ${input.name} as a MIDI input.`
+          }
           checked={input.enabled}
           disabled={busy || inert || onChange === undefined}
           title={
@@ -60,27 +72,27 @@ export function MidiInputRow({
           }}
         />
 
-        <span className="flex flex-col gap-[1px] min-w-[0] midi__input-main">
+        <span className="flex min-w-0 flex-col gap-[2px] midi__input-main">
           <label
-            className="text-[var(--ih-text-bright)] text-[14px] [overflow-wrap:anywhere] cursor-pointer midi__input-name"
+            className="cursor-pointer text-[11px] font-bold leading-[1.25] text-[var(--ab-text-bright)] [overflow-wrap:anywhere] midi__input-name"
             data-testid="midi-input-name"
             htmlFor={`midi-toggle-${input.id}`}
           >
             {input.name}
           </label>
-          <span className="flex flex-wrap gap-[var(--ih-space-1)_var(--ih-space-2)] items-center text-[var(--ih-muted)] text-[11px] midi__input-meta">
+          <span className="flex flex-wrap items-center gap-[3px_6px] text-[9px] text-[var(--ab-muted)] midi__input-meta">
             {launchpad ? (
               <span
-                className="[border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] p-[1px_5px] text-[var(--ih-muted)] [font:inherit] text-[11px] tracking-[0.02em] [background:var(--ih-inset)] midi__role"
+                className="inline-flex h-[18px] items-center border border-[var(--ab-line)] bg-[var(--ab-deep)] px-[4px] text-[9px] font-bold uppercase tracking-[0.04em] text-[var(--ab-muted)] midi__role"
                 data-testid="midi-input-role"
               >
                 {midiRoleLabel(input.role)}
               </span>
             ) : (
-              <select
-                className="[border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] p-[1px_5px] text-[var(--ih-accent-bright)] [font:inherit] text-[11px] tracking-[0.02em] [background:var(--ih-inset)] cursor-pointer [border-color:var(--ih-accent)] [&:disabled]:cursor-not-allowed [&:disabled]:opacity-[0.6] [&:focus-visible]:[outline:2px_solid_var(--ih-accent)] [&:focus-visible]:outline-offset-[1px] midi__role-select"
+              <AbSelect
                 data-testid="midi-input-role"
                 data-id={input.id}
+                data-help="Route this input as a keyboard or as an 8x8 pad grid."
                 value={input.role}
                 disabled={busy || onChange === undefined}
                 title="Use this input as a keyboard or as an 8x8 pad grid"
@@ -94,12 +106,12 @@ export function MidiInputRow({
               >
                 <option value="keyboard">Keyboard</option>
                 <option value="grid">Pad grid</option>
-              </select>
+              </AbSelect>
             )}
 
             {input.port.length > 0 ? (
               <span
-                className="[border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] p-[1px_5px] text-[var(--ih-muted)] [font:inherit] text-[11px] tracking-[0.02em] [background:var(--ih-inset)] midi__role"
+                className="inline-flex h-[18px] items-center border border-[var(--ab-line)] bg-[var(--ab-deep)] px-[4px] text-[9px] tracking-[0.04em] text-[var(--ab-muted)] midi__role"
                 data-testid="midi-input-port"
               >
                 {midiPortLabel(input.port)}
@@ -107,7 +119,7 @@ export function MidiInputRow({
             ) : null}
 
             <span
-              className="[font-family:var(--ih-mono)] text-[10px] [overflow-wrap:anywhere] midi__input-id"
+              className="text-[9px] text-[var(--ab-dim)] [font-family:var(--ih-mono)] [overflow-wrap:anywhere] midi__input-id"
               title={input.id}
             >
               {input.id}
@@ -116,15 +128,25 @@ export function MidiInputRow({
         </span>
       </div>
 
-      <span className="flex items-center gap-[var(--ih-space-1)] justify-self-end max-[640px]:justify-self-start max-[640px]:pl-[26px] midi__input-side">
+      <span className="flex items-center justify-self-end gap-[3px] max-[640px]:justify-self-start max-[640px]:pl-[20px] midi__input-side">
         <span
-          className={`[border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] p-[1px_5px] text-[var(--ih-muted)] text-[10px] font-bold tracking-[0.04em] uppercase whitespace-nowrap midi__state ${variantClass("midi__state--", input.enabled ? "on" : "off")} midi__state--${input.enabled ? "on" : "off"}`}
+          className={cx(
+            "inline-flex h-[18px] items-center border px-[4px] text-[9px] font-bold uppercase tracking-[0.04em] whitespace-nowrap midi__state",
+            input.enabled
+              ? "border-[var(--ab-orange)] bg-transparent text-[var(--ab-orange)] midi__state--on"
+              : "border-[var(--ab-line)] bg-[var(--ab-deep)] text-[var(--ab-dim)] midi__state--off",
+          )}
           data-testid="midi-input-state"
         >
           {inert ? "MI only" : midiInputState(input)}
         </span>
         <span
-          className={`[border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] p-[1px_5px] text-[var(--ih-muted)] text-[10px] whitespace-nowrap midi__handshake${input.handshake ? " [border-color:var(--ih-success)] text-[var(--ih-success)] midi__handshake--ok" : ""}`}
+          className={cx(
+            "inline-flex h-[18px] items-center border px-[4px] text-[9px] whitespace-nowrap midi__handshake",
+            input.handshake
+              ? "border-[var(--ih-success)] text-[var(--ih-success)] midi__handshake--ok"
+              : "border-[var(--ab-line)] bg-[var(--ab-deep)] text-[var(--ab-dim)]",
+          )}
           data-testid="midi-input-handshake"
           data-handshake={input.handshake ? "true" : "false"}
           title="Protocol handshake status"
@@ -133,7 +155,7 @@ export function MidiInputRow({
         </span>
         {input.leds ? (
           <span
-            className="[border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] p-[1px_5px] text-[var(--ih-accent-bright)] text-[10px] whitespace-nowrap [border-color:var(--ih-accent)] midi__leds"
+            className="inline-flex h-[18px] items-center border border-[var(--ab-orange)] bg-transparent px-[4px] text-[9px] font-bold uppercase tracking-[0.04em] text-[var(--ab-orange-bright)] whitespace-nowrap midi__leds"
             data-testid="midi-input-leds"
           >
             LEDs
@@ -141,7 +163,7 @@ export function MidiInputRow({
         ) : null}
         {input.events > 0 ? (
           <span
-            className="text-[var(--ih-muted)] [font-family:var(--ih-mono)] text-[10px] [font-variant-numeric:tabular-nums] midi__events"
+            className="text-[9px] text-[var(--ab-muted)] [font-family:var(--ih-mono)] [font-variant-numeric:tabular-nums] midi__events"
             data-testid="midi-input-events"
           >
             {input.events.toLocaleString("en-US")} msg
@@ -155,7 +177,7 @@ export function MidiInputRow({
 
       {input.lastEvent.length > 0 ? (
         <span
-          className="col-[1_/_-1] text-[var(--ih-accent-bright)] [font-family:var(--ih-mono)] text-[11px] pl-[26px] midi__last"
+          className="col-[1_/_-1] pl-[20px] text-[9px] text-[var(--ab-orange-bright)] [font-family:var(--ih-mono)] midi__last"
           data-testid="midi-input-last"
         >
           {input.lastEvent}

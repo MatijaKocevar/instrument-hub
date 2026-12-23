@@ -22,9 +22,9 @@ export function QrCodeImage({
   if (code === null) {
     return (
       <div
-        className={utilityClasses(
+        className={`${utilityClasses(
           `pairing__qr-placeholder${className === undefined ? "" : ` ${className}`}`,
-        )}
+        )} !rounded-none`}
         data-testid="pairing-qr-placeholder"
         style={{ width: size, height: size }}
       >
@@ -38,9 +38,9 @@ export function QrCodeImage({
 
   return (
     <svg
-      className={utilityClasses(
+      className={`${utilityClasses(
         className === undefined ? "pairing__qr" : `pairing__qr ${className}`,
-      )}
+      )} !rounded-none`}
       data-testid="pairing-qr"
       data-payload={value}
       data-version={code.version}

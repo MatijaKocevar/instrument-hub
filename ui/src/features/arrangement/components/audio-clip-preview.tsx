@@ -113,7 +113,7 @@ export function AudioClipPreview({
 
   return (
     <div
-      className="relative w-[100%] h-[100%] overflow-hidden arrangement-clip__preview text-[rgb(255_255_255_/_72%)] arrangement-clip__preview--audio"
+      className="relative w-[100%] h-[100%] overflow-hidden arrangement-clip__preview text-[var(--clip-text,#191919)] opacity-[0.72] arrangement-clip__preview--audio"
       data-testid="clip-audio-preview"
       data-state={state}
       data-peak-count={columns.length}
@@ -166,7 +166,7 @@ export function AudioClipPreview({
           />
         </svg>
       ) : state === "error" ? (
-        <span className="absolute top-[50%] left-[4px] [transform:translateY(-50%)] text-[#f0c0c0] text-[9px] whitespace-nowrap arrangement-clip__preview-error">
+        <span className="absolute top-[50%] left-[4px] [transform:translateY(-50%)] text-[9px] font-semibold whitespace-nowrap arrangement-clip__preview-error">
           {sanitized.state === "corrupt"
             ? "Waveform corrupt"
             : "Audio unavailable"}

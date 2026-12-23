@@ -30,8 +30,14 @@ export function PianoRollPlayhead({
   });
   const initialRef = useRef({
     tick: (transport?.positionTicks ?? 0) - clipStartTick,
-    visible: (transport?.positionTicks ?? 0) - clipStartTick >= 0 && (transport?.positionTicks ?? 0) - clipStartTick <= lengthTicks,
-    left: tickToX((transport?.positionTicks ?? 0) - clipStartTick, ppq, pixelsPerQuarter),
+    visible:
+      (transport?.positionTicks ?? 0) - clipStartTick >= 0 &&
+      (transport?.positionTicks ?? 0) - clipStartTick <= lengthTicks,
+    left: tickToX(
+      (transport?.positionTicks ?? 0) - clipStartTick,
+      ppq,
+      pixelsPerQuarter,
+    ),
     absolute: transport?.positionTicks ?? 0,
   });
   const initialTick = initialRef.current.tick;
@@ -41,7 +47,7 @@ export function PianoRollPlayhead({
   return (
     <div
       ref={ref}
-      className="absolute top-[0] bottom-[0] left-[0] z-[7] w-[1px] [background:var(--ih-accent-bright)] shadow-[0_0_6px_rgb(255_194_102_/_55%)] pointer-events-none [will-change:transform] midi-piano-roll__playhead"
+      className="pointer-events-none absolute top-[0] bottom-[0] left-[0] z-[7] w-[1px] [background:var(--ab-orange)] [will-change:transform] midi-piano-roll__playhead"
       data-testid="piano-roll-playhead"
       data-visible={initialVisible ? "true" : "false"}
       data-tick={Math.round(initialTick)}
@@ -53,7 +59,7 @@ export function PianoRollPlayhead({
       }}
       aria-hidden="true"
     >
-      <span className="absolute top-[0] -left-[5px] w-[11px] h-[9px] [background:var(--ih-accent-bright)] [clip-path:polygon(0_0,_100%_0,_50%_100%)] midi-piano-roll__playhead-head" />
+      <span className="absolute top-[0] -left-[5px] h-[9px] w-[11px] [background:var(--ab-orange)] [clip-path:polygon(0_0,_100%_0,_50%_100%)] midi-piano-roll__playhead-head" />
     </div>
   );
 }

@@ -119,63 +119,73 @@ export function AppShell({
   return (
     <TrackMeterProvider url={metersUrlFor(actions.baseUrl(), actions.token())}>
       <div
-        className={`flex flex-col min-h-[100%] [--app-menubar-height:28px] app-shell ${variantClass("app-shell--", narrow ? "narrow" : "wide")} app-shell--${narrow ? "narrow" : "wide"}`}
+        className={`app-shell flex h-dvh min-h-0 flex-col overflow-hidden bg-[var(--ab-deep)] text-[var(--ab-text)] max-[900px]:h-auto max-[900px]:min-h-dvh max-[900px]:overflow-visible max-[900px]:pb-[48px] ${variantClass("app-shell--", narrow ? "narrow" : "wide")} app-shell--${narrow ? "narrow" : "wide"}`}
         data-testid="app-shell"
         data-layout={narrow ? "narrow" : "wide"}
         data-viewport-width={width}
       >
         <AppMenuBar
-        shell={shell}
-        route={router.route}
-        navigate={router.navigate}
-        prefetch={shell.prefetchRoute}
-        sidebarOpen={sidebarOpen}
-        onToggleSidebar={toggleSidebar}
-      />
+          shell={shell}
+          route={router.route}
+          navigate={router.navigate}
+          prefetch={shell.prefetchRoute}
+          sidebarOpen={sidebarOpen}
+          onToggleSidebar={toggleSidebar}
+        />
 
-      <div className={`grid flex-auto min-h-[0] ${sidebarOpen && !narrow ? "grid-cols-[232px_minmax(0,_1fr)]" : "grid-cols-[minmax(0,_1fr)]"} max-[900px]:flex max-[900px]:flex-col app-shell__body`}>
-        {narrow || !sidebarOpen ? null : <Sidebar shell={shell} />}
-
-        <div className="min-w-[0] min-h-[calc(100vh-var(--app-menubar-height))] app-shell__main">
-          <main
-            className="[&[data-route=arrangement]]:h-[calc(100dvh-var(--app-menubar-height))] [&[data-route=arrangement]]:min-h-[0] [&[data-route=arrangement]]:overflow-hidden [&[data-route=grid]]:h-[calc(100dvh-var(--app-menubar-height))] [&[data-route=grid]]:min-h-[0] [&[data-route=grid]]:overflow-hidden [&[data-route=instrument]]:h-[calc(100dvh-var(--app-menubar-height))] [&[data-route=instrument]]:min-h-[0] [&[data-route=instrument]]:overflow-hidden max-[900px]:[&[data-route=instrument]]:h-[auto] max-[900px]:[&[data-route=instrument]]:min-h-[calc(100dvh-var(--app-menubar-height))] max-[900px]:[&[data-route=instrument]]:overflow-visible max-[900px]:[&[data-route=grid]]:h-[auto] max-[900px]:[&[data-route=grid]]:min-h-[calc(100dvh-var(--app-menubar-height))] max-[900px]:[&[data-route=grid]]:overflow-visible flex flex-col gap-[var(--ih-space-2)] min-h-[100%] p-[var(--shell-inner-padding)] max-[900px]:gap-[var(--ih-space-2)] max-[900px]:p-[var(--ih-space-3)_var(--ih-space-3)_5rem] app"
-            data-route={router.route}
+        <header
+          className="flex h-[30px] flex-none items-center gap-[4px] border-b border-[var(--ab-line)] bg-[var(--ab-deep)] pl-[4px] pr-[8px] app-controlbar"
+          data-testid="app-controlbar"
+        >
+          <button
+            type="button"
+            className="grid h-[22px] w-[22px] flex-none place-items-center border border-transparent bg-transparent text-[12px] leading-none text-[var(--ab-muted)] hover:border-[var(--ab-line)] hover:bg-[var(--ab-hover)] hover:text-[var(--ab-text-bright)]"
+            title={sidebarOpen ? "Hide browser" : "Show browser"}
+            aria-label={sidebarOpen ? "Hide sidebar" : "Show sidebar"}
+            data-testid="sidebar-toggle"
+            data-help={
+              sidebarOpen
+                ? "Hide the browser sidebar to give the workspace more room."
+                : "Show the browser sidebar with workspace navigation and effects."
+            }
+            onClick={toggleSidebar}
           >
-            <div className="flex flex-none items-center justify-between gap-[var(--ih-space-2)] min-h-[24px] app__topbar">
-              <div className="flex items-center gap-[6px]">
-              <button
-                type="button"
-                className="flex h-[24px] w-[26px] items-center justify-center rounded-[4px] text-[14px] leading-[1] text-[var(--ih-muted)] cursor-pointer [border:1px_solid_var(--ih-border)] [background:var(--ih-panel-raised)] [&:hover]:[border-color:var(--ih-accent)] [&:hover]:text-[var(--ih-text-bright)]"
-                title={sidebarOpen ? "Hide sidebar" : "Show sidebar"}
-                aria-label={sidebarOpen ? "Hide sidebar" : "Show sidebar"}
-                data-testid="sidebar-toggle"
-                onClick={toggleSidebar}
-              >
-                ☰
-              </button>
-              <ViewSwitchButton
-                route={router.route}
-                navigate={router.navigate}
-                prefetch={shell.prefetchRoute}
-              />
+            ☰
+          </button>
+          <ViewSwitchButton
+            route={router.route}
+            navigate={router.navigate}
+            prefetch={shell.prefetchRoute}
+          />
+          <div
+            className="flex min-w-[0] flex-1 items-center gap-[4px] overflow-x-auto [scrollbar-width:none] app__topbar-slot"
+            data-testid="app-topbar-slot"
+          />
+          <LatencyIndicator audio={app.audio} midi={app.midi} />
+        </header>
+
+        <div
+          className={`grid min-h-0 flex-auto ${sidebarOpen && !narrow ? "grid-cols-[240px_minmax(0,1fr)]" : "grid-cols-[minmax(0,1fr)]"} max-[900px]:flex max-[900px]:flex-col app-shell__body`}
+        >
+          {narrow || !sidebarOpen ? null : (
+            <Sidebar shell={shell} route={router.route} />
+          )}
+
+          <div className="flex min-h-0 min-w-0 flex-col app-shell__main max-[900px]:min-h-[calc(100dvh-52px)]">
+            <main
+              className="app flex min-h-0 min-w-0 flex-auto flex-col overflow-hidden [&[data-route=audio]]:overflow-y-auto [&[data-route=audio]]:p-[10px] [&[data-route=plugins]]:overflow-y-auto [&[data-route=plugins]]:p-[10px] [&[data-route=settings]]:overflow-y-auto [&[data-route=settings]]:p-[10px] max-[900px]:flex-none max-[900px]:overflow-visible max-[900px]:p-[8px]"
+              data-route={router.route}
+            >
+              <div className="flex min-h-0 min-w-0 flex-auto flex-col overflow-hidden [.app[data-route=audio]_&]:overflow-visible [.app[data-route=plugins]_&]:overflow-visible [.app[data-route=settings]_&]:overflow-visible app__route">
+                <RouteOutlet router={router} shell={shell} />
               </div>
-              <div
-                className="flex min-w-[0] flex-1 items-center overflow-x-auto [scrollbar-width:none] app__topbar-slot"
-                data-testid="app-topbar-slot"
-              />
-              <LatencyIndicator audio={app.audio} midi={app.midi} />
-            </div>
-
-            <div className="[.app[data-route=arrangement]_&]:flex-auto [.app[data-route=arrangement]_&]:min-h-[0] [.app[data-route=grid]_&]:min-h-[0] [.app[data-route=grid]_&]:flex-auto [.app[data-route=instrument]_&]:flex-auto [.app[data-route=instrument]_&]:min-h-[0] max-[900px]:[.app[data-route=grid]_&]:flex-none flex flex-col gap-[var(--ih-space-2)] min-h-[0] app__route">
-              <RouteOutlet router={router} shell={shell} />
-            </div>
-
-            <ShellFooter shell={shell} />
-          </main>
+            </main>
+          </div>
         </div>
 
+        <ShellFooter shell={shell} />
+
         {narrow ? <BottomTabs {...navProps} /> : null}
-      </div>
       </div>
     </TrackMeterProvider>
   );

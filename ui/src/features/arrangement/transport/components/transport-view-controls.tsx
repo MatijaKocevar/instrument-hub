@@ -27,6 +27,15 @@ interface SnapOption {
   readonly ticks: number;
 }
 
+const BUTTON_BASE =
+  "inline-flex h-[22px] min-w-[22px] flex-none items-center justify-center gap-[3px] border border-transparent bg-transparent px-[4px] text-[10px] font-medium leading-none text-[var(--ab-text)] hover:bg-[var(--ab-hover)] hover:text-[var(--ab-text-bright)] disabled:cursor-default disabled:opacity-35 transport-button transport-button--text";
+
+const BUTTON_ACTIVE =
+  "!border-[#c57d1c] !bg-[var(--ab-orange)] !text-[#191919] hover:!bg-[var(--ab-orange-bright)] hover:!text-[#191919] transport-button--active";
+
+const SELECT_CLASS =
+  "h-[22px] min-w-[0] border border-[var(--ab-line)] bg-[var(--ab-deep)] px-[2px] text-[10px] text-[var(--ab-text)] outline-none hover:border-[var(--ab-line-soft)] focus-visible:border-[var(--ab-orange)] disabled:cursor-default disabled:opacity-45 [&_option]:bg-[var(--ab-row)] [&_option]:text-[var(--ab-text)] arrangement-select";
+
 export function TransportViewControls({
   viewport,
   ppq,
@@ -61,47 +70,50 @@ export function TransportViewControls({
 
   return (
     <div
-      className="inline-flex flex-none flex-nowrap items-center gap-[4px] min-w-[0] ml-auto arrangement-view"
+      className="inline-flex h-[22px] flex-none flex-nowrap items-center gap-[2px] min-w-[0] ml-auto arrangement-view"
       role="group"
       aria-label="Timeline view controls"
     >
       <button
         type="button"
-        className={`inline-flex items-center justify-center gap-[4px] min-w-[30px] min-h-[28px] p-[2px_7px] [border:1px_solid_transparent] rounded-[4px] [background:transparent] text-[var(--ih-text)] [font:inherit] text-[12px] font-semibold leading-[1] cursor-pointer [&:hover:not(:disabled)]:[border-color:var(--ih-border-strong)] [&:hover:not(:disabled)]:[background:var(--ih-panel-hover)] [&:hover:not(:disabled)]:text-[var(--ih-text-bright)] [&:focus-visible]:[outline:2px_solid_var(--ih-accent)] [&:focus-visible]:outline-offset-[1px] [&:disabled]:opacity-[0.38] [&:disabled]:cursor-default transport-button p-[2px_8px] text-[11px] font-medium transport-button--text${followEnabled ? " [border-color:var(--ih-accent)] [background:var(--ih-accent-soft)] text-[var(--ih-accent-bright)] transport-button--active" : ""}`}
+        className={`${BUTTON_BASE}${followEnabled ? ` ${BUTTON_ACTIVE}` : ""}`}
         data-testid="arrangement-follow-toggle"
         aria-label="Toggle follow playhead"
         aria-pressed={followEnabled}
         title="Follow playhead during playback (F)"
+        data-help="Keep the timeline scrolled to the playhead while playing."
         onClick={() => {
           onSetFollowEnabled(!followEnabled);
         }}
       >
         <span aria-hidden="true">⇥</span>
-        <span>Follow</span>
+        <span className="max-[1300px]:hidden">Follow</span>
       </button>
       <div
-        className="inline-flex items-center gap-[4px] min-w-[0] p-[2px_4px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] [background:var(--ih-inset)] arrangement-snap"
+        className="inline-flex h-[22px] items-center gap-[1px] min-w-[0] arrangement-snap"
         role="group"
         aria-label="Snap"
       >
         <button
           type="button"
-          className={`inline-flex items-center justify-center gap-[4px] min-w-[30px] min-h-[28px] p-[2px_7px] [border:1px_solid_transparent] rounded-[4px] [background:transparent] text-[var(--ih-text)] [font:inherit] text-[12px] font-semibold leading-[1] cursor-pointer [&:hover:not(:disabled)]:[border-color:var(--ih-border-strong)] [&:hover:not(:disabled)]:[background:var(--ih-panel-hover)] [&:hover:not(:disabled)]:text-[var(--ih-text-bright)] [&:focus-visible]:[outline:2px_solid_var(--ih-accent)] [&:focus-visible]:outline-offset-[1px] [&:disabled]:opacity-[0.38] [&:disabled]:cursor-default transport-button p-[2px_8px] text-[11px] font-medium transport-button--text${snapEnabled ? " [border-color:var(--ih-accent)] [background:var(--ih-accent-soft)] text-[var(--ih-accent-bright)] transport-button--active" : ""}`}
+          className={`${BUTTON_BASE}${snapEnabled ? ` ${BUTTON_ACTIVE}` : ""}`}
           data-testid="arrangement-snap-toggle"
           aria-label="Toggle grid snap"
           aria-pressed={snapEnabled}
           title="Snap loop edits and seeks to grid (G)"
+          data-help="Snap clip edits, loop edits and seeks to the grid."
           onClick={() => {
             onSetSnapEnabled(!snapEnabled);
           }}
         >
           <span aria-hidden="true">⌗</span>
-          <span>Snap</span>
+          <span className="max-[1300px]:hidden">Snap</span>
         </button>
         <select
-          className="min-h-[26px] p-[1px_4px] [border:1px_solid_var(--ih-border)] rounded-[4px] [background:var(--ih-panel)] text-[var(--ih-text)] [font:inherit] text-[11px] cursor-pointer [&:hover:not(:disabled)]:[border-color:var(--ih-border-strong)] [&:focus-visible]:[outline:2px_solid_var(--ih-accent)] [&:focus-visible]:-outline-offset-[1px] [&:disabled]:opacity-[0.5] [&:disabled]:cursor-default [&_option]:[background:var(--ih-panel)] [&_option]:text-[var(--ih-text)] arrangement-select"
+          className={SELECT_CLASS}
           data-testid="arrangement-snap-grid"
           aria-label="Snap grid resolution"
+          data-help="Choose the grid resolution used when snapping is on."
           value={safeSnapTicks}
           title="Grid snap resolution"
           onChange={(event) => {
@@ -116,35 +128,38 @@ export function TransportViewControls({
         </select>
       </div>
       <div
-        className="inline-flex items-center gap-[2px] p-[2px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] [background:var(--ih-inset)] arrangement-zoom"
+        className="inline-flex h-[22px] items-center gap-[1px] border-l border-[var(--ab-line)] pl-[2px] arrangement-zoom"
         role="group"
         aria-label="Timeline zoom"
       >
         <button
           type="button"
-          className="min-w-[26px] min-h-[26px] p-[1px_6px] [border:1px_solid_transparent] rounded-[4px] [background:transparent] text-[var(--ih-text)] [font:inherit] text-[12px] font-semibold leading-[1] cursor-pointer [&:hover:not(:disabled)]:[border-color:var(--ih-border-strong)] [&:hover:not(:disabled)]:[background:var(--ih-panel-hover)] [&:hover:not(:disabled)]:text-[var(--ih-text-bright)] [&:disabled]:opacity-[0.35] [&:disabled]:cursor-default arrangement-zoom__button"
+          className={`${BUTTON_BASE} arrangement-zoom__button`}
           data-testid="arrangement-zoom-out"
           aria-label="Zoom out timeline"
           title="Zoom out (−)"
+          data-help="Zoom out to see more bars on the timeline."
           disabled={!viewport.canZoomOut}
           onClick={viewport.zoomOut}
         >
           −
         </button>
         <span
-          className="min-w-[42px] text-[var(--ih-muted)] [font-family:var(--ih-mono)] text-[10px] [font-variant-numeric:tabular-nums] text-center arrangement-zoom__label"
+          className="min-w-[36px] text-[var(--ab-muted)] [font-family:var(--ih-mono)] text-[9px] [font-variant-numeric:tabular-nums] text-center arrangement-zoom__label"
           data-testid="arrangement-zoom-label"
           data-pixels-per-quarter={viewport.pixelsPerQuarter}
           title="Timeline zoom"
+          data-help-body="Current timeline zoom level relative to the default scale."
         >
           {String(percent)}%
         </span>
         <button
           type="button"
-          className="min-w-[26px] min-h-[26px] p-[1px_6px] [border:1px_solid_transparent] rounded-[4px] [background:transparent] text-[var(--ih-text)] [font:inherit] text-[12px] font-semibold leading-[1] cursor-pointer [&:hover:not(:disabled)]:[border-color:var(--ih-border-strong)] [&:hover:not(:disabled)]:[background:var(--ih-panel-hover)] [&:hover:not(:disabled)]:text-[var(--ih-text-bright)] [&:disabled]:opacity-[0.35] [&:disabled]:cursor-default arrangement-zoom__button"
+          className={`${BUTTON_BASE} arrangement-zoom__button`}
           data-testid="arrangement-zoom-in"
           aria-label="Zoom in timeline"
           title="Zoom in (+)"
+          data-help="Zoom in to show more detail on the timeline."
           disabled={!viewport.canZoomIn}
           onClick={viewport.zoomIn}
         >
@@ -152,10 +167,11 @@ export function TransportViewControls({
         </button>
         <button
           type="button"
-          className="min-w-[26px] min-h-[26px] p-[1px_6px] [border:1px_solid_transparent] rounded-[4px] [background:transparent] text-[var(--ih-text)] [font:inherit] text-[12px] font-semibold leading-[1] cursor-pointer [&:hover:not(:disabled)]:[border-color:var(--ih-border-strong)] [&:hover:not(:disabled)]:[background:var(--ih-panel-hover)] [&:hover:not(:disabled)]:text-[var(--ih-text-bright)] [&:disabled]:opacity-[0.35] [&:disabled]:cursor-default arrangement-zoom__button text-[10px] font-medium text-[var(--ih-muted)] arrangement-zoom__button--reset"
+          className={`${BUTTON_BASE} px-[5px] text-[9px] arrangement-zoom__button arrangement-zoom__button--reset`}
           data-testid="arrangement-zoom-reset"
           aria-label="Reset timeline zoom"
           title="Reset zoom (0)"
+          data-help="Return the timeline zoom to the default scale."
           onClick={viewport.resetZoom}
         >
           Reset
@@ -163,11 +179,12 @@ export function TransportViewControls({
       </div>
       <button
         type="button"
-        className="inline-flex items-center justify-center gap-[4px] min-w-[30px] min-h-[28px] p-[2px_7px] [border:1px_solid_transparent] rounded-[4px] [background:transparent] text-[var(--ih-text)] [font:inherit] text-[12px] font-semibold leading-[1] cursor-pointer [&:hover:not(:disabled)]:[border-color:var(--ih-border-strong)] [&:hover:not(:disabled)]:[background:var(--ih-panel-hover)] [&:hover:not(:disabled)]:text-[var(--ih-text-bright)] [&:focus-visible]:[outline:2px_solid_var(--ih-accent)] [&:focus-visible]:outline-offset-[1px] [&:disabled]:opacity-[0.38] [&:disabled]:cursor-default transport-button p-[2px_8px] text-[11px] font-medium transport-button--text"
+        className={`${BUTTON_BASE} ml-[2px] border-l border-l-[var(--ab-line)] pl-[6px]`}
         data-testid="arrangement-shortcuts-toggle"
         aria-label="Keyboard shortcuts"
         aria-expanded={shortcutsOpen}
         title="Keyboard shortcuts (?)"
+        data-help="Show the arrangement keyboard shortcut reference."
         onClick={onToggleShortcuts}
       >
         ?

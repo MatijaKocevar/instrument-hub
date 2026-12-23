@@ -1,5 +1,7 @@
 import type { ReactElement } from "react";
 
+import { AbButton } from "../../../ui";
+
 export interface MidiUnavailableProps {
   readonly onRetry?: (() => void) | undefined;
 }
@@ -9,36 +11,36 @@ export function MidiUnavailable({
 }: MidiUnavailableProps): ReactElement {
   return (
     <section
-      className="flex flex-col gap-[var(--ih-space-3)] p-[0] [border:0] rounded-[0] [background:transparent] text-[var(--ih-text)] midi"
+      className="flex min-w-0 flex-col gap-[8px] bg-[var(--ab-row)] p-0 text-[var(--ab-text)] midi"
       aria-label="MIDI inputs"
       data-testid="midi-panel"
       data-unavailable="true"
     >
-      <header className="flex flex-wrap items-start justify-between gap-[var(--ih-space-2)] pb-[var(--ih-space-3)] [border-bottom:1px_solid_var(--ih-border)] midi__head">
+      <header className="flex flex-wrap items-center justify-between gap-[6px_8px] border-b border-[var(--ab-line)] pb-[6px] midi__head">
         <div>
-          <p className="m-[0_0_2px] text-[var(--ih-muted)] text-[12px] font-bold tracking-[0.12em] uppercase midi__eyebrow">
+          <p className="m-0 mb-[1px] text-[9px] font-bold uppercase tracking-[0.1em] text-[var(--ab-muted)] midi__eyebrow">
             Controllers
           </p>
-          <h2 className="m-[0] text-[var(--ih-text-bright)] text-[18px] font-semibold midi__title">
+          <h2 className="m-0 text-[13px] font-bold leading-[1.2] text-[var(--ab-text-bright)] midi__title">
             MIDI
           </h2>
         </div>
       </header>
 
       <div
-        className="flex items-center justify-between gap-[var(--ih-space-2)] min-h-[5rem] p-[var(--ih-space-2)] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] [background:var(--ih-panel)] text-[var(--ih-muted)] text-[13px] midi__unavailable"
+        className="flex min-h-[40px] items-center justify-between gap-[8px] border border-[var(--ab-line)] bg-[var(--ab-stage)] px-[8px] py-[6px] text-[10px] text-[var(--ab-muted)] midi__unavailable"
         role="status"
       >
         <span>MIDI inputs unavailable.</span>
         {onRetry === undefined ? null : (
-          <button
-            className="min-h-[32px] p-[2px_10px] [border:1px_solid_var(--ih-border-strong)] rounded-[var(--ih-radius-sm)] [background:var(--ih-panel-raised)] text-[var(--ih-text)] [font:inherit] text-[12px] cursor-pointer [&:hover]:[border-color:var(--ih-accent)] [&:hover]:[background:var(--ih-panel-hover)] [&:hover]:text-[var(--ih-text-bright)] midi__retry"
-            type="button"
+          <AbButton
+            help="Reload the MIDI input list."
             data-testid="midi-retry"
+            className="midi__retry"
             onClick={onRetry}
           >
             Retry
-          </button>
+          </AbButton>
         )}
       </div>
     </section>

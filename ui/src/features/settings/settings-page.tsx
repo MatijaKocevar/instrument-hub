@@ -45,7 +45,7 @@ export function SettingsPage({
 
   return (
     <section
-      className="flex flex-col gap-[var(--ih-space-4)] p-[0] [border:0] rounded-[0] [background:transparent] page gap-[var(--ih-space-4)] settings"
+      className="flex min-w-[0] flex-col gap-[8px] border-0 bg-transparent p-[8px] page settings"
       data-testid="settings-page"
     >
       <SettingsHeader />
@@ -60,7 +60,7 @@ export function SettingsPage({
         {...(onPair === undefined ? {} : { onPair })}
       />
 
-      <div className="grid gap-[var(--ih-space-2)] grid-cols-[repeat(auto-fit,_minmax(18rem,_1fr))] settings__grid">
+      <div className="grid grid-cols-[repeat(auto-fit,_minmax(18rem,_1fr))] gap-[8px] settings__grid">
         <AccountCard
           connection={connection}
           baseUrl={baseUrl}

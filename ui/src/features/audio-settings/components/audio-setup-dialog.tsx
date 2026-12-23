@@ -2,6 +2,7 @@ import type { ReactElement } from "react";
 
 import type { ControlAudioWizard } from "../../../api/client";
 import { Spinner } from "../../loading";
+import { AbButton, AbIconButton } from "../../../ui";
 import { formatMs, formatSampleRate } from "../utils/model";
 
 interface AudioSetupDialogProps {
@@ -19,31 +20,35 @@ export function AudioSetupDialog({
 }: AudioSetupDialogProps): ReactElement {
   return (
     <div
-      className="flex-full grid gap-[var(--ih-space-2)] [border:1px_solid_var(--ih-accent)] rounded-[var(--ih-radius)] p-[var(--ih-space-3)] [background:var(--ih-panel)] audio-wizard"
+      className="grid w-full basis-full gap-[6px] border border-[var(--ab-line)] border-t-[2px] border-t-[var(--ab-orange)] bg-[var(--ab-stage)] p-[8px] audio-wizard"
       role="dialog"
       aria-modal="true"
       aria-label="Audio setup recommendation"
       data-testid="audio-wizard"
       data-valid={wizard?.valid ?? false}
     >
-      <div className="flex items-center justify-between gap-[var(--ih-space-2)] pb-[var(--ih-space-2)] [border-bottom:1px_solid_var(--ih-border)] [&_h2]:m-[0] [&_h2]:text-[var(--ih-text-bright)] [&_h2]:text-[12px] [&_h2]:font-bold [&_h2]:tracking-[0.1em] [&_h2]:uppercase audio-wizard__header">
-        <h2>Test &amp; recommend</h2>
-        <button
-          type="button"
-          className="w-[36px] h-[36px] [border:1px_solid_var(--ih-border-strong)] rounded-[var(--ih-radius)] [background:var(--ih-panel-raised)] text-[var(--ih-text)] [font:inherit] text-[16px] cursor-pointer audio-wizard__close"
+      <div className="flex items-center justify-between gap-[8px] border-b border-[var(--ab-line)] pb-[5px] audio-wizard__header">
+        <h2 className="m-0 text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--ab-text-bright)]">
+          Test &amp; recommend
+        </h2>
+        <AbIconButton
+          label="Close"
+          help="Close the audio setup recommendation without applying it."
           data-testid="audio-wizard-dismiss"
-          aria-label="Close"
           disabled={busy}
           onClick={() => {
             onDismiss?.();
           }}
         >
           ×
-        </button>
+        </AbIconButton>
       </div>
 
       {busy && wizard === null ? (
-        <p data-testid="audio-wizard-busy">
+        <p
+          className="m-0 text-[10px] text-[var(--ab-muted)]"
+          data-testid="audio-wizard-busy"
+        >
           Testing the soundcard at 64, 96 and 128 frames…
         </p>
       ) : null}
@@ -51,7 +56,7 @@ export function AudioSetupDialog({
       {wizard !== null && wizard.valid ? (
         <>
           <p
-            className="m-[0] text-[var(--ih-text)] text-[13px] [&_strong]:text-[var(--ih-accent-bright)] audio-wizard__summary"
+            className="m-0 text-[11px] leading-[1.35] text-[var(--ab-text)] [&_strong]:text-[var(--ab-orange-bright)] audio-wizard__summary"
             data-testid="audio-wizard-summary"
           >
             <strong>{wizard.deviceName}</strong> ·{" "}
@@ -60,7 +65,7 @@ export function AudioSetupDialog({
             · {formatMs(wizard.latencyMs)} ms
           </p>
 
-          <table className="w-[100%] [border-collapse:collapse] [font-family:var(--ih-mono)] text-[12px] [font-variant-numeric:tabular-nums] [&_th]:[border-bottom:1px_solid_var(--ih-border)] [&_th]:p-[4px_6px] [&_th]:text-left [&_td]:[border-bottom:1px_solid_var(--ih-border)] [&_td]:p-[4px_6px] [&_td]:text-left [&_th]:text-[var(--ih-muted)] [&_th]:text-[10px] [&_th]:tracking-[0.08em] [&_th]:uppercase [&_tr[data-recommended=true]_td]:[background:var(--ih-accent-soft)] [&_tr[data-recommended=true]_td]:text-[var(--ih-accent-bright)] [&_tr[data-stable=false]_td:nth-child(4)]:text-[var(--ih-warning)] audio-wizard__table">
+          <table className="w-full border-collapse [font-family:var(--ih-mono)] text-[10px] [font-variant-numeric:tabular-nums] [&_th]:border-b [&_th]:border-[var(--ab-line)] [&_th]:px-[5px] [&_th]:py-[3px] [&_th]:text-left [&_th]:text-[9px] [&_th]:font-bold [&_th]:uppercase [&_th]:tracking-[0.08em] [&_th]:text-[var(--ab-muted)] [&_td]:border-b [&_td]:border-[var(--ab-line)] [&_td]:px-[5px] [&_td]:py-[3px] [&_td]:text-left [&_tr[data-recommended=true]_td]:bg-[var(--ih-accent-soft)] [&_tr[data-recommended=true]_td]:text-[var(--ab-orange-bright)] [&_tr[data-stable=false]_td:nth-child(4)]:text-[var(--ab-yellow)] audio-wizard__table">
             <thead>
               <tr>
                 <th>Rate</th>
@@ -97,22 +102,23 @@ export function AudioSetupDialog({
           </table>
 
           <p
-            className="m-[0] text-[var(--ih-muted)] text-[12px] leading-[1.45] audio-wizard__tradeoff"
+            className="m-0 text-[10px] leading-[1.35] text-[var(--ab-muted)] audio-wizard__tradeoff"
             data-testid="audio-wizard-tradeoff"
           >
             {wizard.tradeoff}
           </p>
 
           {wizard.measuredMs > 0 ? (
-            <p className="text-[var(--ih-muted)] text-[11px] audio-settings__muted">
+            <p className="m-0 text-[9px] text-[var(--ab-muted)] audio-settings__muted">
               Measured loopback round trip: {formatMs(wizard.measuredMs)} ms
             </p>
           ) : null}
 
-          <div className="flex flex-wrap gap-[var(--ih-space-1)] [&_button]:inline-flex [&_button]:min-h-[44px] [&_button]:items-center [&_button]:justify-center [&_button]:gap-[var(--ih-space-1)] [&_button]:[border:1px_solid_var(--ih-border-strong)] [&_button]:rounded-[var(--ih-radius)] [&_button]:p-[0_10px] [&_button]:[background:var(--ih-panel-raised)] [&_button]:text-[var(--ih-text)] [&_button]:[font:inherit] [&_button]:text-[12px] [&_button]:font-semibold [&_button]:cursor-pointer [&_button]:[touch-action:manipulation] [&_button:disabled]:[cursor:progress] [&_button:disabled]:opacity-[0.55] audio-wizard__actions">
-            <button
-              type="button"
-              className="[.audio-wizard\_\_actions_&]:[border-color:var(--ih-accent)] [.audio-wizard\_\_actions_&]:[background:var(--ih-accent-soft)] [.audio-wizard\_\_actions_&]:text-[var(--ih-accent-bright)] audio-wizard__apply"
+          <div className="flex flex-wrap gap-[4px] audio-wizard__actions">
+            <AbButton
+              variant="active"
+              className="font-bold disabled:cursor-progress audio-wizard__apply"
+              help="Apply the recommended sample rate and buffer size."
               data-testid="audio-wizard-apply"
               disabled={busy || onApply === undefined}
               onClick={() => {
@@ -121,9 +127,9 @@ export function AudioSetupDialog({
             >
               {busy ? <Spinner label="Applying the audio setup" /> : null}
               {busy ? "Applying…" : "Apply"}
-            </button>
-            <button
-              type="button"
+            </AbButton>
+            <AbButton
+              help="Dismiss the recommendation without changing audio settings."
               data-testid="audio-wizard-cancel"
               disabled={busy}
               onClick={() => {
@@ -131,7 +137,7 @@ export function AudioSetupDialog({
               }}
             >
               Cancel
-            </button>
+            </AbButton>
           </div>
         </>
       ) : null}

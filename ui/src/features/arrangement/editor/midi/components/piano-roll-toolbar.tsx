@@ -69,7 +69,7 @@ export function PianoRollToolbar({
 }: PianoRollToolbarProps): ReactElement {
   return (
     <div
-      className="flex flex-none flex-wrap items-center gap-[4px_8px] p-[4px_10px_6px] [border-top:1px_solid_rgb(0_0_0_/_20%)] [background:#242424] midi-piano-roll__toolbar"
+      className="flex min-h-[26px] flex-none flex-wrap items-center gap-x-[6px] gap-y-[2px] border-b border-[var(--ab-line)] bg-[var(--ab-stage)] px-[6px] py-[2px] midi-piano-roll__toolbar"
       data-testid="piano-roll-toolbar"
       role="toolbar"
       aria-label="Piano roll tools"

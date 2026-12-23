@@ -1,5 +1,7 @@
 import type { ReactElement } from "react";
 
+import { AB_BUTTON, cx } from "../../../../../ui";
+
 interface AudioEditToolsProps {
   readonly editingLocked: boolean;
   readonly canUndo: boolean;
@@ -23,14 +25,15 @@ export function AudioEditTools({
 }: AudioEditToolsProps): ReactElement {
   return (
     <div
-      className="inline-flex flex-wrap items-center gap-[4px] min-w-[0] p-[2px_6px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] [background:var(--ih-inset)] audio-waveform-editor__tool-group"
+      className="inline-flex min-w-[0] flex-wrap items-center gap-[4px] border-r border-[var(--ab-line)] pr-[6px] last:border-r-0 last:pr-0 audio-waveform-editor__tool-group"
       role="group"
       aria-label="Clip edit actions"
     >
       <button
         type="button"
-        className="min-h-[23px] p-[1px_7px] [border:1px_solid_var(--ih-border-strong)] rounded-[4px] [background:var(--ih-panel-raised)] text-[var(--ih-text)] [font:inherit] text-[10px] font-semibold cursor-pointer [&:hover:not(:disabled)]:[border-color:var(--ih-accent)] [&:hover:not(:disabled)]:text-[var(--ih-text-bright)] [&:focus-visible]:[outline:2px_solid_var(--ih-accent)] [&:focus-visible]:outline-offset-[1px] [&:disabled]:opacity-[0.4] [&:disabled]:cursor-not-allowed [.audio-waveform-editor\_\_placeholder_&]:pointer-events-auto audio-waveform-editor__button"
+        className={cx(AB_BUTTON, "audio-waveform-editor__button")}
         data-testid="audio-editor-split"
+        data-help="Split the selected audio clip at the playhead."
         title="Split audio clip at the playhead (Ctrl/Cmd+E)"
         disabled={editingLocked}
         onClick={onSplit}
@@ -39,8 +42,9 @@ export function AudioEditTools({
       </button>
       <button
         type="button"
-        className="min-h-[23px] p-[1px_7px] [border:1px_solid_var(--ih-border-strong)] rounded-[4px] [background:var(--ih-panel-raised)] text-[var(--ih-text)] [font:inherit] text-[10px] font-semibold cursor-pointer [&:hover:not(:disabled)]:[border-color:var(--ih-accent)] [&:hover:not(:disabled)]:text-[var(--ih-text-bright)] [&:focus-visible]:[outline:2px_solid_var(--ih-accent)] [&:focus-visible]:outline-offset-[1px] [&:disabled]:opacity-[0.4] [&:disabled]:cursor-not-allowed [.audio-waveform-editor\_\_placeholder_&]:pointer-events-auto audio-waveform-editor__button"
+        className={cx(AB_BUTTON, "audio-waveform-editor__button")}
         data-testid="audio-editor-duplicate"
+        data-help="Duplicate the selected audio clip."
         title="Duplicate selected clip (Ctrl/Cmd+D)"
         disabled={editingLocked}
         onClick={onDuplicate}
@@ -49,8 +53,12 @@ export function AudioEditTools({
       </button>
       <button
         type="button"
-        className="min-h-[23px] p-[1px_7px] [border:1px_solid_var(--ih-border-strong)] rounded-[4px] [background:var(--ih-panel-raised)] text-[var(--ih-text)] [font:inherit] text-[10px] font-semibold cursor-pointer [&:hover:not(:disabled)]:[border-color:var(--ih-accent)] [&:hover:not(:disabled)]:text-[var(--ih-text-bright)] [&:focus-visible]:[outline:2px_solid_var(--ih-accent)] [&:focus-visible]:outline-offset-[1px] [&:disabled]:opacity-[0.4] [&:disabled]:cursor-not-allowed [.audio-waveform-editor\_\_placeholder_&]:pointer-events-auto audio-waveform-editor__button [&:hover:not(:disabled)]:[border-color:#e05d5d] [&:hover:not(:disabled)]:text-[#f2c4c4] audio-waveform-editor__button--danger"
+        className={cx(
+          AB_BUTTON,
+          "audio-waveform-editor__button audio-waveform-editor__button--danger",
+        )}
         data-testid="audio-editor-delete"
+        data-help="Delete the selected audio clip from the arrangement."
         title="Delete selected clip (Delete/Backspace)"
         disabled={editingLocked}
         onClick={onDelete}
@@ -59,8 +67,9 @@ export function AudioEditTools({
       </button>
       <button
         type="button"
-        className="min-h-[23px] p-[1px_7px] [border:1px_solid_var(--ih-border-strong)] rounded-[4px] [background:var(--ih-panel-raised)] text-[var(--ih-text)] [font:inherit] text-[10px] font-semibold cursor-pointer [&:hover:not(:disabled)]:[border-color:var(--ih-accent)] [&:hover:not(:disabled)]:text-[var(--ih-text-bright)] [&:focus-visible]:[outline:2px_solid_var(--ih-accent)] [&:focus-visible]:outline-offset-[1px] [&:disabled]:opacity-[0.4] [&:disabled]:cursor-not-allowed [.audio-waveform-editor\_\_placeholder_&]:pointer-events-auto audio-waveform-editor__button"
+        className={cx(AB_BUTTON, "audio-waveform-editor__button")}
         data-testid="audio-editor-undo"
+        data-help="Undo the last arrangement edit."
         title="Undo (Ctrl/Cmd+Z)"
         disabled={editingLocked || !canUndo}
         onClick={onUndo}
@@ -69,8 +78,9 @@ export function AudioEditTools({
       </button>
       <button
         type="button"
-        className="min-h-[23px] p-[1px_7px] [border:1px_solid_var(--ih-border-strong)] rounded-[4px] [background:var(--ih-panel-raised)] text-[var(--ih-text)] [font:inherit] text-[10px] font-semibold cursor-pointer [&:hover:not(:disabled)]:[border-color:var(--ih-accent)] [&:hover:not(:disabled)]:text-[var(--ih-text-bright)] [&:focus-visible]:[outline:2px_solid_var(--ih-accent)] [&:focus-visible]:outline-offset-[1px] [&:disabled]:opacity-[0.4] [&:disabled]:cursor-not-allowed [.audio-waveform-editor\_\_placeholder_&]:pointer-events-auto audio-waveform-editor__button"
+        className={cx(AB_BUTTON, "audio-waveform-editor__button")}
         data-testid="audio-editor-redo"
+        data-help="Redo the last undone arrangement edit."
         title="Redo (Ctrl/Cmd+Y)"
         disabled={editingLocked || !canRedo}
         onClick={onRedo}
@@ -78,12 +88,13 @@ export function AudioEditTools({
         Redo
       </button>
       <label
-        className="inline-flex items-center gap-[3px] text-[var(--ih-dim)] text-[10px] whitespace-nowrap [&_input]:w-[13px] [&_input]:h-[13px] [&_input]:m-[0] [&_input]:[accent-color:var(--ih-accent)] audio-waveform-editor__check"
+        className="inline-flex items-center gap-[3px] text-[10px] text-[var(--ab-dim)] whitespace-nowrap [&_input]:m-0 [&_input]:h-[12px] [&_input]:w-[12px] [&_input]:[accent-color:var(--ab-orange)] audio-waveform-editor__check"
         title="Audio clips do not loop in V1 — the audio clip model has no loop length"
       >
         <input
           type="checkbox"
           data-testid="audio-editor-loop"
+          data-help="Audio clips do not loop in this version."
           checked={false}
           disabled
           readOnly

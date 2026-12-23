@@ -6,27 +6,26 @@ export function InsertChainSkeleton(): ReactElement {
   return (
     <>
       <ol
-        className="flex flex-none gap-[var(--ih-space-2)] m-[0] p-[0] [list-style:none] instrument__inserts"
+        className="flex flex-none gap-[2px] m-[0] p-[0] [list-style:none] instrument__inserts"
         data-testid="fx-loading"
         aria-busy="true"
       >
         {[0, 1].map((index) => (
           <li
-            className="flex flex-none w-[288px] h-full min-h-0 flex-col gap-[var(--ih-space-1)] p-[10px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius)] [background:var(--ih-panel-raised)] shadow-[var(--ih-shadow)] max-[720px]:basis-[240px] max-[720px]:w-[240px]  instrument__insert pointer-events-none instrument__insert--skeleton"
+            className="flex flex-none w-[264px] h-full min-h-0 flex-col [border:1px_solid_var(--ab-line)] [background:var(--ih-panel-raised)] max-[720px]:basis-[240px] max-[720px]:w-[240px] instrument__insert pointer-events-none instrument__insert--skeleton"
             key={index}
             aria-hidden="true"
           >
-            <div className="flex items-center gap-[var(--ih-space-1)] min-w-[0] instrument__insert-head">
-              <Skeleton width="1.2rem" height="0.8rem" />
-              <Skeleton width="5rem" height="0.8rem" />
-              <Skeleton width="3.5rem" height="0.8rem" />
+            <div className="flex h-[22px] flex-none items-center gap-[4px] px-[6px] [border-bottom:1px_solid_var(--ab-line)] [background:var(--ab-stage)] instrument__insert-head">
+              <Skeleton width="1rem" height="0.5rem" radius={0} />
+              <Skeleton width="4rem" height="0.5rem" radius={0} />
+              <Skeleton width="2.5rem" height="0.5rem" radius={0} />
             </div>
-            <Skeleton width="70%" height="0.9rem" />
-            <div className="flex flex-wrap gap-[var(--ih-space-1)_var(--ih-space-2)] instrument__insert-meta">
-              <Skeleton width="3.5rem" height="0.7rem" />
-              <Skeleton width="3rem" height="0.7rem" />
+            <div className="flex flex-col gap-[4px] p-[6px] instrument__insert-meta">
+              <Skeleton width="70%" height="0.5rem" radius={0} />
+              <Skeleton width="50%" height="0.5rem" radius={0} />
+              <Skeleton width="100%" height="1.25rem" radius={0} />
             </div>
-            <Skeleton width="100%" height="2rem" radius="6px" />
           </li>
         ))}
       </ol>

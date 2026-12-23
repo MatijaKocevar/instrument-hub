@@ -58,7 +58,7 @@ export function ArrangementTrackControls({
 
   return (
     <div
-      className="flex flex-col gap-[4px] min-w-[0] pt-[4px] [border-top:1px_solid_var(--ih-border)] arrangement-track-controls"
+      className="flex min-w-[0] flex-col gap-[4px] border-t border-[var(--ab-line)] pt-[4px] arrangement-track-controls"
       data-testid="arrangement-track-controls"
       data-track-index={track.index}
       data-track-id={track.id}
@@ -101,10 +101,11 @@ export function ArrangementTrackControls({
 
       {sharedWith.length > 0 ? (
         <span
-          className="flex-auto min-w-[0] overflow-hidden text-[#e2bf74] text-[9px] leading-[1.1] text-ellipsis whitespace-nowrap arrangement-shared"
+          className="min-w-[0] flex-auto overflow-hidden text-ellipsis whitespace-nowrap text-[9px] leading-[1.1] text-[var(--ab-orange-bright)] arrangement-shared"
           data-testid="arrangement-shared-route"
           data-track-index={track.index}
           title={`Shared route with ${sharedWith.join(", ")}`}
+          data-help="This track shares its MIDI input route with other tracks."
         >
           {sharedWith.length === 1
             ? `Shared with ${sharedWith[0] ?? "another track"}`

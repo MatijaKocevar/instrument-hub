@@ -5,6 +5,7 @@ import type {
   ControlMidiInput,
   ControlMidiInputUpdate,
 } from "../../../api/client";
+import { AbButton, AbInput } from "../../../ui";
 import { midiGridLabel, midiGridPadCount } from "../utils/model";
 
 interface MidiGridControlsProps {
@@ -35,14 +36,15 @@ export function MidiGridControls({
 
   return (
     <div
-      className="col-[1_/_-1] flex flex-wrap items-center gap-[var(--ih-space-1)_var(--ih-space-2)] mt-[1px] pt-[var(--ih-space-1)] [border-top:1px_solid_var(--ih-border)] midi__grid"
+      className="col-[1_/_-1] mt-[2px] flex flex-wrap items-center gap-[4px_6px] border-t border-[var(--ab-line)] pt-[5px] midi__grid"
       data-testid="midi-grid-controls"
       data-id={input.id}
       data-learn-active={learning ? "true" : "false"}
     >
-      <label className="inline-flex items-center gap-[var(--ih-space-1)] text-[var(--ih-muted)] text-[11px] [&_input]:w-[4.4rem] [&_input]:min-h-[32px] [&_input]:[border:1px_solid_var(--ih-border)] [&_input]:rounded-[var(--ih-radius-sm)] [&_input]:p-[0_6px] [&_input]:[background:var(--ih-inset)] [&_input]:text-[var(--ih-text-bright)] [&_input]:[font:inherit] [&_input]:[font-family:var(--ih-mono)] [&_input]:text-[12px] [&_input:focus-visible]:[outline:2px_solid_var(--ih-accent)] [&_input:focus-visible]:outline-offset-[1px] midi__grid-field">
+      <label className="inline-flex items-center gap-[5px] text-[9px] font-bold uppercase tracking-[0.06em] text-[var(--ab-muted)] midi__grid-field">
         <span>Note base</span>
-        <input
+        <AbInput
+          className="w-[4.4rem] [font-family:var(--ih-mono)] [font-variant-numeric:tabular-nums]"
           type="number"
           min={0}
           max={midiGridPadCount}
@@ -50,16 +52,16 @@ export function MidiGridControls({
           value={base}
           disabled={busy || learning}
           data-testid="midi-grid-base"
+          data-help="Set the lowest MIDI note for pad 0, or leave blank to use learned notes."
           onChange={(event) => {
             setBase(event.currentTarget.value);
           }}
         />
       </label>
 
-      <button
-        className="min-h-[32px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] p-[0_8px] [background:var(--ih-panel-raised)] text-[var(--ih-text)] [font:inherit] text-[12px] cursor-pointer [touch-action:manipulation] [&:disabled]:cursor-not-allowed [&:disabled]:opacity-[0.5] [&:focus-visible]:[outline:2px_solid_var(--ih-accent)] [&:focus-visible]:outline-offset-[1px] midi__mini"
-        type="button"
+      <AbButton
         data-testid="midi-grid-base-apply"
+        data-help="Apply this note base to the pad grid."
         disabled={busy || learning || !valid || onChange === undefined}
         onClick={() => {
           onChange?.({
@@ -69,13 +71,18 @@ export function MidiGridControls({
         }}
       >
         Apply
-      </button>
+      </AbButton>
 
-      <button
-        className="min-h-[32px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] p-[0_8px] [background:var(--ih-panel-raised)] text-[var(--ih-text)] [font:inherit] text-[12px] cursor-pointer [touch-action:manipulation] [&:disabled]:cursor-not-allowed [&:disabled]:opacity-[0.5] [&:focus-visible]:[outline:2px_solid_var(--ih-accent)] [&:focus-visible]:outline-offset-[1px] midi__mini [border-color:var(--ih-accent)] [background:var(--ih-accent-soft)] text-[var(--ih-accent-bright)] midi__mini--accent"
-        type="button"
+      <AbButton
+        variant={learning ? "active" : "default"}
+        className="midi__mini midi__mini--accent"
         data-testid="midi-grid-learn"
         data-active={learning ? "true" : "false"}
+        data-help={
+          learning
+            ? "Stop learning pad notes and keep the notes learned so far."
+            : "Learn 64 pad notes by pressing the pads from bottom-left to top-right."
+        }
         disabled={busy || onChange === undefined}
         onClick={() => {
           onChange?.({
@@ -89,10 +96,10 @@ export function MidiGridControls({
           : input.learnedNotes >= midiGridPadCount
             ? "Re-learn"
             : "Learn"}
-      </button>
+      </AbButton>
 
       <span
-        className="text-[var(--ih-accent-bright)] [font-family:var(--ih-mono)] text-[11px] [font-variant-numeric:tabular-nums] midi__grid-status"
+        className="text-[9px] text-[var(--ab-orange-bright)] [font-family:var(--ih-mono)] [font-variant-numeric:tabular-nums] midi__grid-status"
         data-testid="midi-grid-status"
         data-learned={input.learnedNotes}
       >
@@ -101,7 +108,7 @@ export function MidiGridControls({
 
       {learning ? (
         <span
-          className="basis-[100%] text-[var(--ih-muted)] text-[11px] midi__grid-hint"
+          className="basis-full text-[9px] text-[var(--ab-muted)] midi__grid-hint"
           data-testid="midi-grid-hint"
         >
           Press the 64 pads from bottom-left to top-right.

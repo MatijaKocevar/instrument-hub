@@ -1,6 +1,7 @@
 import type { ChangeEvent, ReactElement } from "react";
 
 import type { ControlAudioPatch, ControlAudioState } from "../../../api/client";
+import { AbSelect } from "../../../ui";
 import { formatSampleRate } from "../utils/model";
 
 function uniqueSorted(values: number[], current: number): number[] {
@@ -10,6 +11,9 @@ function uniqueSorted(values: number[], current: number): number[] {
 
   return [...new Set(numbers)].sort((a, b) => a - b);
 }
+
+const CONTROL_FIELD =
+  "flex min-w-0 flex-col gap-[2px] text-[9px] font-bold uppercase tracking-[0.06em] text-[var(--ab-muted)] audio-settings__control";
 
 interface DeviceControlsProps {
   readonly audio: ControlAudioState;
@@ -27,11 +31,13 @@ export function DeviceControls({
   const disabled = busy || onChange === undefined;
 
   return (
-    <div className="grid grid-cols-[repeat(auto-fit,_minmax(10.5rem,_1fr))] gap-[var(--ih-space-2)] [.audio-settings\_\_panel_&]:grid-cols-[repeat(auto-fit,_minmax(9rem,_1fr))] audio-settings__controls">
-      <label className="flex flex-col gap-[var(--ih-space-1)] text-[var(--ih-muted)] text-[12px] [&_select]:w-[100%] [&_select]:min-h-[44px] [&_select]:[border:1px_solid_var(--ih-border)] [&_select]:rounded-[var(--ih-radius)] [&_select]:p-[0_8px] [&_select]:[background:var(--ih-inset)] [&_select]:text-[var(--ih-text-bright)] [&_select]:[font:inherit] [&_select]:text-[13px] [&_select]:[touch-action:manipulation] [&_select:focus-visible]:[border-color:var(--ih-accent)] [.audio-settings\_\_panel_&]:min-w-[0] audio-settings__control">
+    <div className="grid grid-cols-[repeat(auto-fit,_minmax(10.5rem,_1fr))] gap-[8px] [.audio-settings__panel_&]:grid-cols-[repeat(auto-fit,_minmax(9rem,_1fr))] audio-settings__controls">
+      <label className={CONTROL_FIELD}>
         <span>Device type</span>
-        <select
+        <AbSelect
+          className="w-full"
           data-testid="device-type-select"
+          data-help="Choose the audio backend used for output."
           value={audio.deviceType}
           disabled={disabled}
           onChange={(event: ChangeEvent<HTMLSelectElement>) => {
@@ -43,13 +49,15 @@ export function DeviceControls({
               {type}
             </option>
           ))}
-        </select>
+        </AbSelect>
       </label>
 
-      <label className="flex flex-col gap-[var(--ih-space-1)] text-[var(--ih-muted)] text-[12px] [&_select]:w-[100%] [&_select]:min-h-[44px] [&_select]:[border:1px_solid_var(--ih-border)] [&_select]:rounded-[var(--ih-radius)] [&_select]:p-[0_8px] [&_select]:[background:var(--ih-inset)] [&_select]:text-[var(--ih-text-bright)] [&_select]:[font:inherit] [&_select]:text-[13px] [&_select]:[touch-action:manipulation] [&_select:focus-visible]:[border-color:var(--ih-accent)] [.audio-settings\_\_panel_&]:min-w-[0] audio-settings__control">
+      <label className={CONTROL_FIELD}>
         <span>Sample rate</span>
-        <select
+        <AbSelect
+          className="w-full"
           data-testid="sample-rate-select"
+          data-help="Choose the engine sample rate. Higher rates lower latency at a higher CPU cost."
           value={audio.sampleRate}
           disabled={disabled}
           onChange={(event: ChangeEvent<HTMLSelectElement>) => {
@@ -61,13 +69,15 @@ export function DeviceControls({
               {formatSampleRate(rate)}
             </option>
           ))}
-        </select>
+        </AbSelect>
       </label>
 
-      <label className="flex flex-col gap-[var(--ih-space-1)] text-[var(--ih-muted)] text-[12px] [&_select]:w-[100%] [&_select]:min-h-[44px] [&_select]:[border:1px_solid_var(--ih-border)] [&_select]:rounded-[var(--ih-radius)] [&_select]:p-[0_8px] [&_select]:[background:var(--ih-inset)] [&_select]:text-[var(--ih-text-bright)] [&_select]:[font:inherit] [&_select]:text-[13px] [&_select]:[touch-action:manipulation] [&_select:focus-visible]:[border-color:var(--ih-accent)] [.audio-settings\_\_panel_&]:min-w-[0] audio-settings__control">
+      <label className={CONTROL_FIELD}>
         <span>Buffer size</span>
-        <select
+        <AbSelect
+          className="w-full"
           data-testid="buffer-size-select"
+          data-help="Choose the audio block size in frames. Smaller buffers reduce latency."
           value={audio.bufferSize}
           disabled={disabled}
           onChange={(event: ChangeEvent<HTMLSelectElement>) => {
@@ -79,7 +89,7 @@ export function DeviceControls({
               {size} frames
             </option>
           ))}
-        </select>
+        </AbSelect>
       </label>
     </div>
   );

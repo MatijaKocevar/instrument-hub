@@ -2,6 +2,7 @@ import type { ArrangementTrackPatch } from "../../api/arrangement";
 import type { ControlArrangementSnapshot } from "../../api/client";
 import { clampSnapTicks } from "../../features/arrangement";
 import { ctx } from "../runtime/action-context";
+import { applyPendingArrangementEdits } from "./arrangement-edit";
 import { failureToast, messageOf } from "../utils/errors";
 
 interface PendingTrackPatch {
@@ -93,7 +94,7 @@ export async function loadArrangement(): Promise<boolean> {
 
       ctx().patch({
         arrangement: applyTrackPatches(
-          accepted,
+          applyPendingArrangementEdits(accepted),
           _pendingTrackPatches,
           projectAtStart,
         ),

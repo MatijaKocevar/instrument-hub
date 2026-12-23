@@ -44,13 +44,19 @@ export function PianoRollContextMenu({
     shortcut: string,
     disabled: boolean,
     action: () => void,
+    help: string,
     danger = false,
   ): ReactElement => (
     <button
       type="button"
-      className={`flex items-center justify-between gap-[12px] p-[5px_7px] [border:0] rounded-[3px] [background:transparent] text-[var(--ih-text)] [font:inherit] text-[11px] text-left cursor-pointer [&:hover:not(:disabled)]:[background:var(--ih-panel-hover)] [&:hover:not(:disabled)]:text-[var(--ih-text-bright)] [&:hover:not(:disabled)]:outline-none [&:focus-visible]:[background:var(--ih-panel-hover)] [&:focus-visible]:text-[var(--ih-text-bright)] [&:focus-visible]:outline-none [&:disabled]:opacity-[0.4] [&:disabled]:cursor-not-allowed clip-menu__item${danger ? " [&:hover:not(:disabled)]:[background:var(--ih-danger-soft)] [&:hover:not(:disabled)]:text-[#f2c4c4] clip-menu__item--danger" : ""}`}
+      className={`flex h-[21px] w-[100%] items-center justify-between gap-[12px] border-0 bg-transparent px-[8px] text-left text-[11px] text-[var(--ab-text)] cursor-pointer focus-visible:outline-none disabled:opacity-40 disabled:cursor-not-allowed clip-menu__item ${
+        danger
+          ? "hover:bg-[var(--ih-danger-soft)] hover:text-[var(--ih-danger-text)] focus-visible:bg-[var(--ih-danger-soft)] focus-visible:text-[var(--ih-danger-text)] clip-menu__item--danger"
+          : "hover:bg-[var(--ab-selected)] hover:text-[var(--ab-text-bright)] focus-visible:bg-[var(--ab-selected)] focus-visible:text-[var(--ab-text-bright)]"
+      }`}
       role="menuitem"
       data-testid={testId}
+      data-help={help}
       disabled={disabled}
       onClick={() => {
         action();
@@ -59,7 +65,7 @@ export function PianoRollContextMenu({
     >
       <span>{label}</span>
       {shortcut.length > 0 ? (
-        <span className="text-[var(--ih-dim)] [font-family:var(--ih-mono)] text-[9px] clip-menu__shortcut">
+        <span className="text-[9px] text-[var(--ab-dim)] [font-family:var(--ih-mono)] clip-menu__shortcut">
           {shortcut}
         </span>
       ) : null}
@@ -69,7 +75,7 @@ export function PianoRollContextMenu({
   return (
     <div
       ref={floating.ref}
-      className="fixed z-[40] flex flex-col min-w-[190px] p-[4px] [border:1px_solid_var(--ih-border-strong)] rounded-[var(--ih-radius-sm)] [background:var(--ih-panel-raised)] shadow-[var(--ih-popover-shadow)] clip-menu"
+      className="fixed z-[40] flex min-w-[190px] flex-col border border-[var(--ab-line)] bg-[var(--ab-row)] py-[2px] clip-menu"
       role="menu"
       aria-label={menu.kind === "note" ? "Note actions" : "Grid actions"}
       data-testid="piano-roll-context-menu"
@@ -85,7 +91,7 @@ export function PianoRollContextMenu({
       }}
     >
       <div
-        className="p-[4px_7px_5px] [border-bottom:1px_solid_var(--ih-border)] text-[var(--ih-muted)] text-[9px] font-bold tracking-[0.06em] uppercase clip-menu__header"
+        className="flex h-[20px] items-center border-b border-[var(--ab-line)] px-[8px] text-[9px] font-bold uppercase tracking-[0.06em] text-[var(--ab-muted)] clip-menu__header"
         data-testid="piano-roll-menu-header"
       >
         {menu.kind === "note"
@@ -104,9 +110,10 @@ export function PianoRollContextMenu({
             "Alt+drag",
             editingLocked,
             onDuplicate,
+            "Duplicate the selected notes.",
           )}
           <div
-            className="h-[1px] m-[3px_4px] [background:var(--ih-border)] clip-menu__separator"
+            className="m-[3px_4px] h-[1px] bg-[var(--ab-line)] clip-menu__separator"
             role="separator"
           />
           {item(
@@ -117,6 +124,7 @@ export function PianoRollContextMenu({
             "Del",
             editingLocked,
             onDelete,
+            "Delete the selected notes from the clip.",
             true,
           )}
         </>
@@ -130,6 +138,7 @@ export function PianoRollContextMenu({
             () => {
               onAddAt(menu.tick, menu.pitch);
             },
+            "Add a note at this pitch and time position.",
           )}
         </>
       )}

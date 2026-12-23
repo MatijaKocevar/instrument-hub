@@ -1,6 +1,6 @@
 const MAX_COLOUR_INDEX = 15;
 
-export const EMPTY_COLOUR = "#64748b";
+export const EMPTY_COLOUR = "#6b6b6b";
 
 export function clampColourIndex(index: number): number {
   if (!Number.isInteger(index)) return 0;
@@ -9,14 +9,14 @@ export function clampColourIndex(index: number): number {
 }
 
 export const TRACK_COLOURS = [
-  "#ff6b00",
-  "#6a00ff",
-  "#ff2d6f",
-  "#00a88f",
-  "#ff00c8",
-  "#a16207",
-  "#e5e7eb",
-  "#7e22ce",
+  "#5480e4",
+  "#ffa529",
+  "#87ff67",
+  "#5480e4",
+  "#ffa529",
+  "#87ff67",
+  "#9a6be0",
+  "#27c7bd",
 ] as const;
 
 export function trackColourForIndex(index: number): string {
@@ -28,4 +28,26 @@ export function trackColourForIndex(index: number): string {
         TRACK_COLOURS.length
     ] ?? TRACK_COLOURS[0]
   );
+}
+
+function channelByte(hex: string, offset: number): number {
+  const value = Number.parseInt(hex.slice(offset, offset + 2), 16);
+
+  return Number.isFinite(value) ? value : 0;
+}
+
+function linearChannel(value: number): number {
+  const unit = value / 255;
+
+  return unit <= 0.04045 ? unit / 12.92 : ((unit + 0.055) / 1.055) ** 2.4;
+}
+
+export function headerTextColour(background: string): string {
+  const hex = background.startsWith("#") ? background : `#${background}`;
+  const luminance =
+    0.2126 * linearChannel(channelByte(hex, 1)) +
+    0.7152 * linearChannel(channelByte(hex, 3)) +
+    0.0722 * linearChannel(channelByte(hex, 5));
+
+  return luminance > 0.179 ? "#141414" : "#f3f3f3";
 }

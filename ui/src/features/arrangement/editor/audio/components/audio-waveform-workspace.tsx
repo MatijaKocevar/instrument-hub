@@ -10,6 +10,7 @@ import {
   buildWaveformColumns,
   type PeakSanitization,
 } from "../../../utils/audio-waveform";
+import { safeClipColour } from "../../../utils/arrangement-model";
 import { tickToX } from "../../midi/utils/midi-roll-geometry";
 import type { TimeSignature } from "../../../utils/timeline-model";
 import type { AudioWaveState } from "../utils/audio-wave-state";
@@ -72,11 +73,11 @@ export function AudioWaveformWorkspace({
     () =>
       ({
         backgroundImage: [
-          "linear-gradient(to right, rgba(255,255,255,0.22) 1px, transparent 1px)",
-          "linear-gradient(to right, rgba(255,255,255,0.1) 1px, transparent 1px)",
+          "linear-gradient(to right, rgba(0,0,0,0.45) 1px, transparent 1px)",
+          "linear-gradient(to right, rgba(0,0,0,0.24) 1px, transparent 1px)",
           ...(metrics.showGrid
             ? [
-                "linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px)",
+                "linear-gradient(to right, rgba(0,0,0,0.13) 1px, transparent 1px)",
               ]
             : []),
         ].join(","),
@@ -130,6 +131,7 @@ export function AudioWaveformWorkspace({
         );
   const channelShort =
     asset?.channels === 1 ? "M" : asset?.channels === 2 ? "L/R" : "";
+  const waveColour = safeClipColour(clip.colour, "var(--ab-blue)");
 
   return (
     <div
@@ -137,12 +139,12 @@ export function AudioWaveformWorkspace({
       data-testid="audio-editor-workspace"
     >
       <div
-        className="flex flex-col items-center justify-center gap-[3px] min-w-[0] [border-right:1px_solid_var(--ih-border)] [background:linear-gradient(180deg,_#262626_0%,_#202020_100%)] text-[var(--ih-muted)] text-[9px] font-bold tracking-[0.06em] uppercase select-none [border-bottom:1px_solid_var(--ih-border)] audio-waveform-editor__corner"
+        className="flex min-w-[0] flex-col items-center justify-center gap-[3px] border-r border-b border-[var(--ab-line)] bg-[var(--ab-stage)] text-[9px] font-bold uppercase tracking-[0.06em] text-[var(--ab-muted)] select-none audio-waveform-editor__corner"
         aria-hidden="true"
       >
         Time
       </div>
-      <div className="relative min-w-[0] overflow-hidden [border-bottom:1px_solid_var(--ih-border)] [background:linear-gradient(180deg,_#242424_0%,_#1f1f1f_100%)] audio-waveform-editor__ruler-viewport">
+      <div className="relative min-w-[0] overflow-hidden border-b border-[var(--ab-line)] bg-[var(--ab-stage)] audio-waveform-editor__ruler-viewport">
         <div
           className="relative h-[100%] [will-change:transform] audio-waveform-editor__ruler-content"
           style={{
@@ -166,14 +168,14 @@ export function AudioWaveformWorkspace({
       </div>
 
       <div
-        className="flex flex-col items-center justify-center gap-[3px] min-w-[0] [border-right:1px_solid_var(--ih-border)] [background:linear-gradient(180deg,_#262626_0%,_#202020_100%)] text-[var(--ih-muted)] text-[9px] font-bold tracking-[0.06em] uppercase select-none [border-top:0] audio-waveform-editor__gutter"
+        className="flex min-w-[0] flex-col items-center justify-center gap-[3px] border-r border-[var(--ab-line)] bg-[var(--ab-stage)] text-[9px] font-bold uppercase tracking-[0.06em] text-[var(--ab-muted)] select-none audio-waveform-editor__gutter"
         data-testid="audio-editor-gutter"
         data-channels={asset?.channels ?? ""}
         aria-hidden="true"
       >
         <span>Wave</span>
         {channelShort.length > 0 ? (
-          <span className="p-[1px_4px] [border:1px_solid_var(--ih-border)] rounded-[3px] text-[var(--ih-dim)] [font-family:var(--ih-mono)] text-[8px] tracking-[0] normal-case audio-waveform-editor__gutter-channel">
+          <span className="border border-[var(--ab-line)] bg-[var(--ab-row)] px-[3px] py-[1px] text-[8px] tracking-[0] text-[var(--ab-muted)] [font-family:var(--ih-mono)] normal-case audio-waveform-editor__gutter-channel">
             {channelShort}
           </span>
         ) : null}
@@ -181,7 +183,7 @@ export function AudioWaveformWorkspace({
 
       <div
         ref={gridRef}
-        className="relative min-w-[0] min-h-[0] overflow-x-auto overflow-y-hidden [overscroll-behavior:contain] [background:#171717] [scrollbar-width:thin] audio-waveform-editor__grid-viewport"
+        className="relative min-w-[0] min-h-[0] overflow-x-auto overflow-y-hidden [overscroll-behavior:contain] bg-[var(--ab-row)] [scrollbar-width:thin] audio-waveform-editor__grid-viewport"
         data-testid="audio-editor-grid-viewport"
         data-scroll-left={Math.round(scrollLeft)}
         data-content-width={Math.round(contentWidth)}
@@ -200,10 +202,15 @@ export function AudioWaveformWorkspace({
           data-visible-start-tick={Math.round(visibleStartTick)}
           data-visible-end-tick={Math.round(visibleEndTick)}
           data-drag-mode={drag.dragMode ?? ""}
-          style={{ width: contentWidth }}
+          style={
+            {
+              width: contentWidth,
+              "--aw-wave-colour": waveColour,
+            } as CSSProperties
+          }
         >
           <div
-            className="absolute inset-[0] z-[1] pointer-events-none audio-waveform-editor__grid-lines"
+            className="pointer-events-none absolute inset-[0] z-[1] audio-waveform-editor__grid-lines"
             data-testid="audio-editor-grid-lines"
             data-bar-px={metrics.barPx}
             data-beat-px={metrics.beatPx}
@@ -235,7 +242,7 @@ export function AudioWaveformWorkspace({
           />
           {guideLeft !== null && drag.guideTick !== null ? (
             <div
-              className="absolute top-[0] bottom-[0] z-[5] w-[0] [border-left:1px_dashed_var(--ih-accent-bright)] pointer-events-none audio-waveform-editor__guide"
+              className="pointer-events-none absolute top-[0] bottom-[0] z-[5] w-[0] [border-left:1px_dashed_var(--ab-orange)] audio-waveform-editor__guide"
               data-testid="audio-editor-snap-guide"
               data-tick={drag.guideTick}
               style={{ left: guideLeft }}

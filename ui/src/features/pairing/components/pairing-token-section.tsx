@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
 
+import { AB_BUTTON, cx } from "../../../ui";
 import { isPairingCode } from "../utils/model";
 
 interface PairingTokenSectionProps {
@@ -27,7 +28,7 @@ export function PairingTokenSection({
   return (
     <>
       <span
-        className="text-[var(--pairing-muted)] [font-family:var(--ih-mono)] text-[12px] pairing__token-state"
+        className="font-mono text-[10px] text-[var(--ab-muted)] pairing__token-state"
         data-testid="pairing-token-state"
         data-paired={token === null ? "false" : "true"}
       >
@@ -38,9 +39,10 @@ export function PairingTokenSection({
 
       {canPairSelf ? (
         <button
-          className="pairing__pair-self"
+          className={cx(AB_BUTTON, "pairing__pair-self")}
           type="button"
           data-testid="pairing-pair-self"
+          data-help="Pair this browser using the current desktop pairing code."
           onClick={() => {
             onPair?.(code);
           }}

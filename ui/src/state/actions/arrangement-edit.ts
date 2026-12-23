@@ -22,7 +22,7 @@ type OptimisticEdit =
       readonly clipId: string;
       readonly move: ArrangementClipMoveInput;
     }
-  | { readonly kind: "delete"; readonly clipId: string }
+  | { readonly kind: "delete"; readonly clipIds: readonly string[] }
   | {
       readonly kind: "notes";
       readonly clipId: string;
@@ -41,7 +41,7 @@ function applyEdit(
   if (edit.kind === "delete")
     return {
       ...snapshot,
-      clips: snapshot.clips.filter((clip) => clip.id !== edit.clipId),
+      clips: snapshot.clips.filter((clip) => !edit.clipIds.includes(clip.id)),
     };
 
   if (edit.kind === "notes")
@@ -92,6 +92,12 @@ function applyPending(
   );
 }
 
+export function applyPendingArrangementEdits(
+  snapshot: ControlArrangementSnapshot,
+): ControlArrangementSnapshot {
+  return applyPending(snapshot, _pending);
+}
+
 let _pending: PendingEdit[] = [];
 
 let _sequence = 0;
@@ -123,9 +129,31 @@ export function updateArrangementClip(
 }
 
 export function deleteArrangementClip(clipId: string): Promise<boolean> {
+  return deleteArrangementClips([clipId]);
+}
+
+export function deleteArrangementClips(
+  clipIds: readonly string[],
+): Promise<boolean> {
+  const ids = [...new Set(clipIds)];
+
+  if (ids.length === 0) return Promise.resolve(false);
+
   return run(
-    { kind: "delete", clipId },
-    (revision) => ctx().api.deleteArrangementClip(clipId, revision),
+    { kind: "delete", clipIds: ids },
+    async (revision) => {
+      let currentRevision = revision;
+      let result: ControlArrangementSnapshot | null = null;
+
+      for (const clipId of ids) {
+        result = await ctx().api.deleteArrangementClip(clipId, currentRevision);
+        currentRevision = result.revision;
+      }
+
+      if (result === null) throw new Error("No clips were deleted");
+
+      return result;
+    },
     "Could not delete clip",
     "arrangement-clip-delete",
   );

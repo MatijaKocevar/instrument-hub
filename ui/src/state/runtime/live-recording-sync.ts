@@ -31,8 +31,16 @@ function flushFrames(): void {
 
   if (pendingFrames.length === 0) return;
 
-  const frames = pendingFrames;
+  let frames = pendingFrames;
   pendingFrames = [];
+
+  for (let index = frames.length - 1; index >= 0; index -= 1) {
+    if (frames[index]?.kind === "snapshot") {
+      frames = frames.slice(index);
+      break;
+    }
+  }
+
   applyLiveRecordingFramesToStore(frames);
 }
 

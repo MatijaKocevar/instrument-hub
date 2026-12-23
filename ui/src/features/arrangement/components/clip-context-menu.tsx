@@ -50,9 +50,10 @@ export function ClipContextMenu({
   ): ReactElement => (
     <button
       type="button"
-      className={`flex items-center justify-between gap-[12px] p-[5px_7px] [border:0] rounded-[3px] [background:transparent] text-[var(--ih-text)] [font:inherit] text-[11px] text-left cursor-pointer [&:hover:not(:disabled)]:[background:var(--ih-panel-hover)] [&:hover:not(:disabled)]:text-[var(--ih-text-bright)] [&:hover:not(:disabled)]:outline-none [&:focus-visible]:[background:var(--ih-panel-hover)] [&:focus-visible]:text-[var(--ih-text-bright)] [&:focus-visible]:outline-none [&:disabled]:opacity-[0.4] [&:disabled]:cursor-not-allowed clip-menu__item${danger ? " [&:hover:not(:disabled)]:[background:var(--ih-danger-soft)] [&:hover:not(:disabled)]:text-[#f2c4c4] clip-menu__item--danger" : ""}`}
+      className={`flex h-[21px] items-center justify-between gap-[12px] border-0 bg-transparent px-[7px] text-left text-[11px] leading-none text-[var(--ab-text)] hover:bg-[var(--ab-hover)] hover:text-[var(--ab-text-bright)] focus-visible:bg-[var(--ab-hover)] focus-visible:text-[var(--ab-text-bright)] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 clip-menu__item${danger ? " hover:bg-[#3a1f1f] hover:text-[var(--ab-red)] focus-visible:bg-[#3a1f1f] focus-visible:text-[var(--ab-red)] clip-menu__item--danger" : ""}`}
       role="menuitem"
       data-testid={testId}
+      data-help={label}
       disabled={disabled}
       onClick={() => {
         run(action);
@@ -60,7 +61,7 @@ export function ClipContextMenu({
     >
       <span>{label}</span>
       {shortcut.length > 0 ? (
-        <span className="text-[var(--ih-dim)] [font-family:var(--ih-mono)] text-[9px] clip-menu__shortcut">
+        <span className="text-[var(--ab-dim)] [font-family:var(--ih-mono)] text-[9px] clip-menu__shortcut">
           {shortcut}
         </span>
       ) : null}
@@ -70,7 +71,7 @@ export function ClipContextMenu({
   return (
     <div
       ref={floating.ref}
-      className="fixed z-[40] flex flex-col min-w-[190px] p-[4px] [border:1px_solid_var(--ih-border-strong)] rounded-[var(--ih-radius-sm)] [background:var(--ih-panel-raised)] shadow-[var(--ih-popover-shadow)] clip-menu"
+      className="fixed z-[40] flex min-w-[190px] flex-col border border-[var(--ab-line)] bg-[var(--ab-row)] p-[2px] shadow-[0_2px_8px_rgb(0_0_0_/_45%)] clip-menu"
       role="menu"
       aria-label={isClip ? "Clip actions" : "Lane actions"}
       data-testid="clip-context-menu"
@@ -86,7 +87,7 @@ export function ClipContextMenu({
       }}
     >
       <div
-        className="p-[4px_7px_5px] [border-bottom:1px_solid_var(--ih-border)] text-[var(--ih-muted)] text-[9px] font-bold tracking-[0.06em] uppercase clip-menu__header"
+        className="border-b border-[var(--ab-line)] px-[7px] pb-[4px] pt-[2px] text-[9px] font-bold uppercase tracking-[0.06em] text-[var(--ab-muted)] clip-menu__header"
         data-testid="clip-menu-header"
       >
         {isClip
@@ -127,7 +128,7 @@ export function ClipContextMenu({
             onPasteAtPlayhead,
           )}
           <div
-            className="h-[1px] m-[3px_4px] [background:var(--ih-border)] clip-menu__separator"
+            className="m-[2px_4px] h-[1px] bg-[var(--ab-line)] clip-menu__separator"
             role="separator"
           />
           {item(

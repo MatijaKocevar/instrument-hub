@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactElement } from "react";
 
 import type { ControlPluginList } from "../../api/client";
+import { AB_BUTTON, cx } from "../../ui";
 import { filterPlugins, type PluginAssignment } from "./utils/model";
 import { PluginList } from "./components/plugin-list";
 import { PluginsHeader } from "./components/plugins-header";
@@ -63,7 +64,7 @@ export function PluginsPage({
 
   return (
     <section
-      className="flex flex-col gap-[var(--ih-space-3)] min-w-[0] p-[0] [border:0] rounded-[0] [background:transparent] text-[var(--ih-text)] plugins"
+      className="flex min-w-[0] flex-col gap-[6px] border-0 bg-transparent p-[8px] text-[var(--ab-text)] plugins"
       data-testid="plugins-page"
       data-count={shown.length}
       data-total={total}
@@ -86,16 +87,20 @@ export function PluginsPage({
 
       {inventory === null && unavailable ? (
         <div
-          className="flex items-center justify-between gap-[var(--ih-space-2)] min-h-[4rem] p-[var(--ih-space-2)] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius)] [background:var(--ih-panel)] text-[var(--ih-muted)] text-[13px] [&_span]:min-w-[0] [&_span]:[overflow-wrap:anywhere] plugins__unavailable"
+          className="flex min-h-[2.5rem] items-center justify-between gap-[6px] border border-[var(--ab-line)] bg-[var(--ab-row)] px-[8px] py-[6px] text-[10px] text-[var(--ab-muted)] [&_span]:min-w-[0] [&_span]:[overflow-wrap:anywhere] plugins__unavailable"
           data-testid="plugin-unavailable"
           role="status"
         >
           <span>Plug-in scan unavailable.</span>
           {onReload === undefined ? null : (
             <button
-              className="[&:focus-visible]:[outline:2px_solid_var(--ih-accent)] [&:focus-visible]:outline-offset-[1px] inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-[var(--ih-space-1)] p-[4px_10px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius)] [background:var(--ih-panel-raised)] text-[var(--ih-text)] [font:inherit] text-[13px] cursor-pointer [touch-action:manipulation] [&:hover:not(:disabled)]:[border-color:var(--ih-border-strong)] [&:hover:not(:disabled)]:[background:var(--ih-panel-hover)] [&:hover:not(:disabled)]:text-[var(--ih-text-bright)] [&:disabled]:opacity-[0.45] [&:disabled]:cursor-not-allowed plugins__button min-h-[36px] p-[2px_8px] text-[12px] plugins__button--small"
+              className={cx(
+                AB_BUTTON,
+                "plugins__button plugins__button--small",
+              )}
               type="button"
               data-testid="plugin-retry"
+              data-help="Reload the plug-in inventory from the engine."
               onClick={onReload}
             >
               Retry
@@ -112,7 +117,7 @@ export function PluginsPage({
       )}
 
       <p
-        className="m-[0] text-[var(--ih-dim)] text-[13px] leading-[1.45] plugins__note"
+        className="m-0 text-[10px] leading-[1.4] text-[var(--ab-dim)] plugins__note"
         data-testid="plugins-note"
       >
         This page only reads the scan. “Used by” counts patches whose instrument

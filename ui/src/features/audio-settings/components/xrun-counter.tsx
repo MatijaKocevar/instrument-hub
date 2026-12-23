@@ -12,10 +12,15 @@ export function XrunCounter({
   callbackOverruns,
 }: XrunCounterProps): ReactElement {
   return (
-    <div className="flex flex-col justify-center gap-[1px] p-[var(--ih-space-2)] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] [background:var(--ih-panel)] text-[var(--ih-muted)] text-[11px] tracking-[0.04em] uppercase [&_strong]:text-[var(--ih-text-bright)] [&_strong]:[font-family:var(--ih-mono)] [&_strong]:text-[22px] [&_strong]:font-medium [&_strong]:leading-[1.1] [&_strong]:[font-variant-numeric:tabular-nums] audio-settings__xruns">
+    <div className="flex flex-wrap items-baseline gap-x-[6px] gap-y-[1px] border border-[var(--ab-line)] bg-[var(--ab-deep)] px-[7px] py-[4px] text-[9px] uppercase tracking-[0.06em] text-[var(--ab-muted)] audio-settings__xruns">
       <span>Xruns</span>
-      <strong data-testid="xrun-count">{xruns}</strong>
-      <span className="text-[var(--ih-muted)] text-[11px] audio-settings__muted">
+      <strong
+        className="text-[14px] font-medium leading-none text-[var(--ab-text-bright)] [font-family:var(--ih-mono)] [font-variant-numeric:tabular-nums]"
+        data-testid="xrun-count"
+      >
+        {xruns}
+      </strong>
+      <span className="text-[9px] text-[var(--ab-muted)] audio-settings__muted">
         device {deviceXruns} · callback {callbackOverruns}
       </span>
     </div>

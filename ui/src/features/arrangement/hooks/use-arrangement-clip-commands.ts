@@ -19,7 +19,7 @@ interface UseArrangementClipCommandsOptions {
     clipId: string,
     patch: ArrangementClipPatch,
   ) => Promise<boolean>;
-  readonly onDeleteClip: (clipId: string) => Promise<boolean>;
+  readonly onDeleteClips: (clipIds: readonly string[]) => Promise<boolean>;
   readonly onSplitClip: (clipId: string, splitTick: number) => Promise<boolean>;
   readonly onDuplicateClip: (clipId: string) => Promise<boolean>;
 }
@@ -53,7 +53,7 @@ export function useArrangementClipCommands({
   transport,
   editing,
   onUpdateClip,
-  onDeleteClip,
+  onDeleteClips,
   onSplitClip,
   onDuplicateClip,
 }: UseArrangementClipCommandsOptions): ArrangementClipCommands {
@@ -147,13 +147,14 @@ export function useArrangementClipCommands({
 
     const ids = [...selection.selectedIds];
 
-    for (const id of ids) void onDeleteClip(id);
-
-    showNotice(
-      "info",
-      `Deleted ${String(ids.length)} clip${ids.length === 1 ? "" : "s"}`,
-    );
-  }, [guardEdit, onDeleteClip, selection.selectedIds, showNotice]);
+    void onDeleteClips(ids).then((deleted) => {
+      if (deleted)
+        showNotice(
+          "info",
+          `Deleted ${String(ids.length)} clip${ids.length === 1 ? "" : "s"}`,
+        );
+    });
+  }, [guardEdit, onDeleteClips, selection.selectedIds, showNotice]);
 
   const duplicateSelected = useCallback((): void => {
     if (guardEdit()) return;

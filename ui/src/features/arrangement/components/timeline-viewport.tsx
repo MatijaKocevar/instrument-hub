@@ -169,7 +169,9 @@ export function TimelineViewport({
 
   return (
     <div
-      className="max-[640px]:flex-none max-[640px]:w-[100%] relative min-w-[0] overflow-hidden [background:var(--ih-inset)] arrangement-timeline"
+      className="max-[640px]:flex-none max-[640px]:w-[100%] relative flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-[var(--ab-row)] arrangement-timeline"
+      data-help-title="Arrangement timeline"
+      data-help-body="Clips appear on track lanes. Drag clips to move them, drag their edges to trim, or drag empty space to marquee-select."
       data-testid="arrangement-timeline"
       data-drag-mode={drag?.mode ?? ""}
       data-drag-clip-id={drag?.clipId ?? ""}
@@ -178,7 +180,7 @@ export function TimelineViewport({
     >
       <div
         ref={viewport.viewportRef}
-        className="[.arrangement-timeline[data-drag-mode=move]_&]:cursor-grabbing [.arrangement-timeline[data-drag-mode^=trim]_&]:cursor-ew-resize [.arrangement-timeline[data-drag-blocked=true]_&]:cursor-not-allowed w-[100%] max-w-[100%] min-w-[0] overflow-x-auto overflow-y-hidden [overscroll-behavior-x:contain] [scrollbar-width:thin] [-webkit-overflow-scrolling:touch] [&:focus-visible]:[outline:1px_solid_var(--ih-accent)] [&:focus-visible]:-outline-offset-[1px] arrangement-timeline__viewport"
+        className="[.arrangement-timeline[data-drag-mode=move]_&]:cursor-grabbing [.arrangement-timeline[data-drag-mode^=trim]_&]:cursor-ew-resize [.arrangement-timeline[data-drag-blocked=true]_&]:cursor-not-allowed w-full max-w-full min-h-0 min-w-0 flex-1 overflow-x-auto overflow-y-hidden [overscroll-behavior-x:contain] [scrollbar-width:thin] [-webkit-overflow-scrolling:touch] [&:focus-visible]:[outline:1px_solid_var(--ab-orange)] [&:focus-visible]:-outline-offset-[1px] arrangement-timeline__viewport"
         data-testid="arrangement-timeline-viewport"
         tabIndex={0}
         aria-label="Arrangement timeline"
@@ -192,7 +194,7 @@ export function TimelineViewport({
         data-total-clips={clipMap.total}
       >
         <div
-          className="relative min-h-[100%] select-none [-webkit-user-select:none] arrangement-timeline__content"
+          className="relative flex min-h-[100%] select-none flex-col [-webkit-user-select:none] arrangement-timeline__content"
           data-testid="arrangement-timeline-content"
           style={contentStyle}
         >
@@ -241,7 +243,7 @@ export function TimelineViewport({
           </div>
           {marquee !== null ? (
             <div
-              className="absolute z-[6] [border:1px_solid_var(--ih-accent-bright)] rounded-[2px] [background:rgb(224_160_60_/_12%)] pointer-events-none arrangement-marquee"
+              className="absolute z-[6] border border-[var(--ab-orange)] bg-[rgb(255_165_41_/_12%)] pointer-events-none arrangement-marquee"
               data-testid="arrangement-marquee"
               style={{
                 left: marquee.left,
@@ -253,13 +255,13 @@ export function TimelineViewport({
           ) : null}
           {dragView.guideLeft !== null && drag !== null ? (
             <div
-              className="absolute top-[0] bottom-[0] z-[7] w-[0] [border-left:1px_dashed_var(--ih-accent-bright)] pointer-events-none arrangement-snap-guide"
+              className="absolute top-[0] bottom-[0] z-[7] w-[0] border-l border-dashed border-[var(--ab-orange)] pointer-events-none arrangement-snap-guide"
               data-testid="arrangement-snap-guide"
               data-tick={drag.guideTick}
               data-mode={drag.mode}
               style={{ left: dragView.guideLeft }}
             >
-              <span className="absolute top-[calc(var(--arrangement-ruler-height)_+_4px)] left-[4px] p-[1px_4px] [border:1px_solid_rgb(255_194_102_/_55%)] rounded-[3px] [background:rgb(20_18_14_/_90%)] text-[var(--ih-accent-bright)] [font-family:var(--ih-mono)] text-[9px] [font-variant-numeric:tabular-nums] whitespace-nowrap arrangement-snap-guide__label">
+              <span className="absolute top-[calc(var(--arrangement-ruler-height)_+_3px)] left-[4px] p-[1px_4px] border border-[var(--ab-orange)] bg-[var(--ab-deep)] text-[var(--ab-orange)] [font-family:var(--ih-mono)] text-[9px] [font-variant-numeric:tabular-nums] whitespace-nowrap arrangement-snap-guide__label">
                 {formatBarBeat(drag.guideTick, ppq, timeSignature)}
               </span>
             </div>
@@ -275,6 +277,17 @@ export function TimelineViewport({
               onCommit={onLoopCommit}
             />
           ) : null}
+          <div
+            className="pointer-events-none flex-auto arrangement-lanes-filler"
+            aria-hidden="true"
+            style={{
+              minHeight: "var(--arrangement-lane-height)",
+              backgroundImage:
+                "linear-gradient(to right, rgb(20 20 20 / 65%) 1px, transparent 1px), linear-gradient(to right, rgb(20 20 20 / 28%) 1px, transparent 1px), repeating-linear-gradient(to bottom, #323232 0, #323232 calc(var(--arrangement-lane-height) - 1px), #141414 calc(var(--arrangement-lane-height) - 1px), #141414 var(--arrangement-lane-height))",
+              backgroundSize:
+                "var(--bar-px) 100%, var(--beat-px) 100%, 100% var(--arrangement-lane-height)",
+            }}
+          />
           <Playhead
             transport={transport}
             ppq={ppq}

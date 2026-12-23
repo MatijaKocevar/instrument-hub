@@ -1,4 +1,3 @@
-import { variantClass } from "../../class-variants";
 import { useSyncExternalStore, type ReactElement } from "react";
 
 import { useWakeLock } from "../remote";
@@ -14,6 +13,21 @@ const LINK_LABEL: Record<BridgeLinkStatus, string> = {
   closed: "Closed",
   error: "Link error",
 };
+
+const LINK_TONE: Record<BridgeLinkStatus, string> = {
+  idle: "text-[var(--bridge-muted)]",
+  connecting: "text-[var(--bridge-warn)]",
+  linked: "text-[var(--bridge-success)]",
+  reconnecting: "text-[var(--bridge-warn)]",
+  closed: "text-[var(--bridge-danger-text)]",
+  error: "text-[var(--bridge-danger-text)]",
+};
+
+const PRIMARY_BUTTON =
+  "w-[100%] min-h-[48px] p-[0_16px] rounded-[2px] [border:1px_solid_var(--bridge-accent)] font-bold cursor-pointer [background:var(--bridge-accent)] text-[var(--ih-on-accent)] [&:hover:not(:disabled)]:[border-color:var(--bridge-accent-bright)] [&:hover:not(:disabled)]:[background:var(--bridge-accent-bright)] min-[720px]:w-[auto] min-[720px]:min-w-[220px] min-[720px]:self-start";
+
+const SECONDARY_BUTTON =
+  "w-[100%] min-h-[48px] p-[0_16px] rounded-[2px] [border:1px_solid_var(--bridge-line)] font-bold cursor-pointer [background:var(--bridge-panel)] text-[var(--bridge-text)] [&:hover:not(:disabled)]:[border-color:var(--bridge-line-soft)] [&:hover:not(:disabled)]:[background:var(--bridge-hover)] min-[720px]:w-[auto] min-[720px]:min-w-[220px] min-[720px]:self-start";
 
 export interface MidiBridgeStageProps {
   readonly controller: MidiBridgeController;
@@ -34,10 +48,13 @@ export function MidiBridgeStage({
     controller.permission === "ready" && controller.selectedId !== null;
   const linkReady = controller.linkStatus === "linked";
   const origin = typeof window === "undefined" ? "" : window.location.origin;
+  const toggleClass = controller.bridgeOn
+    ? "w-[100%] min-h-[48px] p-[0_16px] rounded-[2px] [border:1px_solid_var(--bridge-accent)] font-bold cursor-pointer [background:transparent] text-[var(--bridge-accent)] [&:hover:not(:disabled)]:[background:var(--bridge-accent-soft)] min-[720px]:w-[auto] min-[720px]:min-w-[220px] min-[720px]:self-start midi-bridge__primary midi-bridge__primary--stop"
+    : `${PRIMARY_BUTTON} midi-bridge__primary`;
 
   return (
     <main
-      className="[--bridge-bg:#07090d] [--bridge-panel:#10151d] [--bridge-panel-strong:#151c27] [--bridge-line:#26303e] [--bridge-text:#f2f5fa] [--bridge-muted:#9aa6b8] [--bridge-accent:#c6f24e] [--bridge-danger:#ff6b6b] [--bridge-warn:#ffc857] border-box min-h-[100dvh] flex flex-col gap-[14px] p-[max(14px,_env(safe-area-inset-top))_max(14px,_env(safe-area-inset-right))_max(18px,_env(safe-area-inset-bottom))_max(14px,_env(safe-area-inset-left))] [background:radial-gradient(_circle_at_20%_0%,_rgba(198,_242,_78,_0.09),_transparent_42%_),_var(--bridge-bg)] text-[var(--bridge-text)] [font-family:system-ui,_-apple-system,_'Segoe_UI',_Roboto,_Helvetica,_Arial,_sans-serif] [&_*]:border-box [&_button]:[font:inherit] [&_code]:p-[2px_6px] [&_code]:rounded-[6px] [&_code]:[background:rgba(255,_255,_255,_0.08)] [&_code]:text-[0.9em] [&_code]:[word-break:break-all] [&_select]:w-[100%] [&_select]:min-h-[48px] [&_select]:p-[0_12px] [&_select]:rounded-[12px] [&_select]:[border:1px_solid_var(--bridge-line)] [&_select]:[background:var(--bridge-bg)] [&_select]:text-[var(--bridge-text)] [&_select]:[font:inherit] [&_select]:normal-case [&_select]:tracking-[normal] [&_button:disabled]:opacity-[0.45] [&_button:disabled]:cursor-not-allowed min-[720px]:max-w-[760px] min-[720px]:m-[0_auto] min-[720px]:pt-[28px] midi-bridge"
+      className="[--bridge-bg:var(--ab-deep)] [--bridge-panel:var(--ab-row)] [--bridge-panel-strong:var(--ab-stage)] [--bridge-line:var(--ab-line)] [--bridge-line-soft:var(--ab-line-soft)] [--bridge-hover:var(--ab-hover)] [--bridge-text:var(--ab-text-bright)] [--bridge-muted:var(--ab-muted)] [--bridge-accent:var(--ab-orange)] [--bridge-accent-bright:var(--ab-orange-bright)] [--bridge-accent-soft:var(--ab-orange-soft)] [--bridge-success:var(--ih-success)] [--bridge-warn:var(--ih-warning)] [--bridge-danger:var(--ih-danger)] [--bridge-danger-text:var(--ih-danger-text)] border-box min-h-[100dvh] flex flex-col gap-[14px] p-[max(14px,_env(safe-area-inset-top))_max(14px,_env(safe-area-inset-right))_max(18px,_env(safe-area-inset-bottom))_max(14px,_env(safe-area-inset-left))] [background:var(--bridge-bg)] text-[var(--bridge-text)] [font-family:var(--ih-font)] [&_*]:border-box [&_button]:[font:inherit] [&_code]:p-[2px_6px] [&_code]:rounded-[2px] [&_code]:[border:1px_solid_var(--bridge-line)] [&_code]:[background:var(--bridge-panel-strong)] [&_code]:text-[0.9em] [&_code]:[word-break:break-all] [&_select]:w-[100%] [&_select]:min-h-[48px] [&_select]:p-[0_12px] [&_select]:rounded-[2px] [&_select]:[border:1px_solid_var(--bridge-line)] [&_select]:[background:var(--bridge-bg)] [&_select]:text-[var(--bridge-text)] [&_select]:[font:inherit] [&_select]:normal-case [&_select]:tracking-[normal] [&_button:disabled]:opacity-[0.45] [&_button:disabled]:cursor-not-allowed min-[720px]:max-w-[760px] min-[720px]:m-[0_auto] min-[720px]:pt-[28px] midi-bridge"
       aria-label="MIDI over WiFi"
       data-testid="midi-bridge"
       data-support={controller.support}
@@ -46,7 +63,7 @@ export function MidiBridgeStage({
     >
       <header className="flex items-center gap-[12px] flex-wrap midi-bridge__header">
         <button
-          className="[font:inherit] min-h-[44px] p-[0_14px] rounded-[999px] [border:1px_solid_var(--bridge-line)] [background:var(--bridge-panel)] text-[var(--bridge-text)] font-semibold cursor-pointer midi-bridge__back"
+          className="[font:inherit] min-h-[44px] p-[0_14px] rounded-[2px] [border:1px_solid_var(--bridge-line)] [background:var(--bridge-panel)] text-[var(--bridge-text)] font-semibold cursor-pointer [&:hover]:[border-color:var(--bridge-line-soft)] [&:hover]:[background:var(--bridge-hover)] midi-bridge__back"
           type="button"
           data-testid="midi-bridge-back"
           onClick={onBack}
@@ -64,7 +81,7 @@ export function MidiBridgeStage({
         </div>
 
         <span
-          className={`inline-flex items-center gap-[8px] min-h-[34px] p-[0_12px] rounded-[999px] [border:1px_solid_var(--bridge-line)] [background:var(--bridge-panel)] text-[var(--bridge-muted)] text-[0.82rem] font-bold whitespace-nowrap [&::before]:content-[''] [&::before]:w-[8px] [&::before]:h-[8px] [&::before]:rounded-[50%] [&::before]:[background:currentColor] midi-bridge__link ${variantClass("midi-bridge__link--", controller.linkStatus)} midi-bridge__link--${controller.linkStatus}`}
+          className={`inline-flex items-center gap-[8px] min-h-[34px] p-[0_12px] rounded-[2px] [border:1px_solid_var(--bridge-line)] [background:var(--bridge-panel)] text-[0.82rem] font-bold whitespace-nowrap [&::before]:content-[''] [&::before]:w-[8px] [&::before]:h-[8px] [&::before]:rounded-[50%] [&::before]:[background:currentColor] midi-bridge__link midi-bridge__link--${controller.linkStatus} ${LINK_TONE[controller.linkStatus]}`}
           data-testid="midi-bridge-link"
           data-status={controller.linkStatus}
         >
@@ -73,7 +90,7 @@ export function MidiBridgeStage({
       </header>
 
       {controller.support === "insecure" ? (
-        <section className="flex flex-col gap-[12px] p-[16px] [border:1px_solid_var(--bridge-line)] rounded-[16px] [background:linear-gradient(_180deg,_var(--bridge-panel-strong),_var(--bridge-panel)_)] [&_h2]:m-[0] [&_h2]:text-[0.82rem] [&_h2]:tracking-[0.12em] [&_h2]:uppercase [&_h2]:text-[var(--bridge-muted)] [&_p]:m-[0] [&_p]:leading-[1.5] midi-bridge__card [border-color:rgba(255,_200,_87,_0.45)] midi-bridge__card--warning">
+        <section className="flex flex-col gap-[12px] p-[16px] [border:1px_solid_var(--bridge-warn)] rounded-[2px] [background:var(--bridge-panel)] [&_h2]:m-[0] [&_h2]:text-[0.82rem] [&_h2]:tracking-[0.12em] [&_h2]:uppercase [&_h2]:text-[var(--bridge-warn)] [&_p]:m-[0] [&_p]:leading-[1.5] midi-bridge__card midi-bridge__card--warning">
           <h2>Open the secure page</h2>
           <p>
             Web MIDI only runs on HTTPS. This page is loaded from{" "}
@@ -87,7 +104,7 @@ export function MidiBridgeStage({
       ) : null}
 
       {controller.support === "unsupported" ? (
-        <section className="flex flex-col gap-[12px] p-[16px] [border:1px_solid_var(--bridge-line)] rounded-[16px] [background:linear-gradient(_180deg,_var(--bridge-panel-strong),_var(--bridge-panel)_)] [&_h2]:m-[0] [&_h2]:text-[0.82rem] [&_h2]:tracking-[0.12em] [&_h2]:uppercase [&_h2]:text-[var(--bridge-muted)] [&_p]:m-[0] [&_p]:leading-[1.5] midi-bridge__card [border-color:rgba(255,_200,_87,_0.45)] midi-bridge__card--warning">
+        <section className="flex flex-col gap-[12px] p-[16px] [border:1px_solid_var(--bridge-warn)] rounded-[2px] [background:var(--bridge-panel)] [&_h2]:m-[0] [&_h2]:text-[0.82rem] [&_h2]:tracking-[0.12em] [&_h2]:uppercase [&_h2]:text-[var(--bridge-warn)] [&_p]:m-[0] [&_p]:leading-[1.5] midi-bridge__card midi-bridge__card--warning">
           <h2>This browser cannot read MIDI</h2>
           <p>
             Use Chrome on Android. Safari on iPhone has no Web MIDI, and Chrome
@@ -97,7 +114,7 @@ export function MidiBridgeStage({
       ) : null}
 
       {controller.support === "available" ? (
-        <section className="flex flex-col gap-[12px] p-[16px] [border:1px_solid_var(--bridge-line)] rounded-[16px] [background:linear-gradient(_180deg,_var(--bridge-panel-strong),_var(--bridge-panel)_)] [&_h2]:m-[0] [&_h2]:text-[0.82rem] [&_h2]:tracking-[0.12em] [&_h2]:uppercase [&_h2]:text-[var(--bridge-muted)] [&_p]:m-[0] [&_p]:leading-[1.5] midi-bridge__card">
+        <section className="flex flex-col gap-[12px] p-[16px] [border:1px_solid_var(--bridge-line)] rounded-[2px] [background:var(--bridge-panel)] [&_h2]:m-[0] [&_h2]:text-[0.82rem] [&_h2]:tracking-[0.12em] [&_h2]:uppercase [&_h2]:text-[var(--bridge-muted)] [&_p]:m-[0] [&_p]:leading-[1.5] midi-bridge__card">
           <h2>Keyboard</h2>
 
           {controller.permission === "idle" ? (
@@ -107,7 +124,7 @@ export function MidiBridgeStage({
                 allow MIDI access.
               </p>
               <button
-                className="w-[100%] min-h-[48px] p-[0_16px] rounded-[12px] [border:1px_solid_transparent] font-bold cursor-pointer [background:var(--bridge-accent)] text-[#10130a] min-[720px]:w-[auto] min-[720px]:min-w-[220px] min-[720px]:self-start midi-bridge__primary"
+                className={`${PRIMARY_BUTTON} midi-bridge__primary`}
                 type="button"
                 data-testid="midi-allow"
                 onClick={() => {
@@ -126,13 +143,13 @@ export function MidiBridgeStage({
           {controller.permission === "denied" ? (
             <>
               <p
-                className="text-[var(--bridge-danger)] midi-bridge__error"
+                className="text-[var(--bridge-danger-text)] midi-bridge__error"
                 data-testid="midi-error"
               >
                 {controller.error ?? "MIDI access was denied"}
               </p>
               <button
-                className="w-[100%] min-h-[48px] p-[0_16px] rounded-[12px] [border:1px_solid_transparent] font-bold cursor-pointer [background:var(--bridge-accent)] text-[#10130a] min-[720px]:w-[auto] min-[720px]:min-w-[220px] min-[720px]:self-start midi-bridge__primary"
+                className={`${PRIMARY_BUTTON} midi-bridge__primary`}
                 type="button"
                 onClick={() => {
                   void controller.requestAccess();
@@ -181,7 +198,7 @@ export function MidiBridgeStage({
           {controller.permission === "ready" ? (
             <>
               <button
-                className={`w-[100%] min-h-[48px] p-[0_16px] rounded-[12px] [border:1px_solid_transparent] font-bold cursor-pointer [background:var(--bridge-accent)] text-[#10130a] min-[720px]:w-[auto] min-[720px]:min-w-[220px] min-[720px]:self-start midi-bridge__primary${controller.bridgeOn ? " [background:transparent] [border-color:var(--bridge-accent)] text-[var(--bridge-accent)] midi-bridge__primary--stop" : ""}`}
+                className={toggleClass}
                 type="button"
                 data-testid="midi-bridge-toggle"
                 disabled={!canToggle && !controller.bridgeOn}
@@ -206,7 +223,7 @@ export function MidiBridgeStage({
               </p>
 
               {controller.bridgeOn ? (
-                <p className="p-[10px_12px] [border-left:3px_solid_var(--bridge-accent)] rounded-[8px] [background:rgba(198,_242,_78,_0.08)] text-[var(--bridge-text)] text-[0.9rem] midi-bridge__sticky">
+                <p className="p-[10px_12px] [border:1px_solid_var(--bridge-line)] [border-left:3px_solid_var(--bridge-accent)] rounded-[2px] [background:var(--bridge-accent-soft)] text-[var(--bridge-text)] text-[0.9rem] midi-bridge__sticky">
                   WiFi MIDI stays on while you switch to the stage and change
                   tracks.
                 </p>
@@ -216,9 +233,9 @@ export function MidiBridgeStage({
         </section>
       ) : null}
 
-      <section className="flex flex-col gap-[12px] p-[16px] [border:1px_solid_var(--bridge-line)] rounded-[16px] [background:linear-gradient(_180deg,_var(--bridge-panel-strong),_var(--bridge-panel)_)] [&_h2]:m-[0] [&_h2]:text-[0.82rem] [&_h2]:tracking-[0.12em] [&_h2]:uppercase [&_h2]:text-[var(--bridge-muted)] [&_p]:m-[0] [&_p]:leading-[1.5] midi-bridge__card gap-[10px] midi-bridge__card--status">
+      <section className="flex flex-col gap-[10px] p-[16px] [border:1px_solid_var(--bridge-line)] rounded-[2px] [background:var(--bridge-panel)] [&_h2]:m-[0] [&_h2]:text-[0.82rem] [&_h2]:tracking-[0.12em] [&_h2]:uppercase [&_h2]:text-[var(--bridge-muted)] [&_p]:m-[0] [&_p]:leading-[1.5] midi-bridge__card midi-bridge__card--status">
         <h2>Link</h2>
-        <dl className="grid grid-cols-[repeat(auto-fit,_minmax(120px,_1fr))] gap-[10px] m-[0] [&_div]:p-[10px_12px] [&_div]:rounded-[10px] [&_div]:[background:rgba(255,_255,_255,_0.04)] [&_dt]:m-[0_0_4px] [&_dt]:text-[var(--bridge-muted)] [&_dt]:text-[0.7rem] [&_dt]:font-bold [&_dt]:tracking-[0.1em] [&_dt]:uppercase [&_dd]:m-[0] [&_dd]:font-semibold midi-bridge__facts">
+        <dl className="grid grid-cols-[repeat(auto-fit,_minmax(120px,_1fr))] gap-[10px] m-[0] [&_div]:p-[10px_12px] [&_div]:rounded-[2px] [&_div]:[border:1px_solid_var(--bridge-line)] [&_div]:[background:var(--bridge-panel-strong)] [&_dt]:m-[0_0_4px] [&_dt]:text-[var(--bridge-muted)] [&_dt]:text-[0.7rem] [&_dt]:font-bold [&_dt]:tracking-[0.1em] [&_dt]:uppercase [&_dd]:m-[0] [&_dd]:font-semibold midi-bridge__facts">
           <div>
             <dt>Desktop</dt>
             <dd data-testid="midi-link-status">
@@ -236,13 +253,13 @@ export function MidiBridgeStage({
         </dl>
 
         {controller.linkError !== null ? (
-          <p className="text-[var(--bridge-danger)] midi-bridge__error">
+          <p className="text-[var(--bridge-danger-text)] midi-bridge__error">
             {controller.linkError}
           </p>
         ) : null}
 
         <button
-          className="w-[100%] min-h-[48px] p-[0_16px] rounded-[12px] [border:1px_solid_transparent] font-bold cursor-pointer [background:transparent] [border-color:var(--bridge-line)] text-[var(--bridge-text)] min-[720px]:w-[auto] min-[720px]:min-w-[220px] min-[720px]:self-start midi-bridge__secondary"
+          className={`${SECONDARY_BUTTON} midi-bridge__secondary`}
           type="button"
           disabled={!controller.bridgeOn || !linkReady}
           onClick={controller.panic}
@@ -251,7 +268,7 @@ export function MidiBridgeStage({
         </button>
 
         <button
-          className="w-[100%] min-h-[48px] p-[0_16px] rounded-[12px] [border:1px_solid_transparent] font-bold cursor-pointer [background:transparent] [border-color:var(--bridge-line)] text-[var(--bridge-text)] min-[720px]:w-[auto] min-[720px]:min-w-[220px] min-[720px]:self-start midi-bridge__secondary"
+          className={`${SECONDARY_BUTTON} midi-bridge__secondary`}
           type="button"
           disabled={!controller.bridgeOn}
           onClick={controller.reconnect}

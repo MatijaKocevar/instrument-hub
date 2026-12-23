@@ -14,7 +14,7 @@ export function PluginUsedBy({ usage }: PluginUsedByProps): ReactElement {
   if (usage.length === 0) {
     return (
       <p
-        className="m-[0] text-[var(--ih-dim)] text-[11px] plugins__unused"
+        className="m-0 text-[10px] text-[var(--ab-dim)] plugins__unused"
         data-testid="plugin-unused"
       >
         Not assigned to a patch.
@@ -24,26 +24,26 @@ export function PluginUsedBy({ usage }: PluginUsedByProps): ReactElement {
 
   return (
     <div
-      className="flex flex-wrap items-baseline gap-[var(--ih-space-1)_var(--ih-space-2)] p-[5px_0_0] [border:0] [border-top:1px_solid_var(--ih-info)] rounded-[0] [background:transparent] plugins__used"
+      className="flex flex-wrap items-baseline gap-x-[8px] gap-y-[2px] border-t border-[var(--ab-line)] pt-[4px] plugins__used"
       data-testid="plugin-used-by"
       data-count={usage.length}
     >
-      <span className="text-[var(--ih-info)] text-[10px] font-bold tracking-[0.08em] uppercase plugins__used-label">
+      <span className="text-[9px] font-bold uppercase tracking-[0.06em] text-[var(--ab-orange)] plugins__used-label">
         Used by
       </span>
-      <ul className="flex flex-wrap gap-[var(--ih-space-1)_var(--ih-space-2)] m-[0] p-[0] [list-style:none] plugins__used-list">
+      <ul className="m-0 flex flex-wrap gap-x-[8px] gap-y-[2px] p-0 [list-style:none] plugins__used-list">
         {usage.map((assignment) => (
           <li
-            className="flex flex-col min-w-[0] plugins__used-entry"
+            className="flex min-w-0 items-baseline gap-[4px] plugins__used-entry"
             data-testid="plugin-used-by-entry"
             data-slot={assignment.slot}
             data-patch={assignment.patchName}
             key={assignment.slot}
           >
-            <span className="text-[var(--ih-text)] text-[12px] [overflow-wrap:anywhere] plugins__used-patch">
+            <span className="text-[10px] text-[var(--ab-text)] [overflow-wrap:anywhere] plugins__used-patch">
               {assignment.patchName}
             </span>
-            <span className="text-[var(--ih-info)] [font-family:var(--ih-mono)] text-[10px] [font-variant-numeric:tabular-nums] plugins__used-meta">
+            <span className="font-mono text-[9px] tabular-nums text-[var(--ab-muted)] plugins__used-meta">
               slot {padSlot(assignment.slot)} · {assignment.familyName}
             </span>
           </li>

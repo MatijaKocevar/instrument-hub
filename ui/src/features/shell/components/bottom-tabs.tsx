@@ -14,7 +14,7 @@ export function BottomTabs({
 }: ShellNavProps): ReactElement {
   return (
     <nav
-      className="fixed right-[0] bottom-[0] left-[0] z-[5] flex gap-[2px] p-[var(--ih-space-1)_var(--ih-space-1)_calc(var(--ih-space-1)_+_env(safe-area-inset-bottom,_0px))] [border-top:1px_solid_var(--ih-border)] [background:var(--ih-shell)] shell__tabs"
+      className="fixed right-0 bottom-0 left-0 z-[80] flex h-[48px] gap-0 border-t border-[var(--ab-line)] bg-[var(--ab-stage)] pb-[env(safe-area-inset-bottom)] shell__tabs"
       aria-label="Workspace"
       data-testid="app-bottom-tabs"
       data-collapsed="true"

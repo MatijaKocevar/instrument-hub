@@ -219,7 +219,7 @@ export function AppMenuBar({
   return (
     <div
       ref={root}
-      className="relative z-[90] flex h-[var(--app-menubar-height)] flex-none items-center gap-[2px] px-[8px] [border-bottom:1px_solid_var(--ih-border)] [background:var(--ih-shell)] text-[var(--ih-text)] app-menubar"
+      className="relative z-[90] flex h-[22px] flex-none items-center gap-0 border-b border-[var(--ab-line)] bg-[var(--ab-stage)] px-[3px] text-[var(--ab-text)] app-menubar"
       role="menubar"
       aria-label="Application menu"
       data-testid="app-menubar"
@@ -232,7 +232,7 @@ export function AppMenuBar({
           <div key={menu.id} className="relative">
             <button
               type="button"
-              className={`flex h-[22px] items-center rounded-[4px] px-[8px] [border:0] text-[12px] font-medium cursor-pointer ${isOpen ? "[background:var(--ih-panel-raised)] text-[var(--ih-text-bright)]" : "[background:transparent] text-[var(--ih-text)] hover:[background:var(--ih-panel-raised)] hover:text-[var(--ih-text-bright)]"}`}
+              className={`flex h-[20px] items-center border-0 px-[7px] text-[11px] leading-none cursor-pointer ${isOpen ? "bg-[var(--ab-selected)] text-[var(--ab-text-bright)]" : "bg-transparent text-[var(--ab-text)] hover:bg-[var(--ab-selected)] hover:text-[var(--ab-text-bright)]"}`}
               role="menuitem"
               aria-haspopup="menu"
               aria-expanded={isOpen}
@@ -249,7 +249,7 @@ export function AppMenuBar({
 
             {isOpen ? (
               <div
-                className="absolute top-[calc(100%_+_4px)] left-[0] z-[100] flex min-w-[12.5rem] flex-col gap-[1px] rounded-[var(--ih-radius-sm)] [border:1px_solid_var(--ih-border-strong)] [background:var(--ih-panel)] p-[5px] shadow-[var(--ih-popover-shadow)] app-menubar__menu"
+                className="absolute left-0 top-full z-[100] flex min-w-[190px] flex-col gap-0 border border-[var(--ab-line)] bg-[var(--ab-row)] py-[3px] shadow-[var(--ih-popover-shadow)] app-menubar__menu"
                 role="menu"
                 aria-label={menu.label}
                 data-testid={`app-menu-${menu.id}-menu`}
@@ -257,18 +257,18 @@ export function AppMenuBar({
                 {items.map((item) => (
                   <div key={`${menu.id}-${item.label}`}>
                     {item.dividerBefore === true ? (
-                      <div className="my-[4px] h-[1px] [background:var(--ih-border)]" />
+                      <div className="my-[3px] h-px bg-[var(--ab-line)]" />
                     ) : null}
                     <button
                       type="button"
-                      className="flex w-[100%] items-center justify-between gap-[var(--ih-space-3)] rounded-[4px] px-[8px] py-[4px] [border:0] [background:transparent] text-left text-[12px] text-[var(--ih-text)] cursor-pointer [&:hover:not(:disabled)]:[background:var(--ih-panel-raised)] [&:hover:not(:disabled)]:text-[var(--ih-text-bright)] [&:disabled]:cursor-default [&:disabled]:opacity-[0.4]"
+                      className="flex h-[21px] w-full items-center justify-between gap-[18px] border-0 bg-transparent px-[8px] text-left text-[11px] text-[var(--ab-text)] cursor-pointer hover:enabled:bg-[var(--ab-selected)] hover:enabled:text-[var(--ab-text-bright)] disabled:cursor-default disabled:opacity-40"
                       role="menuitem"
                       disabled={item.disabled === true}
                       onClick={item.onSelect}
                     >
                       <span>{item.label}</span>
                       {item.shortcut !== undefined ? (
-                        <span className="text-[10px] text-[var(--ih-dim)]">
+                        <span className="text-[10px] text-[var(--ab-dim)]">
                           {item.shortcut}
                         </span>
                       ) : null}
@@ -281,7 +281,7 @@ export function AppMenuBar({
         );
       })}
 
-      <span className="ml-auto truncate px-[8px] text-[11px] text-[var(--ih-dim)]">
+      <span className="ml-auto truncate px-[8px] text-[10px] text-[var(--ab-dim)]">
         {state?.project?.name ?? ""}
         {state?.project?.dirty === true ? " ●" : ""}
       </span>

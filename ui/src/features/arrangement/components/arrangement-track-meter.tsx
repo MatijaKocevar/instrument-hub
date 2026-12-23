@@ -77,19 +77,20 @@ export function ArrangementTrackMeter({
 
   return (
     <div
-      className="relative h-[3px] w-[100%] overflow-hidden rounded-[999px] [background:var(--ih-inset)] shadow-[inset_0_0_0_1px_var(--ih-border)] arrangement-track-mix__meter"
+      className="relative h-[2px] w-[100%] overflow-hidden [background:var(--ab-deep)] arrangement-track-mix__meter"
       aria-hidden="true"
+      data-help-body="Live output level for this track."
     >
       <span
         ref={fillRef}
-        className="block w-[100%] h-[100%] rounded-[inherit] [background:linear-gradient(90deg,_#4f9e4f_0%,_#79bc79_72%,_#d6a63c_86%,_#d67f3c_96%,_#d96161_100%)] arrangement-track-mix__meter-fill"
+        className="block w-[100%] h-[100%] bg-[#7bd36a] arrangement-track-mix__meter-fill"
         data-testid="arrangement-track-meter"
         data-connected={snapshot.connected ? "true" : "false"}
         data-percent={level.percent.toFixed(1)}
       />
       <span
         ref={coverRef}
-        className="absolute inset-[0] rounded-[inherit] [background:var(--ih-inset)] [transform-origin:right] [will-change:transform] pointer-events-none arrangement-track-mix__meter-cover"
+        className="absolute inset-[0] [background:var(--ab-deep)] [transform-origin:right] [will-change:transform] pointer-events-none arrangement-track-mix__meter-cover"
         style={coverStyle}
         aria-hidden="true"
       />

@@ -250,6 +250,37 @@ formatted with Prettier.
 
 ---
 
+## UI style: Ableton Live workspace
+
+The desktop app follows the flat Ableton Live 11 workspace style captured in
+the reference screenshots. This is a general rule for every screen and new
+component.
+
+- Use the tokens in `ui/src/styles.css` (`--ab-*`, with existing `--ih-*`
+  aliases). Neutral surfaces are `#373737`, `#323232`, `#282828`, and
+  `#191919`; dividers are 1px `#141414`; orange `#ffa529` marks active,
+  selected, or live controls; blue, green, orange, and lime colours belong to
+  tracks, clips, and the master. Do not hard-code new palette values.
+- Type is compact: 11px body and controls, 9-10px metadata and uppercase
+  section labels, 11-13px bold headings, tabular numerals for values. The font
+  stack is Arial/Liberation Sans (see `--ih-font`).
+- Corners are square or 1-2px. No gradients, glossy bevels, drop shadows on
+  panels, rounded cards, or pill badges. Buttons and fields are 20-24px tall
+  with 1px borders; touch surfaces on `/remote` keep 44-48px targets.
+- Reuse stateless controls and class helpers from `ui/src/ui/`. Feature logic
+  and state stay in their slices. Dynamic class variants stay in
+  `ui/src/class-variants.ts`.
+- Keep only primary controls visible. Secondary controls belong in headers,
+  popovers, context menus, or the detail panel, behind progressive disclosure.
+- Every interactive control carries a concise `data-help` description (or
+  `data-help-title`/`data-help-body`) for the global Info View, except on
+  touch-only remote surfaces. Describe what the control does, not its label.
+- The phone `/remote` route keeps its touch-first layout and high-contrast
+  mode; it adopts only the visual language, not the desktop arrangement.
+- Do not add decorative Ableton features that do not exist in the engine.
+
+---
+
 ## Comments
 
 Code must explain itself. Do not add comments that restate what the code

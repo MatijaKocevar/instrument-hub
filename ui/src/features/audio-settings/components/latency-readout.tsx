@@ -10,7 +10,7 @@ interface LatencyReadoutProps {
 export function LatencyReadout({ latency }: LatencyReadoutProps): ReactElement {
   return (
     <dl
-      className="grid grid-cols-[repeat(4,_minmax(0,_1fr))] gap-[var(--ih-space-1)] m-[0] p-[var(--ih-space-2)] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] [background:var(--ih-panel)] [&_div]:flex [&_div]:flex-col-reverse [&_div]:gap-[2px] [&_dt]:text-[var(--ih-muted)] [&_dt]:text-[10px] [&_dt]:tracking-[0.08em] [&_dt]:uppercase [&_dd]:m-[0] [&_dd]:text-[var(--ih-text-bright)] [&_dd]:[font-family:var(--ih-mono)] [&_dd]:text-[14px] [&_dd]:[font-variant-numeric:tabular-nums] max-[720px]:grid-cols-[repeat(2,_minmax(0,_1fr))] [.audio-settings\_\_panel_&]:[border:0] [.audio-settings\_\_panel_&]:p-[0] [.audio-settings\_\_panel_&]:[background:transparent] audio-settings__latency"
+      className="m-0 grid grid-cols-[repeat(4,_minmax(0,_1fr))] gap-[6px] [&_div]:flex [&_div]:min-w-0 [&_div]:flex-col [&_div]:gap-[1px] [&_dt]:text-[9px] [&_dt]:font-bold [&_dt]:uppercase [&_dt]:tracking-[0.06em] [&_dt]:text-[var(--ab-muted)] [&_dd]:m-0 [&_dd]:text-[12px] [&_dd]:text-[var(--ab-text-bright)] [&_dd]:[font-family:var(--ih-mono)] [&_dd]:[font-variant-numeric:tabular-nums] max-[720px]:grid-cols-[repeat(2,_minmax(0,_1fr))] audio-settings__latency"
       aria-label="Latency readout"
     >
       <div>
@@ -25,7 +25,7 @@ export function LatencyReadout({ latency }: LatencyReadoutProps): ReactElement {
         <dt>Chains</dt>
         <dd data-testid="latency-chain">{formatMs(latency.chainMs)} ms</dd>
       </div>
-      <div className="[&_dd]:text-[var(--ih-accent-bright)] audio-settings__latency-total">
+      <div className="[&_dd]:text-[var(--ab-orange-bright)] audio-settings__latency-total">
         <dt>Total</dt>
         <dd data-testid="latency-total">{formatMs(latency.totalMs)} ms</dd>
       </div>

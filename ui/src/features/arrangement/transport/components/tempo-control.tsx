@@ -24,6 +24,9 @@ interface DragState {
   last: number;
 }
 
+const STEP_BUTTON =
+  "inline-flex h-[20px] w-[16px] items-center justify-center border border-transparent bg-transparent p-0 text-[11px] leading-none text-[var(--ab-text)] hover:bg-[var(--ab-hover)] hover:text-[var(--ab-text-bright)] disabled:cursor-default disabled:opacity-35 transport-button transport-button--small";
+
 export function TempoControl({
   bpm,
   locked,
@@ -165,13 +168,13 @@ export function TempoControl({
 
   return (
     <div
-      className={`inline-flex items-center gap-[3px] min-w-[0] p-[2px_4px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] [background:var(--ih-inset)] arrangement-tempo${locked ? " [border-color:rgb(214_166_60_/_45%)] arrangement-tempo--locked" : ""}${dragging ? " [border-color:var(--ih-accent)] arrangement-tempo--dragging" : ""}`}
+      className={`inline-flex h-[22px] items-center gap-[1px] min-w-[0] border border-[var(--ab-line)] bg-[var(--ab-deep)] px-[1px] arrangement-tempo${locked ? " border-[var(--ab-yellow)] arrangement-tempo--locked" : ""}${dragging ? " border-[var(--ab-orange)] arrangement-tempo--dragging" : ""}`}
       data-testid="arrangement-tempo"
       data-locked={locked ? "true" : "false"}
       title={locked ? TEMPO_LOCKED_MESSAGE : undefined}
     >
       <span
-        className="inline-grid [place-items:center] w-[16px] min-h-[28px] text-[var(--ih-dim)] text-[13px] cursor-ns-resize [touch-action:none] select-none [&:hover]:text-[var(--ih-text)] [&[aria-disabled=true]]:opacity-[0.35] [&[aria-disabled=true]]:cursor-default arrangement-tempo__grip"
+        className="inline-grid [place-items:center] w-[10px] h-[20px] text-[var(--ab-dim)] text-[11px] cursor-ns-resize [touch-action:none] select-none [&:hover]:text-[var(--ab-text-bright)] [&[aria-disabled=true]]:opacity-[0.35] [&[aria-disabled=true]]:cursor-default arrangement-tempo__grip"
         data-testid="arrangement-bpm-drag"
         role="slider"
         aria-label="Drag to adjust tempo"
@@ -181,6 +184,7 @@ export function TempoControl({
         aria-disabled={blocked ? "true" : "false"}
         tabIndex={blocked ? -1 : 0}
         title={locked ? TEMPO_LOCKED_MESSAGE : "Drag vertically to adjust BPM"}
+        data-help="Drag vertically to change the project tempo."
         onPointerDown={onGripPointerDown}
         onPointerMove={onGripPointerMove}
         onPointerUp={finishDrag}
@@ -191,10 +195,11 @@ export function TempoControl({
       </span>
       <button
         type="button"
-        className="inline-flex items-center justify-center gap-[4px] min-w-[30px] min-h-[28px] p-[2px_7px] [border:1px_solid_transparent] rounded-[4px] [background:transparent] text-[var(--ih-text)] [font:inherit] text-[12px] font-semibold leading-[1] cursor-pointer [&:hover:not(:disabled)]:[border-color:var(--ih-border-strong)] [&:hover:not(:disabled)]:[background:var(--ih-panel-hover)] [&:hover:not(:disabled)]:text-[var(--ih-text-bright)] [&:focus-visible]:[outline:2px_solid_var(--ih-accent)] [&:focus-visible]:outline-offset-[1px] [&:disabled]:opacity-[0.38] [&:disabled]:cursor-default transport-button min-w-[24px] min-h-[26px] p-[1px_5px] text-[13px] transport-button--small"
+        className={STEP_BUTTON}
         data-testid="arrangement-bpm-down"
         aria-label="Decrease BPM"
         title="Decrease BPM"
+        data-help="Lower the project tempo by one BPM."
         disabled={blocked}
         onClick={() => {
           commitStep(-1);
@@ -203,11 +208,12 @@ export function TempoControl({
         −
       </button>
       <input
-        className="w-[54px] min-h-[26px] p-[2px_4px] [border:1px_solid_var(--ih-border)] rounded-[4px] [background:var(--ih-panel)] text-[var(--ih-text-bright)] [font-family:var(--ih-mono)] text-[13px] [font-variant-numeric:tabular-nums] text-right [&:focus-visible]:[outline:2px_solid_var(--ih-accent)] [&:focus-visible]:-outline-offset-[1px] [&:disabled]:opacity-[0.55] arrangement-tempo__input"
+        className="w-[42px] h-[20px] m-[0] border-0 bg-transparent p-[0_2px] text-[var(--ab-text-bright)] [font-family:var(--ih-mono)] text-[11px] [font-variant-numeric:tabular-nums] text-right outline-none [&:focus-visible]:[outline:1px_solid_var(--ab-orange)] [&:disabled]:opacity-[0.55] arrangement-tempo__input"
         data-testid="arrangement-bpm-input"
         type="text"
         inputMode="decimal"
         aria-label="Tempo in BPM"
+        data-help="Type a tempo in BPM and press Enter to apply it."
         value={draft}
         disabled={blocked}
         title={locked ? TEMPO_LOCKED_MESSAGE : "Tempo in BPM"}
@@ -222,10 +228,11 @@ export function TempoControl({
       />
       <button
         type="button"
-        className="inline-flex items-center justify-center gap-[4px] min-w-[30px] min-h-[28px] p-[2px_7px] [border:1px_solid_transparent] rounded-[4px] [background:transparent] text-[var(--ih-text)] [font:inherit] text-[12px] font-semibold leading-[1] cursor-pointer [&:hover:not(:disabled)]:[border-color:var(--ih-border-strong)] [&:hover:not(:disabled)]:[background:var(--ih-panel-hover)] [&:hover:not(:disabled)]:text-[var(--ih-text-bright)] [&:focus-visible]:[outline:2px_solid_var(--ih-accent)] [&:focus-visible]:outline-offset-[1px] [&:disabled]:opacity-[0.38] [&:disabled]:cursor-default transport-button min-w-[24px] min-h-[26px] p-[1px_5px] text-[13px] transport-button--small"
+        className={STEP_BUTTON}
         data-testid="arrangement-bpm-up"
         aria-label="Increase BPM"
         title="Increase BPM"
+        data-help="Raise the project tempo by one BPM."
         disabled={blocked}
         onClick={() => {
           commitStep(1);
@@ -235,8 +242,9 @@ export function TempoControl({
       </button>
       <button
         type="button"
-        className="inline-flex items-center justify-center gap-[4px] min-w-[30px] min-h-[28px] p-[2px_7px] [border:1px_solid_transparent] rounded-[4px] [background:transparent] text-[var(--ih-text)] [font:inherit] text-[12px] font-semibold leading-[1] cursor-pointer [&:hover:not(:disabled)]:[border-color:var(--ih-border-strong)] [&:hover:not(:disabled)]:[background:var(--ih-panel-hover)] [&:hover:not(:disabled)]:text-[var(--ih-text-bright)] [&:focus-visible]:[outline:2px_solid_var(--ih-accent)] [&:focus-visible]:outline-offset-[1px] [&:disabled]:opacity-[0.38] [&:disabled]:cursor-default transport-button p-[2px_8px] text-[11px] font-medium transport-button--text"
+        className="inline-flex h-[20px] items-center justify-center border-0 border-l border-l-[var(--ab-line)] bg-transparent px-[5px] text-[9px] font-medium leading-none text-[var(--ab-text)] hover:bg-[var(--ab-hover)] hover:text-[var(--ab-text-bright)] disabled:cursor-default disabled:opacity-35 transport-button transport-button--text"
         data-testid="arrangement-tap-tempo"
+        data-help="Tap repeatedly at the tempo you want to set it."
         title={
           locked
             ? TEMPO_LOCKED_MESSAGE

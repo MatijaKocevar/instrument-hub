@@ -23,31 +23,33 @@ export function TransportOptions({
 
   return (
     <div
-      className="inline-flex items-center gap-[3px] min-w-[0] p-[2px_4px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] [background:var(--ih-inset)] arrangement-options"
+      className="inline-flex h-[22px] items-center gap-[3px] min-w-[0] arrangement-options"
       role="group"
       aria-label="Metronome and count-in"
     >
       <button
         type="button"
-        className={`inline-flex items-center justify-center gap-[4px] min-w-[30px] min-h-[28px] p-[2px_7px] [border:1px_solid_transparent] rounded-[4px] [background:transparent] text-[var(--ih-text)] [font:inherit] text-[12px] font-semibold leading-[1] cursor-pointer [&:hover:not(:disabled)]:[border-color:var(--ih-border-strong)] [&:hover:not(:disabled)]:[background:var(--ih-panel-hover)] [&:hover:not(:disabled)]:text-[var(--ih-text-bright)] [&:focus-visible]:[outline:2px_solid_var(--ih-accent)] [&:focus-visible]:outline-offset-[1px] [&:disabled]:opacity-[0.38] [&:disabled]:cursor-default transport-button p-[2px_8px] text-[11px] font-medium transport-button--text${metronome ? " [border-color:var(--ih-accent)] [background:var(--ih-accent-soft)] text-[var(--ih-accent-bright)] transport-button--active" : ""}`}
+        className={`inline-flex h-[22px] items-center justify-center gap-[3px] border border-transparent bg-transparent px-[4px] text-[10px] font-medium leading-none text-[var(--ab-text)] hover:bg-[var(--ab-hover)] hover:text-[var(--ab-text-bright)] disabled:cursor-default disabled:opacity-35 transport-button transport-button--text${metronome ? " !border-[#c57d1c] !bg-[var(--ab-orange)] !text-[#191919] hover:!bg-[var(--ab-orange-bright)] hover:!text-[#191919] transport-button--active" : ""}`}
         data-testid="arrangement-metronome-toggle"
         aria-label="Toggle metronome"
         aria-pressed={metronome}
         title="Metronome click on/off"
+        data-help="Toggle the metronome click while playing or recording."
         disabled={disabled}
         onClick={onToggleMetronome}
       >
         <span aria-hidden="true">♩</span>
         <span>Click</span>
       </button>
-      <label className="inline-flex items-center gap-[4px] arrangement-countin">
-        <span className="text-[var(--ih-muted)] text-[10px] whitespace-nowrap arrangement-countin__label">
+      <label className="inline-flex items-center gap-[3px] arrangement-countin">
+        <span className="text-[var(--ab-muted)] text-[9px] whitespace-nowrap max-[1300px]:hidden arrangement-countin__label">
           Count-in
         </span>
         <select
-          className="min-h-[26px] p-[1px_4px] [border:1px_solid_var(--ih-border)] rounded-[4px] [background:var(--ih-panel)] text-[var(--ih-text)] [font:inherit] text-[11px] cursor-pointer [&:hover:not(:disabled)]:[border-color:var(--ih-border-strong)] [&:focus-visible]:[outline:2px_solid_var(--ih-accent)] [&:focus-visible]:-outline-offset-[1px] [&:disabled]:opacity-[0.5] [&:disabled]:cursor-default [&_option]:[background:var(--ih-panel)] [&_option]:text-[var(--ih-text)] arrangement-select"
+          className="h-[22px] min-w-[0] border border-[var(--ab-line)] bg-[var(--ab-deep)] px-[2px] text-[10px] text-[var(--ab-text)] outline-none hover:border-[var(--ab-line-soft)] focus-visible:border-[var(--ab-orange)] disabled:cursor-default disabled:opacity-45 [&_option]:bg-[var(--ab-row)] [&_option]:text-[var(--ab-text)] arrangement-select"
           data-testid="arrangement-countin-select"
           aria-label="Count-in bars"
+          data-help="Choose how many bars count in before recording starts."
           value={countInBars}
           disabled={disabled}
           onChange={(event) => {

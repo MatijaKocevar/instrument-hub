@@ -46,10 +46,7 @@ function popupPosition(trigger: HTMLButtonElement | null): CSSProperties {
     below + POPUP_ESTIMATED_HEIGHT > window.innerHeight - POPUP_MARGIN &&
     rect.top > POPUP_ESTIMATED_HEIGHT + POPUP_MARGIN;
   const top = openAbove
-    ? Math.max(
-        POPUP_MARGIN,
-        rect.top - POPUP_GAP - POPUP_ESTIMATED_HEIGHT,
-      )
+    ? Math.max(POPUP_MARGIN, rect.top - POPUP_GAP - POPUP_ESTIMATED_HEIGHT)
     : below;
 
   return { top, left, width };
@@ -158,15 +155,17 @@ export function SourcePicker({
 
   return (
     <div
-      className="flex flex-none [border-top:1px_solid_var(--ih-border)] pt-[var(--ih-space-1)] instrument__details"
+      className="flex flex-none flex-col instrument__details"
       data-testid="source-change"
     >
       <button
         ref={trigger}
-        className="flex min-h-[34px] w-[100%] items-center justify-between gap-[var(--ih-space-2)] p-[2px_8px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] [background:var(--ih-panel-raised)] text-[var(--ih-accent-bright)] [font:inherit] text-[12px] cursor-pointer [touch-action:manipulation] [&:hover]:[border-color:var(--ih-border-strong)] [&:hover]:text-[var(--ih-accent)] instrument__summary"
+        className="flex h-[22px] w-[100%] items-center justify-between gap-[4px] px-[5px] [border:1px_solid_var(--ab-line)] [background:var(--ab-row)] text-[var(--ab-orange-bright)] [font:inherit] text-[10px] leading-none cursor-pointer [touch-action:manipulation] [&:hover]:[border-color:var(--ab-line-soft)] [&:hover]:[background:var(--ab-hover)] [&:hover]:text-[var(--ab-orange)] instrument__summary"
         type="button"
         aria-haspopup="dialog"
         aria-expanded={open}
+        data-help="Choose a plug-in, built-in tone or live audio input for this instrument."
+        title="Change source"
         onClick={() => {
           if (open) {
             closeMenu();
@@ -175,8 +174,11 @@ export function SourcePicker({
           }
         }}
       >
-        <span>Change source</span>
-        <span className="text-[var(--ih-muted)] text-[10px]" aria-hidden="true">
+        <span className="inline-flex items-center gap-[4px] overflow-hidden text-ellipsis whitespace-nowrap">
+          <span aria-hidden="true">▸</span>
+          Change source
+        </span>
+        <span className="text-[var(--ab-muted)] text-[9px]" aria-hidden="true">
           {open ? "▴" : "▾"}
         </span>
       </button>
@@ -184,21 +186,22 @@ export function SourcePicker({
       {open ? (
         <div
           ref={menu}
-          className="fixed z-[1000] flex flex-col gap-[var(--ih-space-2)] p-[var(--ih-space-2)] [border:1px_solid_var(--ih-border-strong)] rounded-[var(--ih-radius)] [background:var(--ih-panel-raised)] shadow-[var(--ih-popover-shadow)] instrument__picker"
+          className="fixed z-[1000] flex flex-col gap-[5px] p-[6px] [border:1px_solid_var(--ab-line)] [background:var(--ab-row)] instrument__picker"
           data-testid="source-change-menu"
           role="dialog"
           aria-label="Change instrument source"
           style={position}
         >
           <label
-            className="flex flex-col gap-[3px] text-[var(--ih-muted)] text-[12px] instrument__field"
+            className="flex flex-col gap-[3px] text-[var(--ab-muted)] text-[9px] uppercase tracking-[0.06em] instrument__field"
             htmlFor="instrument-source-select"
           >
             <span className="instrument__field-label">Installed source</span>
             <select
               id="instrument-source-select"
-              className="w-[100%] min-h-[40px] p-[4px_6px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius)] [background:var(--ih-inset)] text-[var(--ih-text)] [font:inherit] text-[13px] [&:focus-visible]:[border-color:var(--ih-accent)] instrument__select"
+              className="h-[22px] w-[100%] px-[4px] [border:1px_solid_var(--ab-line)] [background:var(--ab-deep)] text-[var(--ab-text)] [font:inherit] text-[11px] [&:focus-visible]:[border-color:var(--ab-orange)] [&:focus-visible]:outline-none instrument__select"
               data-testid="source-select"
+              data-help="Select the source to assign to this instrument."
               value={selection}
               onChange={(event) => {
                 setSelection(event.currentTarget.value);
@@ -229,10 +232,12 @@ export function SourcePicker({
           </label>
 
           <button
-            className="inline-flex min-h-[36px] items-center justify-center gap-[var(--ih-space-1)] p-[2px_8px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius)] [background:var(--ih-panel-raised)] text-[var(--ih-text)] [font:inherit] text-[12px] cursor-pointer [touch-action:manipulation] [&:hover:not(:disabled)]:[border-color:var(--ih-border-strong)] [&:hover:not(:disabled)]:[background:var(--ih-panel-hover)] [&:hover:not(:disabled)]:text-[var(--ih-text-bright)] [&:disabled]:opacity-[0.45] [&:disabled]:cursor-not-allowed instrument__button"
+            className="inline-flex h-[22px] items-center justify-center gap-[4px] px-[6px] [border:1px_solid_var(--ab-line)] [background:var(--ab-stage)] text-[var(--ab-text)] [font:inherit] text-[11px] leading-none cursor-pointer [touch-action:manipulation] [&:hover:not(:disabled)]:[border-color:var(--ab-line-soft)] [&:hover:not(:disabled)]:[background:var(--ab-hover)] [&:hover:not(:disabled)]:text-[var(--ab-text-bright)] [&:disabled]:opacity-[0.45] [&:disabled]:cursor-not-allowed instrument__button"
             type="button"
             data-testid="source-apply"
             data-busy={sourceBusy === true ? "true" : "false"}
+            data-help="Apply the selected source to this instrument."
+            title="Apply source"
             disabled={
               selection.length === 0 ||
               sourceBusy === true ||
@@ -248,7 +253,7 @@ export function SourcePicker({
 
           {assignable.length === 0 ? (
             <p
-              className="m-[0] text-[var(--ih-muted)] text-[12px] leading-[1.4] instrument__field-hint"
+              className="m-[0] text-[var(--ab-muted)] text-[10px] leading-[1.35] instrument__field-hint"
               data-testid="source-empty"
             >
               {pluginsUnavailable

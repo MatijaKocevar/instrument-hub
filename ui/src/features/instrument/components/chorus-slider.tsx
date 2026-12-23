@@ -1,5 +1,7 @@
 import type { ReactElement } from "react";
 
+import { AbKnob } from "../../../ui";
+
 interface ChorusSliderProps {
   readonly id: string;
   readonly label: string;
@@ -9,6 +11,7 @@ interface ChorusSliderProps {
   readonly value: number;
   readonly display: string;
   readonly testId: string;
+  readonly help: string;
   readonly onChange: (value: number) => void;
 }
 
@@ -21,33 +24,22 @@ export function ChorusSlider({
   value,
   display,
   testId,
+  help,
   onChange,
 }: ChorusSliderProps): ReactElement {
   return (
-    <label
-      className="grid grid-cols-[52px_minmax(0,_1fr)_58px] items-center gap-[var(--ih-space-1)] instrument__chorus-row"
-      htmlFor={id}
-    >
-      <span className="text-[var(--ih-muted)] text-[12px] instrument__chorus-label">
-        {label}
-      </span>
-      <input
-        id={id}
-        className="w-[100%] [accent-color:var(--ih-accent)] [touch-action:manipulation] instrument__chorus-fader"
-        type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        data-testid={testId}
-        data-value={value.toFixed(3)}
-        onChange={(event) => {
-          onChange(Number(event.currentTarget.value));
-        }}
-      />
-      <output className="text-[var(--ih-text-bright)] [font-family:var(--ih-mono)] text-[11px] [font-variant-numeric:tabular-nums] text-right instrument__chorus-value">
-        {display}
-      </output>
-    </label>
+    <AbKnob
+      id={id}
+      label={label}
+      min={min}
+      max={max}
+      step={step}
+      value={value}
+      display={display}
+      testId={testId}
+      help={help}
+      onChange={onChange}
+      className="instrument__chorus-knob"
+    />
   );
 }

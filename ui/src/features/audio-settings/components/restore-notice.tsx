@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 
 import type { ControlAudioPatch, ControlAudioState } from "../../../api/client";
+import { AbButton } from "../../../ui";
 import {
   forgetDevicePatch,
   restoreFallback,
@@ -28,29 +29,29 @@ export function RestoreNotice({
 
   return (
     <aside
-      className="flex flex-wrap items-center justify-between gap-[var(--ih-space-2)_var(--ih-space-3)] [border:1px_solid_var(--ih-warning)] [border-left-width:3px] rounded-[var(--ih-radius-sm)] p-[8px_10px] [background:var(--ih-warning-soft)] audio-settings__restore"
+      className="flex flex-wrap items-center justify-between gap-[6px_10px] border border-[var(--ab-line)] border-l-[3px] border-l-[var(--ab-yellow)] bg-[var(--ih-warning-soft)] px-[8px] py-[5px] audio-settings__restore"
       data-testid="audio-restore"
       data-fallback={String(audio.restore.fallback)}
     >
-      <div className="grid gap-[1px] min-w-[14rem] flex-[1_1_20rem] audio-settings__restore-copy">
-        <p className="m-[0] text-[var(--ih-warning)] text-[10px] font-bold tracking-[0.1em] uppercase audio-settings__restore-eyebrow">
+      <div className="grid min-w-[12rem] flex-[1_1_18rem] gap-[1px] audio-settings__restore-copy">
+        <p className="m-0 text-[9px] font-bold uppercase tracking-[0.08em] text-[var(--ab-yellow)] audio-settings__restore-eyebrow">
           Using fallback
         </p>
         <p
-          className="m-[0] text-[var(--ih-text-bright)] text-[13px] font-semibold audio-settings__restore-device"
+          className="m-0 text-[11px] font-bold text-[var(--ab-text-bright)] audio-settings__restore-device"
           data-testid="audio-restore-device"
         >
           {notice.device}
         </p>
         <p
-          className="m-[0] text-[var(--ih-text)] text-[12px] audio-settings__restore-reason"
+          className="m-0 text-[10px] leading-[1.3] text-[var(--ab-text)] audio-settings__restore-reason"
           data-testid="audio-restore-reason"
         >
           {notice.reason}
         </p>
         {stored === null ? null : (
           <p
-            className="m-[0] text-[var(--ih-muted)] text-[11px] audio-settings__restore-stored"
+            className="m-0 text-[9px] text-[var(--ab-muted)] audio-settings__restore-stored"
             data-testid="audio-restore-stored"
           >
             Stored: {storedDeviceLabel(stored)}
@@ -58,9 +59,11 @@ export function RestoreNotice({
         )}
       </div>
 
-      <div className="flex flex-wrap gap-[var(--ih-space-1)] [&_button]:min-h-[40px] [&_button]:[border:1px_solid_var(--ih-border-strong)] [&_button]:rounded-[var(--ih-radius)] [&_button]:p-[0_10px] [&_button]:[background:var(--ih-panel-raised)] [&_button]:text-[var(--ih-text)] [&_button]:[font:inherit] [&_button]:text-[12px] [&_button]:font-medium [&_button]:cursor-pointer [&_button]:[touch-action:manipulation] [&_button:first-child]:[border-color:var(--ih-accent)] [&_button:first-child]:[background:var(--ih-accent-soft)] [&_button:first-child]:text-[var(--ih-accent-bright)] [&_button:disabled]:[cursor:progress] [&_button:disabled]:opacity-[0.55] audio-settings__restore-actions">
-        <button
-          type="button"
+      <div className="flex flex-wrap gap-[4px] audio-settings__restore-actions">
+        <AbButton
+          variant="active"
+          className="font-bold"
+          help="Switch back to the stored audio device."
           data-testid="audio-use-stored-device"
           disabled={disabled || stored === null}
           onClick={() => {
@@ -68,9 +71,10 @@ export function RestoreNotice({
           }}
         >
           Use this device
-        </button>
-        <button
-          type="button"
+        </AbButton>
+        <AbButton
+          variant="danger"
+          help="Forget the stored device and keep using the current fallback."
           data-testid="audio-forget-device"
           disabled={disabled}
           onClick={() => {
@@ -78,7 +82,7 @@ export function RestoreNotice({
           }}
         >
           Forget device
-        </button>
+        </AbButton>
       </div>
     </aside>
   );

@@ -22,7 +22,7 @@ export function TrackGrid({
     >
       {loading ? (
         <div
-          className="flex flex-auto items-center justify-center min-h-[12rem] p-[var(--ih-space-4)_var(--ih-space-2)] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius)] [background:var(--ih-inset)] text-[var(--remote-muted)] text-[12px] text-center [.remote[data-contrast=high]_&]:[border-color:#ffffff] [.remote[data-contrast=high]_&]:text-[#ffffff] remote__tracks-loading"
+          className="flex flex-auto items-center justify-center min-h-[12rem] p-[var(--ih-space-4)_var(--ih-space-2)] [border:1px_solid_var(--remote-line)] rounded-[var(--ih-radius)] [background:var(--ab-inset)] text-[var(--remote-muted)] text-[12px] text-center [.remote[data-contrast=high]_&]:[border-color:#ffffff] [.remote[data-contrast=high]_&]:text-[#ffffff] remote__tracks-loading"
           role="status"
           aria-busy="true"
         >
@@ -30,7 +30,7 @@ export function TrackGrid({
         </div>
       ) : model.patches.length === 0 ? (
         <div
-          className="flex flex-auto items-center justify-center min-h-[12rem] p-[var(--ih-space-4)_var(--ih-space-2)] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius)] [background:var(--ih-inset)] text-[var(--remote-muted)] text-[12px] text-center [.remote[data-contrast=high]_&]:[border-color:#ffffff] [.remote[data-contrast=high]_&]:text-[#ffffff] remote__tracks-empty"
+          className="flex flex-auto items-center justify-center min-h-[12rem] p-[var(--ih-space-4)_var(--ih-space-2)] [border:1px_solid_var(--remote-line)] rounded-[var(--ih-radius)] [background:var(--ab-inset)] text-[var(--remote-muted)] text-[12px] text-center [.remote[data-contrast=high]_&]:[border-color:#ffffff] [.remote[data-contrast=high]_&]:text-[#ffffff] remote__tracks-empty"
           data-testid="remote-empty"
         >
           No tracks in this set yet.

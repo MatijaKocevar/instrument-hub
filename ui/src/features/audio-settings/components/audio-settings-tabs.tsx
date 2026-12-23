@@ -2,10 +2,26 @@ import type { ReactElement } from "react";
 
 export type AudioSettingsTab = "device" | "channels" | "midi";
 
-const tabs: ReadonlyArray<{ id: AudioSettingsTab; label: string }> = [
-  { id: "device", label: "Device" },
-  { id: "channels", label: "Channels" },
-  { id: "midi", label: "MIDI" },
+const tabs: ReadonlyArray<{
+  id: AudioSettingsTab;
+  label: string;
+  help: string;
+}> = [
+  {
+    id: "device",
+    label: "Device",
+    help: "Show the audio interface, format, latency and diagnostics.",
+  },
+  {
+    id: "channels",
+    label: "Channels",
+    help: "Choose which input and output channels the audio engine uses.",
+  },
+  {
+    id: "midi",
+    label: "MIDI",
+    help: "Show MIDI inputs, controller roles and pad grid setup.",
+  },
 ];
 
 interface AudioSettingsTabsProps {
@@ -19,7 +35,7 @@ export function AudioSettingsTabs({
 }: AudioSettingsTabsProps): ReactElement {
   return (
     <div
-      className="flex flex-wrap gap-[var(--ih-space-1)] pb-[var(--ih-space-1)] [border-bottom:1px_solid_var(--ih-border)] audio-settings__tabs"
+      className="flex flex-wrap items-end gap-0 border-b border-[var(--ab-line)] bg-[var(--ab-stage)] audio-settings__tabs"
       role="tablist"
       aria-label="Audio settings sections"
       data-testid="audio-settings-tabs"
@@ -32,8 +48,9 @@ export function AudioSettingsTabs({
           id={`audio-tab-${entry.id}`}
           aria-selected={tab === entry.id}
           aria-controls={`audio-panel-${entry.id}`}
-          className="min-h-[36px] [border:1px_solid_transparent] rounded-[var(--ih-radius-sm)] p-[0_14px] [background:transparent] text-[var(--ih-muted)] [font:inherit] text-[13px] font-semibold cursor-pointer [touch-action:manipulation] [&:hover]:[background:var(--ih-panel)] [&:hover]:text-[var(--ih-text)] [&[aria-selected=true]]:[border-color:var(--ih-accent)] [&[aria-selected=true]]:[background:var(--ih-accent-soft)] [&[aria-selected=true]]:text-[var(--ih-accent-bright)] audio-settings__tab"
+          className="inline-flex h-[24px] items-center border-0 border-b-2 border-b-transparent bg-transparent px-[12px] text-[11px] font-bold leading-none text-[var(--ab-muted)] hover:bg-[var(--ab-hover)] hover:text-[var(--ab-text-bright)] [touch-action:manipulation] [&[aria-selected=true]]:border-b-[var(--ab-orange)] [&[aria-selected=true]]:bg-[var(--ab-row)] [&[aria-selected=true]]:text-[var(--ab-text-bright)] [&[aria-selected=true]]:hover:bg-[var(--ab-row)] [&[aria-selected=true]]:hover:text-[var(--ab-text-bright)] audio-settings__tab"
           data-testid={`audio-tab-${entry.id}`}
+          data-help={entry.help}
           onClick={() => {
             onChange(entry.id);
           }}

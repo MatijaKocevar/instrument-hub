@@ -62,7 +62,7 @@ export function RemoteHeader({
         ) : null}
 
         <button
-          className={`[.remote_button&]:p-[4px_8px] [.remote_button&]:[border-color:var(--ih-accent,_#c6f24e)] [.remote_button&]:[background:transparent] [.remote_button&]:text-[var(--ih-accent,_#c6f24e)] [.remote_button&]:text-[12px] [.remote_button&]:font-bold [.remote_button&]:tracking-[0.04em] [.remote_button&]:uppercase remote__midi${midiOn ? " [.remote_button&]:[background:var(--ih-accent,_#c6f24e)] [.remote_button&]:text-[var(--ih-outline-dark,_#10130a)] remote__midi--on" : ""}`}
+          className={`[.remote_button&]:p-[4px_8px] [.remote_button&]:[border-color:var(--ab-orange)] [.remote_button&]:[background:transparent] [.remote_button&]:text-[var(--ab-orange)] [.remote_button&]:text-[12px] [.remote_button&]:font-bold [.remote_button&]:tracking-[0.04em] [.remote_button&]:uppercase [.remote[data-contrast=high]_button&]:[border-color:var(--ab-orange)] [.remote[data-contrast=high]_button&]:[background:var(--remote-bg)] [.remote[data-contrast=high]_button&]:text-[var(--ab-orange)] remote__midi${midiOn ? " [.remote_button&]:[border-color:var(--ab-orange)] [.remote_button&]:[background:var(--ab-orange)] [.remote_button&]:text-[var(--ih-on-accent)] [.remote[data-contrast=high]_button&]:[border-color:var(--ab-orange)] [.remote[data-contrast=high]_button&]:[background:var(--ab-orange)] [.remote[data-contrast=high]_button&]:text-[var(--ih-on-accent)] remote__midi--on" : ""}`}
           type="button"
           data-testid="remote-midi"
           data-midi-on={midiOn ? "true" : "false"}
@@ -78,7 +78,7 @@ export function RemoteHeader({
         </button>
 
         <button
-          className="[.remote_button&]:p-[4px_8px] [.remote_button&]:[border-color:var(--remote-line)] [.remote_button&]:[background:var(--ih-panel-raised)] [.remote_button&]:text-[var(--ih-text)] [.remote_button&]:text-[12px] [.remote_button&]:font-bold [.remote_button&]:tracking-[0.04em] [.remote_button&]:uppercase [.remote_button&[aria-pressed=true]]:[border-color:var(--ih-text-bright)] [.remote_button&[aria-pressed=true]]:[background:var(--ih-text-bright)] [.remote_button&[aria-pressed=true]]:text-[var(--ih-outline-dark)] remote__contrast"
+          className="[.remote_button&]:p-[4px_8px] [.remote_button&]:[border-color:var(--remote-line)] [.remote_button&]:[background:var(--ab-row)] [.remote_button&]:text-[var(--ab-text)] [.remote_button&]:text-[12px] [.remote_button&]:font-bold [.remote_button&]:tracking-[0.04em] [.remote_button&]:uppercase [.remote_button&[aria-pressed=true]]:[border-color:var(--ab-orange)] [.remote_button&[aria-pressed=true]]:[background:var(--ab-orange)] [.remote_button&[aria-pressed=true]]:text-[var(--ih-on-accent)] remote__contrast"
           type="button"
           data-testid="remote-contrast"
           data-contrast={contrast}
@@ -90,7 +90,7 @@ export function RemoteHeader({
         </button>
 
         <span
-          className={`inline-flex items-center gap-[var(--ih-space-1)] p-[3px_7px] [border:1px_solid_var(--remote-line)] rounded-[var(--ih-radius-sm)] [background:var(--ih-panel-raised)] text-[var(--ih-muted)] text-[11px] font-bold tracking-[0.05em] uppercase [&::before]:content-[''] [&::before]:w-[6px] [&::before]:h-[6px] [&::before]:rounded-[50%] [&::before]:[background:var(--ih-dim)] [.remote[data-contrast=high]_&]:text-[#ffffff] remote__status ${variantClass("remote__status--", connection)} remote__status--${connection}`}
+          className={`inline-flex items-center gap-[var(--ih-space-1)] p-[3px_7px] [border:1px_solid_var(--remote-line)] rounded-[var(--ih-radius-sm)] [background:var(--ab-row)] text-[var(--ab-muted)] text-[11px] font-bold tracking-[0.05em] uppercase [&::before]:content-[''] [&::before]:w-[6px] [&::before]:h-[6px] [&::before]:rounded-[50%] [&::before]:[background:var(--ab-dim)] [.remote[data-contrast=high]_&]:text-[#ffffff] remote__status ${variantClass("remote__status--", connection)} remote__status--${connection}`}
           data-testid="remote-connection"
           data-phase={connection}
         >
