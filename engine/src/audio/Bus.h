@@ -5,7 +5,6 @@
 #include <atomic>
 
 #include "FxChain.h"
-#include "MasterLimiter.h"
 
 namespace AudioEngine {
 
@@ -31,9 +30,6 @@ public:
     void setMasterBalance(float balance) noexcept;
     float getMasterBalance() const noexcept;
 
-    void setMasterLimiterThresholdDb(float thresholdDb) noexcept;
-    float getMasterLimiterThresholdDb() const noexcept;
-
     FxChain& getMasterChain() noexcept { return masterChain; }
     const FxChain& getMasterChain() const noexcept { return masterChain; }
 
@@ -48,21 +44,16 @@ public:
     int getNumChannels() const noexcept { return numChannels; }
     int getMaximumBlockSize() const noexcept { return maximumBlockSize; }
 
-    MasterLimiter& getLimiter() noexcept { return limiter; }
-    const MasterLimiter& getLimiter() const noexcept { return limiter; }
-
     const juce::AudioBuffer<float>& getMixBuffer() const noexcept { return mixBuffer; }
 
 private:
     void applyMasterGain(int numSamples) noexcept;
 
     juce::AudioBuffer<float> mixBuffer;
-    MasterLimiter limiter;
     FxChain masterChain;
     juce::MidiBuffer masterMidi;
     std::atomic<float> masterGainTarget{1.0f};
     std::atomic<float> masterBalanceTarget{0.0f};
-    std::atomic<float> masterLimiterThresholdDb{MasterLimiter::defaultThresholdDb};
     std::atomic<bool> masterFxEditing{false};
     float masterGain = 1.0f;
     float masterBalance = 0.0f;

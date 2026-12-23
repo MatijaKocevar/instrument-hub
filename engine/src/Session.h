@@ -219,8 +219,6 @@ public:
 
     void setMasterBalance(float balance) noexcept;
 
-    void setMasterLimiterThresholdDb(float thresholdDb) noexcept;
-
     void updateFxTransport() noexcept;
 
     int getNeighbourCount() const noexcept;

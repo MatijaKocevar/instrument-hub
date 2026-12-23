@@ -28,8 +28,6 @@ void Bus::prepare(double newSampleRate, int newMaximumBlockSize, int newNumChann
     mixBuffer.setSize(numChannels, maximumBlockSize, false, true, true);
     mixBuffer.clear();
 
-    limiter.prepare(sampleRate, masterLimiterThresholdDb.load(std::memory_order_relaxed));
-
     masterChain.prepare(sampleRate, maximumBlockSize, numChannels);
     masterMidi.clear();
 
@@ -45,7 +43,6 @@ void Bus::releaseResources() {
     mixBuffer.setSize(0, 0);
     masterChain.releaseResources();
     masterMidi.clear();
-    limiter.reset();
 }
 
 void Bus::reset() noexcept {
@@ -54,7 +51,6 @@ void Bus::reset() noexcept {
     masterMidi.clear();
     masterGain = masterGainTarget.load(std::memory_order_relaxed);
     masterBalance = masterBalanceTarget.load(std::memory_order_relaxed);
-    limiter.reset();
 }
 
 void Bus::setMasterGain(float linearGain) noexcept {
@@ -72,17 +68,6 @@ void Bus::setMasterBalance(float balance) noexcept {
 
 float Bus::getMasterBalance() const noexcept {
     return masterBalanceTarget.load(std::memory_order_relaxed);
-}
-
-void Bus::setMasterLimiterThresholdDb(float thresholdDb) noexcept {
-    const float clamped = MasterLimiter::clampThresholdDb(thresholdDb);
-
-    masterLimiterThresholdDb.store(clamped, std::memory_order_relaxed);
-    limiter.setThresholdDb(clamped);
-}
-
-float Bus::getMasterLimiterThresholdDb() const noexcept {
-    return masterLimiterThresholdDb.load(std::memory_order_relaxed);
 }
 
 void Bus::beginBlock(int numSamples) noexcept {
@@ -150,7 +135,6 @@ void Bus::finish(juce::AudioBuffer<float>& destination, int numSamples) noexcept
     }
 
     applyMasterGain(samples);
-    limiter.process(mixBuffer, samples);
 
     const int destinationChannels = destination.getNumChannels();
     const int copyChannels = juce::jmin(numChannels, destinationChannels);

@@ -38,11 +38,6 @@ void StateStore::setMasterBalanceHandler(MasterBalanceHandler handler) {
     masterBalanceHandler = std::move(handler);
 }
 
-void StateStore::setMasterLimiterThresholdHandler(MasterLimiterThresholdHandler handler) {
-    const std::lock_guard<std::mutex> lock(mutex);
-    masterLimiterThresholdHandler = std::move(handler);
-}
-
 bool StateStore::getFxChain(int slot, FxChainState& chain, std::string& error) const {
     FxChainProvider provider;
 

@@ -566,7 +566,7 @@ export interface paths {
         /**
          * Read the master insert chain
          * @description Returns the ordered inserts on the master bus, after the track mix and
-         *     before the master fader and limiter. `slot` is -1 for the master bus.
+         *     before the master fader. `slot` is -1 for the master bus.
          */
         get: operations["getMasterFxChain"];
         /**
@@ -1501,9 +1501,10 @@ export interface paths {
         /**
          * Meter stream (WebSocket upgrade)
          * @description Upgrade to a WebSocket. The server immediately sends the latest frame,
-         *     then one frame per broadcast tick (30 Hz by default, at least 10 Hz by
+         *     then one frame per broadcast tick (60 Hz by default, at least 10 Hz by
          *     contract). Frames are coalesced: slow clients skip sequence numbers
-         *     rather than receiving a backlog.
+         *     rather than receiving a backlog. Each frame carries a transport snapshot
+         *     timestamped with `timestampMs`.
          *
          *     Frame shape (`application/json` text message):
          *
@@ -1513,6 +1514,13 @@ export interface paths {
          *       "sequence": 42,
          *       "timestampMs": 1400.5,
          *       "master": { "peak": 0.31 },
+         *       "transport": {
+         *         "playing": true,
+         *         "countingIn": false,
+         *         "bpm": 120.0,
+         *         "positionTicks": 1920.5,
+         *         "loop": { "enabled": false, "startTick": 0, "endTick": 15360 }
+         *       },
          *       "slots": [
          *         { "slot": 0, "peak": 0.0, "gain": 0.0, "armed": false },
          *         { "slot": 1, "peak": 0.24, "gain": 1.0, "armed": true }
@@ -1896,13 +1904,6 @@ export interface components {
              */
             masterBalance: number;
             /**
-             * @description Ceiling of the master bus brickwall limiter in dBFS. The limiter
-             *     stays at the end of the master bus; the default -0.3 preserves
-             *     existing project behaviour.
-             * @default -0.3
-             */
-            masterLimiterThresholdDb: number;
-            /**
              * @description Linear gain applied to the live audio-input instrument.
              * @default 1
              */
@@ -1921,7 +1922,6 @@ export interface components {
         SettingsPatch: {
             masterGain?: number;
             masterBalance?: number;
-            masterLimiterThresholdDb?: number;
             inputGain?: number;
             midiChannel?: number;
             metronome?: boolean;
@@ -3256,13 +3256,26 @@ export interface components {
             /** @description Milliseconds since the API state was created. */
             timestampMs: number;
             master: {
+                /** @description Smoothed master peak envelope. */
                 peak: number;
+            };
+            transport: {
+                playing: boolean;
+                countingIn: boolean;
+                bpm: number;
+                /** @description Transport position in PPQ ticks (960 per quarter note). */
+                positionTicks: number;
+                loop: {
+                    enabled: boolean;
+                    startTick: number;
+                    endTick: number;
+                };
             };
             slots: components["schemas"]["MeterSlot"][];
         };
         MeterSlot: {
             slot: number;
-            /** @description Peak level of the most recent broadcast window. */
+            /** @description Smoothed peak envelope with instantaneous attack and about 180 ms exponential release. */
             peak: number;
             /** @description Crossfade gain published by the slot switcher. */
             gain: number;

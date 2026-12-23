@@ -100,6 +100,5 @@ using MasterFxChainProvider = std::function<bool(FxChainState&, std::string&)>;
 using MasterFxCommandHandler = std::function<bool(const FxCommand&, FxChainState&, std::string&)>;
 using MasterGainHandler = std::function<void(double gain)>;
 using MasterBalanceHandler = std::function<void(double balance)>;
-using MasterLimiterThresholdHandler = std::function<void(double thresholdDb)>;
 
 }  // namespace Api

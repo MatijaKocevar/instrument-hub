@@ -25,12 +25,6 @@ export function AudioRoute({
         busy={app.audioBusy}
         wizardBusy={app.audioWizardBusy}
         loading={state === null && app.audio === null}
-        masterLimiterThresholdDb={
-          state?.settings.masterLimiterThresholdDb ?? -0.3
-        }
-        onMasterLimiterThresholdChange={(value) =>
-          actions.setMasterLimiterThreshold(value)
-        }
         onChange={(patch) => {
           void actions.updateAudio(patch);
         }}

@@ -566,7 +566,7 @@ export interface paths {
         /**
          * Read the master insert chain
          * @description Returns the ordered inserts on the master bus, after the track mix and
-         *     before the master fader and limiter. `slot` is -1 for the master bus.
+         *     before the master fader. `slot` is -1 for the master bus.
          */
         get: operations["getMasterFxChain"];
         /**
@@ -1904,13 +1904,6 @@ export interface components {
              */
             masterBalance: number;
             /**
-             * @description Ceiling of the master bus brickwall limiter in dBFS. The limiter
-             *     stays at the end of the master bus; the default -0.3 preserves
-             *     existing project behaviour.
-             * @default -0.3
-             */
-            masterLimiterThresholdDb: number;
-            /**
              * @description Linear gain applied to the live audio-input instrument.
              * @default 1
              */
@@ -1929,7 +1922,6 @@ export interface components {
         SettingsPatch: {
             masterGain?: number;
             masterBalance?: number;
-            masterLimiterThresholdDb?: number;
             inputGain?: number;
             midiChannel?: number;
             metronome?: boolean;

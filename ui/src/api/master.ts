@@ -21,11 +21,6 @@ export interface MasterEndpoints {
     options?: { signal?: AbortSignal },
   ): Promise<ControlSettings>;
 
-  setMasterLimiterThreshold(
-    thresholdDb: number,
-    options?: { signal?: AbortSignal },
-  ): Promise<ControlSettings>;
-
   getMasterFxChain(options?: { signal?: AbortSignal }): Promise<ControlFxChain>;
 
   addMasterFxInsert(
@@ -67,7 +62,6 @@ function isSettings(value: unknown): value is ControlSettings {
   return (
     typeof candidate.masterGain === "number" &&
     typeof candidate.masterBalance === "number" &&
-    typeof candidate.masterLimiterThresholdDb === "number" &&
     typeof candidate.inputGain === "number" &&
     typeof candidate.midiChannel === "number" &&
     typeof candidate.metronome === "boolean"
@@ -127,23 +121,6 @@ export function createMasterEndpoints(
         error,
         response.status,
         "POST /settings (masterBalance)",
-      );
-    },
-
-    async setMasterLimiterThreshold(thresholdDb, requestOptions) {
-      const { data, error, response } = await client.POST("/settings", {
-        body: { masterLimiterThresholdDb: thresholdDb },
-        ...(requestOptions?.signal !== undefined
-          ? { signal: requestOptions.signal }
-          : {}),
-      });
-
-      return requireSettings(
-        guard,
-        data,
-        error,
-        response.status,
-        "POST /settings (masterLimiterThresholdDb)",
       );
     },
 

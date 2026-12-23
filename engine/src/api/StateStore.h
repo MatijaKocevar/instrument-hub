@@ -226,8 +226,6 @@ public:
 
     void setMasterBalanceHandler(MasterBalanceHandler handler);
 
-    void setMasterLimiterThresholdHandler(MasterLimiterThresholdHandler handler);
-
     bool getFxChain(int slot, FxChainState& chain, std::string& error) const;
 
     bool getFxTuner(int slot, int index, FxTunerState& tuner, std::string& error) const;
@@ -303,7 +301,6 @@ private:
     MasterFxCommandHandler masterFxHandler;
     MasterGainHandler masterGainHandler;
     MasterBalanceHandler masterBalanceHandler;
-    MasterLimiterThresholdHandler masterLimiterThresholdHandler;
     TrackGainHandler trackGainHandler;
     MidiSourceValidator midiSourceValidator;
     TrackMidiInputHandler trackMidiInputHandler;

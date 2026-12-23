@@ -87,10 +87,6 @@ void Session::setMasterBalance(float balance) noexcept {
     if (engine != nullptr) engine->getBus().setMasterBalance(balance);
 }
 
-void Session::setMasterLimiterThresholdDb(float thresholdDb) noexcept {
-    if (engine != nullptr) engine->getBus().setMasterLimiterThresholdDb(thresholdDb);
-}
-
 void Session::updateFxTransport() noexcept {
     fxChain.updateTransport(transportControl.getFxTransport());
 }

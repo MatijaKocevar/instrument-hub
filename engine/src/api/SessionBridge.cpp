@@ -445,16 +445,10 @@ void attachSession(StateStore& state, Server& server, ihub::Session& session) {
 
     session.setMasterGain(static_cast<float>(state.getSettings().masterGain));
     session.setMasterBalance(static_cast<float>(state.getSettings().masterBalance));
-    session.setMasterLimiterThresholdDb(
-        static_cast<float>(state.getSettings().masterLimiterThresholdDb));
     state.setMasterGainHandler(
         [&session](double gain) { session.setMasterGain(static_cast<float>(gain)); });
     state.setMasterBalanceHandler(
         [&session](double balance) { session.setMasterBalance(static_cast<float>(balance)); });
-    state.setMasterLimiterThresholdHandler([&session](double thresholdDb) {
-        session.setMasterLimiterThresholdDb(static_cast<float>(thresholdDb));
-    });
-
     attachTrackState(state, session);
 
     state.setFxTunerProvider(
@@ -621,7 +615,6 @@ void attachSession(StateStore& state, Server& server, ihub::Session& session) {
         state.setMasterFxHandlers({}, {});
         state.setMasterGainHandler({});
         state.setMasterBalanceHandler({});
-        state.setMasterLimiterThresholdHandler({});
         state.setArrangementProvider({});
         state.setArrangementActiveHandler({});
         state.setArrangementSnapshotProvider({});

@@ -20,7 +20,6 @@ import { ChannelMaps } from "./components/channel-maps";
 import { DeviceControls } from "./components/device-controls";
 import { DevicePicker } from "./components/device-picker";
 import { LatencyReadout } from "./components/latency-readout";
-import { MasterLimiterControl } from "./components/master-limiter-control";
 import { MeasureControl } from "./components/measure-control";
 import { RestoreNotice } from "./components/restore-notice";
 import { XrunCounter } from "./components/xrun-counter";
@@ -33,8 +32,6 @@ export interface AudioSettingsPanelProps {
   readonly busy?: boolean;
   readonly wizardBusy?: boolean;
   readonly loading?: boolean;
-  readonly masterLimiterThresholdDb?: number;
-  readonly onMasterLimiterThresholdChange?: (value: number) => Promise<boolean>;
   readonly onChange?: (patch: ControlAudioPatch) => void;
   readonly onMeasure?: (source: MeasurementSource) => void;
   readonly onRecommend?: () => void;
@@ -53,8 +50,6 @@ export function AudioSettingsPanel({
   busy = false,
   wizardBusy = false,
   loading = false,
-  masterLimiterThresholdDb = -0.3,
-  onMasterLimiterThresholdChange,
   onChange,
   onMeasure,
   onRecommend,
@@ -118,18 +113,6 @@ export function AudioSettingsPanel({
                   Latency
                 </h3>
                 <LatencyReadout latency={audio.latency} />
-              </section>
-
-              <section className="flex flex-col gap-[var(--ih-space-2)] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius)] p-[var(--ih-space-2)_var(--ih-space-3)] [background:var(--ih-panel)] audio-settings__panel">
-                <h3 className="m-[0] text-[var(--ih-muted)] text-[11px] font-bold tracking-[0.12em] uppercase audio-settings__panel-title">
-                  Master limiter
-                </h3>
-                <MasterLimiterControl
-                  thresholdDb={masterLimiterThresholdDb}
-                  {...(onMasterLimiterThresholdChange !== undefined
-                    ? { onCommit: onMasterLimiterThresholdChange }
-                    : {})}
-                />
               </section>
 
               {wifiPanel}

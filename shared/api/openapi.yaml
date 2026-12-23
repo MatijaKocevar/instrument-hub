@@ -1197,7 +1197,7 @@ paths:
       summary: Read the master insert chain
       description: |
         Returns the ordered inserts on the master bus, after the track mix and
-        before the master fader and limiter. `slot` is -1 for the master bus.
+        before the master fader. `slot` is -1 for the master bus.
       security:
         - tokenHeader: []
         - bearerAuth: []
@@ -3678,8 +3678,7 @@ components:
     Settings:
       type: object
       required:
-        [masterGain, masterBalance, masterLimiterThresholdDb, inputGain,
-         midiChannel, metronome]
+        [masterGain, masterBalance, inputGain, midiChannel, metronome]
       additionalProperties: false
       properties:
         masterGain:
@@ -3696,15 +3695,6 @@ components:
           description: |
             Stereo balance applied to the master bus. 0 is centre,
             -1 leaves only the left channel and +1 only the right channel.
-        masterLimiterThresholdDb:
-          type: number
-          minimum: -24.0
-          maximum: 0.0
-          default: -0.3
-          description: |
-            Ceiling of the master bus brickwall limiter in dBFS. The limiter
-            stays at the end of the master bus; the default -0.3 preserves
-            existing project behaviour.
         inputGain:
           type: number
           minimum: 0.0
@@ -3735,10 +3725,6 @@ components:
           type: number
           minimum: -1.0
           maximum: 1.0
-        masterLimiterThresholdDb:
-          type: number
-          minimum: -24.0
-          maximum: 0.0
         inputGain:
           type: number
           minimum: 0.0
