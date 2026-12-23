@@ -75,7 +75,7 @@ private:
         return injectedManager != nullptr ? *injectedManager : ownedManager;
     }
 
-    void refreshDevices();
+    void refreshDevices(bool force = false);
     const CachedDevice* findDevice(const juce::String& type, const juce::String& name) const;
     juce::String firstOutputDeviceOfType(const juce::String& type) const;
     juce::String firstDeviceType() const;

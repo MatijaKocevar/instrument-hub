@@ -72,6 +72,7 @@ public:
     void setDeviceListOptions(const DeviceListOptions& options);
     const DeviceListOptions& getDeviceListOptions() const noexcept;
     void setRawDeviceList(bool raw);
+    void invalidateDeviceCache();
 
     std::vector<DeviceInfo> getDevices();
     std::vector<DeviceInfo> getRawPcmDevices();

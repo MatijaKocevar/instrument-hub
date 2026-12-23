@@ -23,6 +23,10 @@ void DeviceManager::ensureInitialised() {
 
 void DeviceManager::setDeviceListOptions(const DeviceListOptions& options) {
     listOptions = options;
+    invalidateDeviceCache();
+}
+
+void DeviceManager::invalidateDeviceCache() {
     cardCache.clear();
     cardCacheValid = false;
 }

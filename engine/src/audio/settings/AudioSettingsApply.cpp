@@ -44,10 +44,11 @@ bool AudioSettingsBridge::apply(const Api::AudioSettingsPatch& patch, std::strin
             targetName = firstOutputDeviceOfType(targetType);
     }
 
-    const CachedDevice* info = findDevice(targetType, targetName);
-    CachedDevice rawDevice;
+    auto lookupDevice = [&](const CachedDevice*& info, CachedDevice& rawDevice) {
+        info = findDevice(targetType, targetName);
 
-    if (info == nullptr && request.deviceName.has_value()) {
+        if (info != nullptr || !request.deviceName.has_value()) return;
+
         for (const auto& raw : manager.getRawPcmDevices()) {
             if (raw.typeName != targetType || raw.name != targetName) continue;
 
@@ -58,11 +59,17 @@ bool AudioSettingsBridge::apply(const Api::AudioSettingsPatch& patch, std::strin
             info = &rawDevice;
             break;
         }
-    }
+    };
 
-    if (info != nullptr && !info->available) {
-        refreshDevices();
-        info = findDevice(targetType, targetName);
+    const CachedDevice* info = nullptr;
+    CachedDevice rawDevice;
+    lookupDevice(info, rawDevice);
+
+    if (info == nullptr || !info->hasOutput || !info->available) {
+        refreshDevices(true);
+        info = nullptr;
+        rawDevice = CachedDevice{};
+        lookupDevice(info, rawDevice);
     }
 
     if (info == nullptr || !info->hasOutput) {
@@ -167,7 +174,7 @@ bool AudioSettingsBridge::apply(const Api::AudioSettingsPatch& patch, std::strin
             return false;
         }
 
-        if (deviceChanged && channelsNeededProbe) refreshDevices();
+        if (deviceChanged && channelsNeededProbe) refreshDevices(true);
     } else {
         juce::String changeError;
 
@@ -199,6 +206,8 @@ bool AudioSettingsBridge::apply(const Api::AudioSettingsPatch& patch, std::strin
     pendingName = targetName;
     pendingSampleRate = manager.getCurrentSampleRate();
     pendingBufferSize = manager.getCurrentBufferSize();
+
+    refreshDevices();
 
     restoreState = Api::AudioRestoreState{};
 

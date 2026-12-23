@@ -18,6 +18,25 @@ void fillChannelInfo(DeviceInfo& info, juce::AudioIODevice& device) {
     info.sampleRates = device.getAvailableSampleRates();
     info.bufferSizes = device.getAvailableBufferSizes();
 }
+
+juce::String jackDisplayName(const juce::String& rawName, const juce::StringArray& inputNames,
+                             const juce::StringArray& outputNames) {
+    const int dash = rawName.lastIndexOfChar('-');
+
+    if (dash <= 0 || dash == rawName.length() - 1) return rawName;
+
+    const auto suffix = rawName.substring(dash + 1);
+
+    if (!suffix.containsOnly("0123456789")) return rawName;
+
+    const auto base = rawName.substring(0, dash);
+
+    if (base.isEmpty()) return rawName;
+
+    if (inputNames.contains(base) || outputNames.contains(base)) return base;
+
+    return rawName;
+}
 }  // namespace
 
 std::vector<DeviceInfo> DeviceManager::getTypeDevices() {
@@ -37,18 +56,29 @@ std::vector<DeviceInfo> DeviceManager::getTypeDevices() {
 
         for (const auto& name : outputNames) allNames.addIfNotAlreadyThere(name);
 
+        juce::StringArray usedNames;
+
         for (const auto& name : allNames) {
+            if (name.isEmpty() || !outputNames.contains(name)) continue;
+
             DeviceInfo info;
             info.typeName = typeName;
-            info.name = name;
             info.juceName = name;
+            info.name = typeName == "JACK" ? jackDisplayName(name, inputNames, outputNames) : name;
             info.description = typeDescription(typeName);
             info.hasInput = inputNames.contains(name);
-            info.hasOutput = outputNames.contains(name);
+            info.hasOutput = true;
             info.available = true;
 
-            auto device = createRawDevice(typeName, info.hasOutput ? name : juce::String(),
-                                          info.hasInput ? name : juce::String());
+            auto displayName = info.name;
+
+            for (int suffix = 2; usedNames.contains(displayName); ++suffix)
+                displayName = info.name + " (" + juce::String(suffix) + ")";
+
+            info.name = displayName;
+            usedNames.add(displayName);
+
+            auto device = createRawDevice(typeName, name, info.hasInput ? name : juce::String());
 
             if (device != nullptr) fillChannelInfo(info, *device);
 

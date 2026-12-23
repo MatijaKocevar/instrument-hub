@@ -29,11 +29,15 @@ void AudioSettingsBridge::setRestoreState(const Api::AudioRestoreState& state) {
     restoreState = state;
 }
 
-void AudioSettingsBridge::refreshDevices() {
-    deviceTypeNames = liveManager().getDeviceTypeNames();
+void AudioSettingsBridge::refreshDevices(bool force) {
+    auto& manager = liveManager();
+
+    if (force) manager.invalidateDeviceCache();
+
+    deviceTypeNames = manager.getDeviceTypeNames();
     devices.clear();
 
-    for (const auto& info : liveManager().getDevices()) {
+    for (const auto& info : manager.getDevices()) {
         CachedDevice cached;
         cached.type = info.typeName;
         cached.name = info.name;

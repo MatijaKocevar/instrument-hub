@@ -32,7 +32,7 @@ export function DeviceCard({
       type="button"
       role="radio"
       aria-checked={selected}
-      className="grid gap-[1px] min-h-[48px] [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] p-[5px_8px] [background:var(--ih-panel)] text-[var(--ih-text)] [font:inherit] text-left cursor-pointer [touch-action:manipulation] [&:not(:disabled):hover]:[border-color:var(--ih-border-strong)] [&:not(:disabled):hover]:[background:var(--ih-panel-raised)] [&[aria-checked=true]]:[border-color:var(--ih-accent)] [&[aria-checked=true]]:[border-left-width:3px] [&[aria-checked=true]]:[background:var(--ih-accent-soft)] [&:disabled]:cursor-not-allowed [&:disabled]:opacity-[0.7] [.audio-settings\_\_panel--devices_&]:flex [.audio-settings\_\_panel--devices_&]:items-center [.audio-settings\_\_panel--devices_&]:justify-between [.audio-settings\_\_panel--devices_&]:gap-[var(--ih-space-2)] [.audio-settings\_\_panel--devices_&]:min-h-[0] [.audio-settings\_\_panel--devices_&]:p-[8px_10px] audio-settings__device-card"
+      className="grid gap-[1px] min-h-[48px] shrink-0 [border:1px_solid_var(--ih-border)] rounded-[var(--ih-radius-sm)] p-[5px_8px] [background:var(--ih-panel)] text-[var(--ih-text)] [font:inherit] text-left cursor-pointer [touch-action:manipulation] [&:not(:disabled):hover]:[border-color:var(--ih-border-strong)] [&:not(:disabled):hover]:[background:var(--ih-panel-raised)] [&[aria-checked=true]]:[border-color:var(--ih-accent)] [&[aria-checked=true]]:[border-left-width:3px] [&[aria-checked=true]]:[background:var(--ih-accent-soft)] [&:disabled]:cursor-not-allowed [&:disabled]:opacity-[0.7] [.audio-settings\_\_panel--devices_&]:flex [.audio-settings\_\_panel--devices_&]:shrink-0 [.audio-settings\_\_panel--devices_&]:items-center [.audio-settings\_\_panel--devices_&]:justify-between [.audio-settings\_\_panel--devices_&]:gap-[var(--ih-space-2)] [.audio-settings\_\_panel--devices_&]:p-[8px_10px] audio-settings__device-card"
       data-testid="device-card"
       data-device={device.name}
       data-available={String(available)}
@@ -44,13 +44,13 @@ export function DeviceCard({
     >
       <span className="flex min-w-[0] flex-col gap-[1px] audio-settings__device-text">
         <span
-          className="text-[13px] font-semibold audio-settings__device-name"
+          className="text-[13px] font-semibold [overflow-wrap:anywhere] audio-settings__device-name"
           data-testid="device-name"
         >
           {device.name}
         </span>
         <span
-          className="text-[var(--ih-muted)] text-[11px] audio-settings__device-description"
+          className="text-[var(--ih-muted)] text-[11px] [overflow-wrap:anywhere] audio-settings__device-description"
           data-testid="device-description"
         >
           {deviceDescription(device)}
