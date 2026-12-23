@@ -348,6 +348,7 @@ export function ArrangementPage({
         onUndo={actions.undo}
         onRedo={actions.redo}
         onStop={actions.stop}
+        onRewind={actions.rewind}
         onToggleRecord={actions.toggleRecord}
       />
 

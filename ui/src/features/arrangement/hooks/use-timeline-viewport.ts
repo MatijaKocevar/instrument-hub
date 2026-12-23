@@ -48,6 +48,7 @@ export interface TimelineViewportModel {
   readonly zoomIn: () => void;
   readonly zoomOut: () => void;
   readonly resetZoom: () => void;
+  readonly scrollToStart: () => void;
 }
 
 interface ZoomAnchor {
@@ -152,6 +153,16 @@ export function useTimelineViewport(
   const resetZoom = useCallback((): void => {
     zoomTo(DEFAULT_ZOOM, centerAnchor());
   }, [centerAnchor, zoomTo]);
+
+  const scrollToStart = useCallback((): void => {
+    const target = elementRef.current;
+
+    if (target === null) return;
+
+    target.scrollLeft = 0;
+    lastProgrammaticScrollRef.current = 0;
+    setScrollLeft(0);
+  }, []);
 
   useEffect(() => {
     const target = element;
@@ -278,5 +289,6 @@ export function useTimelineViewport(
     zoomIn,
     zoomOut,
     resetZoom,
+    scrollToStart,
   };
 }

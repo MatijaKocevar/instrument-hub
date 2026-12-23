@@ -163,6 +163,7 @@ export function useArrangementTransport({
     )
       return;
 
+    viewport.scrollToStart();
     void onUpdateTransport({ playing: false, ppq: 0 });
   }, [
     finalizing,
@@ -171,6 +172,7 @@ export function useArrangementTransport({
     recordBusy,
     recordingActive,
     transport,
+    viewport,
   ]);
 
   const toggleLoop = useCallback((): void => {

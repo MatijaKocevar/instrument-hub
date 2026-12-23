@@ -43,6 +43,7 @@ export interface TransportBarProps {
   readonly onUndo: () => void;
   readonly onRedo: () => void;
   readonly onStop: () => void;
+  readonly onRewind: () => void;
   readonly onToggleRecord: () => void;
 }
 
@@ -69,6 +70,7 @@ export function TransportBar({
   onUndo,
   onRedo,
   onStop,
+  onRewind,
   onToggleRecord,
 }: TransportBarProps): ReactElement {
   const hasTransport = transport !== null;
@@ -137,17 +139,7 @@ export function TransportBar({
           disabled={transportDisabled}
           onTogglePlay={togglePlay}
           onStop={onStop}
-          onRewind={() => {
-            if (
-              transportDisabled ||
-              recordingActive ||
-              recordBusy ||
-              finalizing
-            )
-              return;
-
-            void onUpdateTransport({ playing: false, ppq: 0 });
-          }}
+          onRewind={onRewind}
           onToggleRecord={onToggleRecord}
           onToggleLoop={() => {
             if (
