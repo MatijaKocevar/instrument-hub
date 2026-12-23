@@ -177,21 +177,27 @@ void WebSocketRoutes::registerRoutes(httplib::Server& server) {
             websocket.set_read_timeout(0, 2000);
 
             std::uint64_t sentVersion = 0;
+            bool awaitingAck = false;
             std::string incoming;
 
             while (running.load(std::memory_order_acquire) && websocket.is_open()) {
-                const auto frame = meters.getLatestFrame();
+                if (!awaitingAck) {
+                    const auto frame = meters.getLatestFrame();
 
-                if (frame.version != 0 && frame.version != sentVersion) {
-                    if (!websocket.send(frame.json)) break;
+                    if (frame.version != 0 && frame.version != sentVersion) {
+                        if (!websocket.send(frame.json)) break;
 
-                    sentVersion = frame.version;
-                    meterFramesSent.fetch_add(1, std::memory_order_relaxed);
+                        sentVersion = frame.version;
+                        awaitingAck = true;
+                        meterFramesSent.fetch_add(1, std::memory_order_relaxed);
+                    }
                 }
 
                 const auto result = websocket.read(incoming);
 
                 if (result == httplib::ws::ReadResult::Fail) break;
+                if (result == httplib::ws::ReadResult::Text && incoming == "ack")
+                    awaitingAck = false;
             }
 
             if (websocket.is_open())
@@ -212,19 +218,17 @@ void WebSocketRoutes::registerRoutes(httplib::Server& server) {
             activeConnections.fetch_sub(1, std::memory_order_acq_rel);
         });
 
-    server.WebSocket("/recording-live",
-                     [this](const httplib::Request& request,
-                            httplib::ws::WebSocket& websocket) {
-                         if (!auth.authorized(request)) {
-                             websocket.close(httplib::ws::CloseStatus::PolicyViolation,
-                                             "unauthorized");
-                             return;
-                         }
+    server.WebSocket("/recording-live", [this](const httplib::Request& request,
+                                               httplib::ws::WebSocket& websocket) {
+        if (!auth.authorized(request)) {
+            websocket.close(httplib::ws::CloseStatus::PolicyViolation, "unauthorized");
+            return;
+        }
 
-                         activeConnections.fetch_add(1, std::memory_order_acq_rel);
-                         recordingLive.handleClient(websocket, running);
-                         activeConnections.fetch_sub(1, std::memory_order_acq_rel);
-                     });
+        activeConnections.fetch_add(1, std::memory_order_acq_rel);
+        recordingLive.handleClient(websocket, running);
+        activeConnections.fetch_sub(1, std::memory_order_acq_rel);
+    });
 
     server.WebSocket("/midi-input", [this](const httplib::Request& request,
                                            httplib::ws::WebSocket& websocket) {

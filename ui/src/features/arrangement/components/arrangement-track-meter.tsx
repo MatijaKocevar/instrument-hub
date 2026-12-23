@@ -19,26 +19,18 @@ export function ArrangementTrackMeter({
   const store = useMeterStore();
   const fillRef = useRef<HTMLSpanElement | null>(null);
   const coverRef = useRef<HTMLSpanElement | null>(null);
-  const liveRef = useRef(false);
-  const targetPercentRef = useRef(0);
   const displayPercentRef = useRef(0);
   const lastTransformRef = useRef("");
 
   useEffect(() => {
-    const readSnapshot = (): void => {
+    const applyFrame = (_now: number, deltaMs: number): void => {
       const snapshot = store.getSnapshot();
       const live = snapshot.connected;
       const peak = live ? (snapshot.slots[slot]?.peak ?? 0) : 0;
-
-      liveRef.current = live;
-      targetPercentRef.current = live ? meterLevelForPeak(peak).percent : 0;
-    };
-
-    const applyFrame = (_now: number, deltaMs: number): void => {
-      const live = liveRef.current;
+      const targetPercent = live ? meterLevelForPeak(peak).percent : 0;
       const percent = approachMeterPercent(
         displayPercentRef.current,
-        live ? targetPercentRef.current : 0,
+        targetPercent,
         deltaMs,
         ATTACK_MS,
         RELEASE_MS,
@@ -69,13 +61,9 @@ export function ArrangementTrackMeter({
       }
     };
 
-    readSnapshot();
-
-    const unsubscribeStore = store.subscribe(readSnapshot);
     const unsubscribeFrame = subscribeFrame(applyFrame);
 
     return () => {
-      unsubscribeStore();
       unsubscribeFrame();
     };
   }, [slot, store]);

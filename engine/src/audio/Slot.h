@@ -92,6 +92,8 @@ public:
 
     const juce::AudioBuffer<float>& getOutputBuffer() const noexcept { return view; }
 
+    float getBlockPeak() const noexcept;
+
     SlotState getState() const noexcept;
     bool isProcessing() const noexcept;
 
@@ -130,6 +132,7 @@ private:
     std::atomic<bool> activated{false};
     std::atomic<SlotState> publishedState{SlotState::idle};
     std::atomic<float> gainTarget{1.0f};
+    std::atomic<float> blockPeak{0.0f};
     std::atomic<bool> fxChainEditing{false};
 
     SlotState state = SlotState::idle;

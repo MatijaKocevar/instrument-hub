@@ -37,11 +37,9 @@ void MeterBridge::update(const AudioEngine::AudioEngine& engine,
     const float arrangementPhase = arrangement.getPhase();
     const float stagePhase = 1.0f - arrangementPhase;
     const double sampleRate = engine.getSampleRate();
-    const double decay =
-        sampleRate > 0.0
-            ? std::exp(-static_cast<double>(std::max(0, numSamples)) /
-                       (sampleRate * meterReleaseSeconds))
-            : 0.0;
+    const double decay = sampleRate > 0.0 ? std::exp(-static_cast<double>(std::max(0, numSamples)) /
+                                                     (sampleRate * meterReleaseSeconds))
+                                          : 0.0;
     const float decayFactor = static_cast<float>(decay);
 
     for (int index = 0; index < slots; ++index) {
@@ -55,17 +53,7 @@ void MeterBridge::update(const AudioEngine::AudioEngine& engine,
         const bool arrangementAudible = arrangementProcessing && arrangementPhase > 0.0f;
 
         if (stageAudible || arrangementAudible) {
-            const auto& rendered = engine.getSlot(index).getOutputBuffer();
-            const int channels = rendered.getNumChannels();
-            const int frames = std::min(numSamples, rendered.getNumSamples());
-            float rawPeak = 0.0f;
-
-            for (int channel = 0; channel < channels; ++channel) {
-                const auto* samples = rendered.getReadPointer(channel);
-
-                for (int frame = 0; frame < frames; ++frame)
-                    rawPeak = std::max(rawPeak, std::abs(samples[frame]));
-            }
+            const float rawPeak = engine.getSlot(index).getBlockPeak();
 
             if (stageAudible) peak = std::max(peak, rawPeak * gain * stagePhase);
 
@@ -82,10 +70,10 @@ void MeterBridge::update(const AudioEngine::AudioEngine& engine,
     const int frames = std::min(numSamples, master.getNumSamples());
 
     for (int channel = 0; channel < channels; ++channel) {
-        const auto* samples = master.getReadPointer(channel);
-
-        for (int frame = 0; frame < frames; ++frame)
-            masterPeak = std::max(masterPeak, std::abs(samples[frame]));
+        const auto range =
+            juce::FloatVectorOperations::findMinAndMax(master.getReadPointer(channel), frames);
+        masterPeak =
+            std::max(masterPeak, std::max(std::abs(range.getStart()), std::abs(range.getEnd())));
     }
 
     const float decayed = masterMeterPeak.load(std::memory_order_relaxed) * decayFactor;

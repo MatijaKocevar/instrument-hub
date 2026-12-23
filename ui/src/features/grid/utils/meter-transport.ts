@@ -59,7 +59,11 @@ export function createMeterTransport(
     nextSocket.addEventListener("message", (event) => {
       if (socket !== nextSocket) return;
 
-      options.onMessage(event.data);
+      try {
+        options.onMessage(event.data);
+      } finally {
+        if (socket === nextSocket) nextSocket.send("ack");
+      }
     });
 
     const disconnect = (): void => {

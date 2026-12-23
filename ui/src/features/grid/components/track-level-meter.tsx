@@ -61,9 +61,7 @@ export function TrackLevelMeter({
   const coverRef = useRef<HTMLSpanElement | null>(null);
   const holdRef = useRef<HTMLSpanElement | null>(null);
   const peakRef = useRef<HTMLSpanElement | null>(null);
-  const liveRef = useRef(false);
   const targetPeakRef = useRef(0);
-  const targetPercentRef = useRef(0);
   const displayPercentRef = useRef(0);
   const holdTargetRef = useRef(0);
   const displayHoldRef = useRef(0);
@@ -73,13 +71,14 @@ export function TrackLevelMeter({
   const [clipped, setClipped] = useState(false);
 
   useEffect(() => {
-    const readSnapshot = (): void => {
+    const applyFrame = (now: number, deltaMs: number): void => {
       const snapshot = store.getSnapshot();
       const { live, peak } = peakForSnapshot(snapshot, slot, source, active);
+      const targetPercent = live ? meterLevelForPeak(peak).percent : 0;
 
-      liveRef.current = live;
       targetPeakRef.current = peak;
-      targetPercentRef.current = live ? meterLevelForPeak(peak).percent : 0;
+
+      let holdTarget = live ? holdTargetRef.current : 0;
 
       if (!live) {
         holdTargetRef.current = 0;
@@ -90,20 +89,24 @@ export function TrackLevelMeter({
           clippedRef.current = false;
           setClipped(false);
         }
+      } else {
+        if (peak < 1) rearmRef.current = true;
+        else if (rearmRef.current && !clippedRef.current) {
+          clippedRef.current = true;
+          setClipped(true);
+        }
 
-        return;
+        if (targetPercent >= holdTarget) {
+          lastPeakAtRef.current = now;
+
+          if (targetPercent > holdTarget) holdTarget = targetPercent;
+        } else if (now - lastPeakAtRef.current >= PEAK_HOLD_MS) {
+          holdTarget = targetPercent;
+        }
+
+        holdTargetRef.current = holdTarget;
       }
 
-      if (peak < 1) rearmRef.current = true;
-      else if (rearmRef.current && !clippedRef.current) {
-        clippedRef.current = true;
-        setClipped(true);
-      }
-    };
-
-    const applyFrame = (now: number, deltaMs: number): void => {
-      const live = liveRef.current;
-      const targetPercent = live ? targetPercentRef.current : 0;
       const percent = approachMeterPercent(
         displayPercentRef.current,
         targetPercent,
@@ -113,20 +116,6 @@ export function TrackLevelMeter({
       );
 
       displayPercentRef.current = percent;
-
-      let holdTarget = live ? holdTargetRef.current : 0;
-
-      if (!live) {
-        lastPeakAtRef.current = 0;
-      } else if (targetPercent >= holdTarget) {
-        lastPeakAtRef.current = now;
-
-        if (targetPercent > holdTarget) holdTarget = targetPercent;
-      } else if (now - lastPeakAtRef.current >= PEAK_HOLD_MS) {
-        holdTarget = targetPercent;
-      }
-
-      holdTargetRef.current = holdTarget;
 
       const hold = approachMeterPercent(
         displayHoldRef.current,
@@ -177,7 +166,6 @@ export function TrackLevelMeter({
 
       if (peakLabel !== null) {
         const liveText = live ? "true" : "false";
-        const peak = targetPeakRef.current;
         const db = -60 + percent * 0.6;
         const dbText = live && peak > SILENCE_PEAK ? db.toFixed(1) : "-inf";
         const labelText = peakText(live, peak, db);
@@ -190,13 +178,9 @@ export function TrackLevelMeter({
       }
     };
 
-    readSnapshot();
-
-    const unsubscribeStore = store.subscribe(readSnapshot);
     const unsubscribeFrame = active ? subscribeFrame(applyFrame) : () => {};
 
     return () => {
-      unsubscribeStore();
       unsubscribeFrame();
     };
   }, [active, slot, source, store]);

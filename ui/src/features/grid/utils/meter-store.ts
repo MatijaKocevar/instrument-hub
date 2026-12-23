@@ -37,6 +37,7 @@ export function createMeterStore(options: MeterStoreOptions): MeterStore {
   let snapshot: MeterSnapshot = EMPTY_METERS;
   let clockOffsetMs: number | null = null;
   let offsetFrames = 0;
+  let lastSequence = 0;
 
   const patch = (change: Partial<MeterSnapshot>): void => {
     snapshot = { ...snapshot, ...change };
@@ -49,6 +50,9 @@ export function createMeterStore(options: MeterStoreOptions): MeterStore {
     const frame = parseMeterFrame(value);
 
     if (frame === null) return false;
+    if (frame.sequence <= lastSequence) return false;
+
+    lastSequence = frame.sequence;
 
     const observed = receivedAt - frame.timestampMs;
 
@@ -94,6 +98,7 @@ export function createMeterStore(options: MeterStoreOptions): MeterStore {
     onOpen: () => {
       clockOffsetMs = null;
       offsetFrames = 0;
+      lastSequence = 0;
       patch({ connected: true });
     },
     onMessage: (data) => {
@@ -102,6 +107,7 @@ export function createMeterStore(options: MeterStoreOptions): MeterStore {
     onDisconnect: () => {
       clockOffsetMs = null;
       offsetFrames = 0;
+      lastSequence = 0;
       patch({
         connected: false,
         slots: {},
@@ -125,11 +131,13 @@ export function createMeterStore(options: MeterStoreOptions): MeterStore {
     start(): void {
       clockOffsetMs = null;
       offsetFrames = 0;
+      lastSequence = 0;
       meterTransport.start();
     },
     stop(): void {
       clockOffsetMs = null;
       offsetFrames = 0;
+      lastSequence = 0;
       meterTransport.stop();
 
       if (snapshot !== EMPTY_METERS)

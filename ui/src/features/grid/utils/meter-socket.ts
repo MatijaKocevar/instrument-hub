@@ -9,6 +9,7 @@ export interface MeterSocketLike {
     type: MeterSocketEvent,
     listener: (event: MeterSocketEventLike) => void,
   ): void;
+  send(data: string): void;
   close(): void;
 }
 

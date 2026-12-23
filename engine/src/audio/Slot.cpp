@@ -61,6 +61,7 @@ void Slot::prepare(double newSampleRate, int newMaximumBlockSize, int newNumChan
     state = SlotState::idle;
     fadeGain = 0.0f;
     appliedGain = juce::jlimit(0.0f, maximumGain, gainTarget.load(std::memory_order_relaxed));
+    blockPeak.store(0.0f, std::memory_order_relaxed);
     publishedState.store(SlotState::idle, std::memory_order_relaxed);
     hasRenderedBlock = false;
     lastRenderedBlock = 0;
@@ -76,6 +77,7 @@ void Slot::reset() noexcept {
     state = SlotState::idle;
     fadeGain = 0.0f;
     appliedGain = juce::jlimit(0.0f, maximumGain, gainTarget.load(std::memory_order_relaxed));
+    blockPeak.store(0.0f, std::memory_order_relaxed);
     activated.store(false, std::memory_order_relaxed);
     publishedState.store(SlotState::idle, std::memory_order_relaxed);
     hasRenderedBlock = false;
@@ -114,6 +116,8 @@ void Slot::setGain(float newGain) noexcept {
 float Slot::getGain() const noexcept { return gainTarget.load(std::memory_order_relaxed); }
 
 SlotState Slot::getState() const noexcept { return publishedState.load(std::memory_order_relaxed); }
+
+float Slot::getBlockPeak() const noexcept { return blockPeak.load(std::memory_order_relaxed); }
 
 bool Slot::isProcessing() const noexcept { return getState() != SlotState::idle; }
 
@@ -263,6 +267,16 @@ void Slot::applyGains(int numSamples, bool applyFade) noexcept {
 
         for (int channel = 0; channel < numChannels; ++channel) channels[channel][i] *= gain;
     }
+
+    float peak = 0.0f;
+
+    for (int channel = 0; channel < numChannels; ++channel) {
+        const auto range =
+            juce::FloatVectorOperations::findMinAndMax(channels[channel], numSamples);
+        peak = juce::jmax(peak, std::abs(range.getStart()), std::abs(range.getEnd()));
+    }
+
+    blockPeak.store(peak, std::memory_order_relaxed);
 }
 
 int Slot::latencySamples() const noexcept {
