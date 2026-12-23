@@ -139,6 +139,7 @@ bool Session::setArrangementActive(bool active, std::string& error) {
             arrangementLimitErrors.clear();
         }
 
+        arrangementArmedMask.store(0, std::memory_order_release);
         arrangementMonitorMask.store(0, std::memory_order_release);
         arrangementMix->setTrackMask(0);
         arrangementMix->setReadyMask(0);
@@ -196,30 +197,58 @@ bool Session::isArrangementActive() const noexcept {
     return arrangementActiveFlag.load(std::memory_order_acquire);
 }
 
+void Session::refreshArrangementInputMasks() {
+    const auto snapshot = arrangementModel.snapshot();
+    const auto entries = arrangementTrackEntries();
+    const int selectedSlot = arrangementSelectedSlot.load(std::memory_order_relaxed);
+    std::uint64_t armedMask = 0;
+    std::uint64_t monitorMask = 0;
+
+    for (const auto& entry : entries) {
+        if (entry.slot < 0 || entry.slot >= AudioEngine::ArrangementMix::maximumTrackSlots)
+            continue;
+
+        const auto track = std::find_if(
+            snapshot.data.tracks.begin(), snapshot.data.tracks.end(),
+            [&entry](const arrangement::TrackArrangement& candidate) {
+                return candidate.id == entry.id;
+            });
+
+        if (track == snapshot.data.tracks.end()) continue;
+
+        if (track->armed) armedMask |= slotBit(entry.slot);
+
+        if (track->armed && track->monitored) monitorMask |= slotBit(entry.slot);
+    }
+
+    if (armedMask == 0 && selectedSlot >= 0) {
+        const auto selected = std::find_if(
+            snapshot.data.tracks.begin(), snapshot.data.tracks.end(),
+            [selectedSlot, &entries](const arrangement::TrackArrangement& candidate) {
+                const auto entry = std::find_if(
+                    entries.begin(), entries.end(),
+                    [&candidate](const ArrangementTrackEntry& value) {
+                        return value.id == candidate.id;
+                    });
+
+                return entry != entries.end() && entry->slot == selectedSlot &&
+                       candidate.monitored;
+            });
+
+        if (selected != snapshot.data.tracks.end())
+            monitorMask |= slotBit(selectedSlot);
+    }
+
+    arrangementArmedMask.store(armedMask, std::memory_order_release);
+    arrangementMonitorMask.store(monitorMask, std::memory_order_release);
+}
+
 void Session::refreshArrangementPlayback() {
     const std::lock_guard<std::mutex> playbackLock(arrangementPlaybackMutex);
     const auto snapshot = arrangementModel.snapshot();
     const auto entries = arrangementTrackEntries();
 
-    {
-        std::uint64_t monitorMask = 0;
-
-        for (const auto& entry : entries) {
-            if (entry.slot < 0 || entry.slot >= AudioEngine::ArrangementMix::maximumTrackSlots)
-                continue;
-
-            const auto track = std::find_if(
-                snapshot.data.tracks.begin(), snapshot.data.tracks.end(),
-                [&entry](const arrangement::TrackArrangement& candidate) {
-                    return candidate.id == entry.id;
-                });
-
-            if (track == snapshot.data.tracks.end() || track->monitored)
-                monitorMask |= slotBit(entry.slot);
-        }
-
-        arrangementMonitorMask.store(monitorMask, std::memory_order_release);
-    }
+    refreshArrangementInputMasks();
 
     std::vector<arrangement::PlaybackTrackBinding> bindings;
     bindings.reserve(entries.size());
@@ -271,6 +300,8 @@ void Session::onArrangementSlotChanged(int slot) {
 
 void Session::refreshArrangementRenderState() {
     if (arrangementMix == nullptr) return;
+
+    refreshArrangementInputMasks();
 
     std::vector<int> requestedSlots;
     const bool active = arrangementActiveFlag.load(std::memory_order_acquire);

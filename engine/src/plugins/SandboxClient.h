@@ -12,7 +12,7 @@ namespace ihub::plugins {
 namespace sandbox {
 
 inline constexpr std::uint32_t sharedMemoryMagic = 0x49485553u;
-inline constexpr std::uint32_t sharedMemoryVersion = 4;
+inline constexpr std::uint32_t sharedMemoryVersion = 5;
 
 inline constexpr std::uint32_t sharedPageMagic = 0x49485550u;
 inline constexpr std::uint32_t sharedPageVersion = 1;
@@ -66,6 +66,8 @@ struct SharedReply {
     std::int32_t numSamples;
     std::int32_t latencySamples;
     std::uint32_t flags;
+    std::uint32_t numMidiEvents;
+    SharedMidiEvent midi[maximumMidiEvents];
     float audio[maximumChannels][maximumBlockSize];
 };
 

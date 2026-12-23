@@ -19,6 +19,7 @@ interface ArrangementShortcutsOptions {
   readonly onRedo: () => void;
   readonly canUndo: boolean;
   readonly canRedo: boolean;
+  readonly onSelectAll: () => void;
   readonly onDeleteSelection: () => void;
   readonly onDuplicateSelection: () => void;
   readonly onCopySelection: () => void;
@@ -84,9 +85,19 @@ export function useArrangementShortcuts(
 
         if (
           inEditor &&
-          (key === "d" || key === "c" || key === "v" || key === "e")
+          (key === "a" ||
+            key === "d" ||
+            key === "c" ||
+            key === "v" ||
+            key === "e")
         )
           return;
+
+        if (key === "a") {
+          event.preventDefault();
+          state.onSelectAll();
+          return;
+        }
 
         if (
           key === "z" ||

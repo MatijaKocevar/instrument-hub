@@ -9,6 +9,7 @@ import {
   pitchToY,
 } from "../utils/midi-roll-geometry";
 import { gridLineMetricsFor } from "../utils/midi-roll-ruler";
+import { isPitchInScale, type ScaleModeId } from "../utils/midi-roll-scale";
 
 interface PianoRollRowsProps {
   readonly clipStartTick: number;
@@ -17,6 +18,9 @@ interface PianoRollRowsProps {
   readonly timeSignature: TimeSignature;
   readonly snapEnabled: boolean;
   readonly snapTicks: number;
+  readonly scaleEnabled: boolean;
+  readonly scaleRoot: number;
+  readonly scaleMode: ScaleModeId;
 }
 
 export function PianoRollRows({
@@ -26,6 +30,9 @@ export function PianoRollRows({
   timeSignature,
   snapEnabled,
   snapTicks,
+  scaleEnabled,
+  scaleRoot,
+  scaleMode,
 }: PianoRollRowsProps): ReactElement {
   const lines = useMemo(
     () =>
@@ -65,12 +72,25 @@ export function PianoRollRows({
       {MIDI_ROLL_PITCHES.map((pitch) => {
         const black = isBlackKey(pitch);
         const isC = pitch % 12 === 0;
+        const inScale = isPitchInScale(pitch, scaleRoot, scaleMode);
+        const background = !scaleEnabled
+          ? black
+            ? "[background:rgb(0_0_0_/_32%)]"
+            : "[background:rgb(255_255_255_/_1.5%)]"
+          : inScale
+            ? black
+              ? "[background:rgb(0_0_0_/_22%)]"
+              : "[background:rgb(255_255_255_/_4%)]"
+            : black
+              ? "[background:rgb(0_0_0_/_55%)]"
+              : "[background:rgb(0_0_0_/_26%)]";
 
         return (
           <div
             key={pitch}
-            className={`absolute right-[0] left-[0] z-[0] [border-bottom:1px_solid_rgb(0_0_0_/_22%)] [background:rgb(255_255_255_/_1.5%)] pointer-events-none midi-piano-roll__row${black ? " [background:rgb(0_0_0_/_32%)] midi-piano-roll__row--black" : ""}${isC ? " [border-top:1px_solid_rgb(255_255_255_/_8%)] midi-piano-roll__row--c" : ""}`}
+            className={`absolute right-[0] left-[0] z-[0] [border-bottom:1px_solid_rgb(0_0_0_/_22%)] ${background} pointer-events-none midi-piano-roll__row${black ? " midi-piano-roll__row--black" : ""}${isC ? " [border-top:1px_solid_rgb(255_255_255_/_8%)] midi-piano-roll__row--c" : ""}`}
             data-pitch={pitch}
+            data-in-scale={scaleEnabled ? (inScale ? "true" : "false") : ""}
             style={{ top: pitchToY(pitch), height: MIDI_ROLL_ROW_HEIGHT }}
             aria-hidden="true"
           />

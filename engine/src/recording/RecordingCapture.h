@@ -8,6 +8,8 @@
 
 namespace ihub::recording {
 
+inline constexpr int maximumHeldNotesPerSlot = 32;
+
 class CaptureRing final {
 public:
     CaptureRing() noexcept;
@@ -46,12 +48,40 @@ public:
 
     std::uint64_t droppedCount(int slot) const noexcept;
 
+    void beginLiveBlock() noexcept;
+
+    void observeLiveEvent(int slot, const std::uint8_t* data, int size) noexcept;
+
+    void captureHeldNotes(int slot, std::int64_t tick, bool skipCurrentBlock) noexcept;
+
+    void setCaptureOriginTick(std::int64_t tick) noexcept;
+
+    std::int64_t captureOriginTick() const noexcept;
+
 private:
+    struct HeldNote {
+        bool active = false;
+        std::uint8_t channel = 0;
+        std::uint8_t pitch = 0;
+        std::uint8_t velocity = 0;
+        std::uint64_t startBlock = 0;
+    };
+
+    struct LiveSlotState {
+        std::array<HeldNote, maximumHeldNotesPerSlot> notes{};
+        std::array<bool, 16> sustainDown{};
+        std::array<std::uint8_t, 16> sustainValue{};
+        std::array<std::uint64_t, 16> sustainBlock{};
+    };
+
     static bool validSlot(int slot) noexcept {
         return slot >= 0 && slot < maximumCaptureSlots;
     }
 
     std::array<CaptureRing, maximumCaptureSlots> rings;
+    std::array<LiveSlotState, maximumCaptureSlots> liveStates{};
+    std::atomic<std::int64_t> captureOrigin{0};
+    std::uint64_t liveBlockCounter = 0;
 };
 
 }  // namespace ihub::recording

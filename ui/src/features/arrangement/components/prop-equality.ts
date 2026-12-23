@@ -1,6 +1,8 @@
 import type {
   ControlArrangementAudioAsset,
   ControlArrangementClip,
+  ControlArrangementMidiNote,
+  ControlArrangementSustainEvent,
   ControlWaveformPeak,
 } from "../../../api/client";
 import type { ArrangementLaneTrack } from "../types/arrangement-types";
@@ -110,6 +112,74 @@ export function sameLaneTrack(
   );
 }
 
+function sameMidiNote(
+  left: ControlArrangementMidiNote,
+  right: ControlArrangementMidiNote,
+): boolean {
+  return (
+    left === right ||
+    (left.id === right.id &&
+      left.startTick === right.startTick &&
+      left.durationTicks === right.durationTicks &&
+      left.pitch === right.pitch &&
+      left.velocity === right.velocity &&
+      left.channel === right.channel)
+  );
+}
+
+function sameMidiNotes(
+  left: readonly ControlArrangementMidiNote[],
+  right: readonly ControlArrangementMidiNote[],
+): boolean {
+  if (left === right) return true;
+  if (left.length !== right.length) return false;
+
+  for (let index = 0; index < left.length; index += 1) {
+    const leftNote = left[index];
+    const rightNote = right[index];
+
+    if (
+      leftNote === undefined ||
+      rightNote === undefined ||
+      !sameMidiNote(leftNote, rightNote)
+    )
+      return false;
+  }
+
+  return true;
+}
+
+function sameSustainEvent(
+  left: ControlArrangementSustainEvent,
+  right: ControlArrangementSustainEvent,
+): boolean {
+  return (
+    left === right || (left.tick === right.tick && left.value === right.value)
+  );
+}
+
+function sameSustainEvents(
+  left: readonly ControlArrangementSustainEvent[],
+  right: readonly ControlArrangementSustainEvent[],
+): boolean {
+  if (left === right) return true;
+  if (left.length !== right.length) return false;
+
+  for (let index = 0; index < left.length; index += 1) {
+    const leftEvent = left[index];
+    const rightEvent = right[index];
+
+    if (
+      leftEvent === undefined ||
+      rightEvent === undefined ||
+      !sameSustainEvent(leftEvent, rightEvent)
+    )
+      return false;
+  }
+
+  return true;
+}
+
 export function sameClip(
   left: ControlArrangementClip,
   right: ControlArrangementClip,
@@ -131,8 +201,8 @@ export function sameClip(
   if (left.type === "midi" && right.type === "midi")
     return (
       left.loopLengthTicks === right.loopLengthTicks &&
-      left.notes === right.notes &&
-      left.sustain === right.sustain
+      sameMidiNotes(left.notes, right.notes) &&
+      sameSustainEvents(left.sustain, right.sustain)
     );
 
   if (left.type === "audio" && right.type === "audio")
@@ -253,9 +323,6 @@ export function sameRecordingPreview(
   if (left === right) return true;
   if (left === undefined || right === undefined) return false;
 
-  const previewsEqual =
-    left.recordMode === "audio" ? true : sameClip(left.preview, right.preview);
-
   return (
     left.trackId === right.trackId &&
     left.armed === right.armed &&
@@ -267,6 +334,6 @@ export function sameRecordingPreview(
     left.audioLevel === right.audioLevel &&
     left.audioGlitch === right.audioGlitch &&
     left.overflow === right.overflow &&
-    previewsEqual
+    (left.recordMode === "audio" ? true : sameClip(left.preview, right.preview))
   );
 }

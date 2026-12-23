@@ -341,6 +341,30 @@ int SandboxClient::run(const juce::StringArray& commandLine) {
             reply.numSamples = numSamples;
             reply.latencySamples = reportedLatency;
             reply.flags = 0;
+            reply.numMidiEvents = 0;
+
+            for (const auto metadata : midi) {
+                if (reply.numMidiEvents >=
+                    static_cast<std::uint32_t>(sandbox::maximumMidiEvents))
+                    break;
+
+                const auto message = metadata.getMessage();
+                const auto size = message.getRawDataSize();
+
+                if (size <= 0 || size > 3) continue;
+
+                auto& event = reply.midi[reply.numMidiEvents++];
+                const auto* raw = message.getRawData();
+
+                for (int index = 0; index < size; ++index)
+                    event.bytes[index] = raw[index];
+
+                for (int index = size; index < 3; ++index) event.bytes[index] = 0;
+
+                event.numBytes = static_cast<std::uint8_t>(size);
+                event.sampleOffset =
+                    juce::jlimit(0, juce::jmax(0, numSamples - 1), metadata.samplePosition);
+            }
 
             for (int channel = 0; channel < numChannels; ++channel)
                 juce::FloatVectorOperations::copy(reply.audio[channel],

@@ -22,6 +22,81 @@ std::int64_t ticksForSamples(std::int64_t samples, double sampleRate, double bpm
 
 }  // namespace
 
+recording::LivePreview Session::getLiveRecordingPreview() {
+    const auto snapshot = getTransport().snapshot();
+    recording::LivePreview preview;
+    const std::lock_guard<std::mutex> lock(recordingMutex);
+    const bool active = recordingActiveFlag.load(std::memory_order_acquire);
+    const bool finalizing = recordingFinalizing.load(std::memory_order_acquire);
+
+    if (active) drainRecordingCaptureLocked();
+
+    preview.active = active || finalizing;
+    preview.countingIn = active && snapshot.countingIn;
+    preview.recording = active && !snapshot.countingIn && snapshot.playing;
+    preview.finalizing = finalizing;
+    preview.currentTick = snapshot.positionTicks;
+
+    if (!recordingError.empty()) {
+        preview.state = "error";
+    } else if (finalizing) {
+        preview.state = "finalizing";
+    } else if (active) {
+        preview.state = snapshot.countingIn ? "count-in" : "recording";
+    } else {
+        preview.state = "idle";
+    }
+
+    if (!preview.active) return preview;
+
+    preview.loopEnabled = recordingSetup.loopEnabled;
+    preview.startTick = recordingSetup.startTick;
+    preview.loopStartTick = recordingSetup.loopStartTick;
+    preview.loopEndTick = recordingSetup.loopEndTick;
+
+    if (preview.loopEnabled && preview.loopEndTick > preview.loopStartTick) {
+        preview.lengthTicks = preview.loopEndTick - preview.loopStartTick;
+    } else {
+        preview.lengthTicks =
+            std::max<std::int64_t>(0, snapshot.positionTicks - preview.startTick);
+    }
+
+    if (!recordingRecorder.isBegun()) return preview;
+
+    const auto previews = recordingRecorder.previews(snapshot.positionTicks);
+    preview.tracks.reserve(previews.size());
+
+    for (const auto& source : previews) {
+        recording::LiveTrack track;
+        track.trackId = source.trackId;
+        track.slot = source.slot;
+        track.overdub = source.overdub;
+        track.clipStartTick = source.clip.startTick;
+        track.clipLengthTicks = std::max<std::int64_t>(1, source.clip.lengthTicks);
+        track.liveLengthTicks =
+            preview.loopEnabled
+                ? track.clipLengthTicks
+                : std::max<std::int64_t>(0, snapshot.positionTicks - track.clipStartTick);
+        track.loopLengthTicks = source.clip.loopLengthTicks.value_or(0);
+        track.notes.reserve(source.clip.notes.size());
+
+        for (const auto& note : source.clip.notes) {
+            recording::LiveNote converted;
+            converted.id = note.id;
+            converted.startTick = note.startTick;
+            converted.durationTicks = note.durationTicks;
+            converted.pitch = note.pitch;
+            converted.velocity = note.velocity;
+            converted.channel = note.channel;
+            track.notes.push_back(std::move(converted));
+        }
+
+        preview.tracks.push_back(std::move(track));
+    }
+
+    return preview;
+}
+
 recording::Status Session::getRecordingStatus() {
     const auto domain = arrangementModel.snapshot();
     const auto entries = arrangementTrackEntries();

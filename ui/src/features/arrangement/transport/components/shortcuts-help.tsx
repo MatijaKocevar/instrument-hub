@@ -20,6 +20,7 @@ const SHORTCUTS: readonly [string, string][] = [
   ["Ctrl/Cmd + Z", "Undo arrangement edit"],
   ["Ctrl/Cmd + Y", "Redo arrangement edit"],
   ["Delete / Backspace", "Delete selected clips"],
+  ["Ctrl/Cmd + A", "Select all clips"],
   ["Ctrl/Cmd + D", "Duplicate selected clips"],
   ["Ctrl/Cmd + C / V", "Copy / paste clips"],
   ["Ctrl/Cmd + E", "Split selected clips at playhead"],

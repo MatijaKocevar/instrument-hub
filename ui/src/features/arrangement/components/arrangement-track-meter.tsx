@@ -22,6 +22,7 @@ export function ArrangementTrackMeter({
   const liveRef = useRef(false);
   const targetPercentRef = useRef(0);
   const displayPercentRef = useRef(0);
+  const lastTransformRef = useRef("");
 
   useEffect(() => {
     const readSnapshot = (): void => {
@@ -58,8 +59,14 @@ export function ArrangementTrackMeter({
           element.dataset.percent = percentText;
       }
 
-      if (cover !== null)
-        cover.style.transform = `scaleX(${(1 - percent / 100).toFixed(4)})`;
+      if (cover !== null) {
+        const transform = `scaleX(${(1 - percent / 100).toFixed(4)})`;
+
+        if (lastTransformRef.current !== transform) {
+          lastTransformRef.current = transform;
+          cover.style.transform = transform;
+        }
+      }
     };
 
     readSnapshot();

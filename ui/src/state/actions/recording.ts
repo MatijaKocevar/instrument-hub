@@ -10,6 +10,37 @@ export function startRecording(): Promise<boolean> {
 }
 
 export function stopRecordingCore(): Promise<boolean> {
+  if (_inFlight === null) {
+    const current = ctx().getSnapshot().state;
+
+    if (
+      current !== null &&
+      (current.recording?.active === true ||
+        current.recording?.recording === true ||
+        current.recording?.countingIn === true)
+    ) {
+      ctx().patch({
+        state: {
+          ...current,
+          transport: {
+            ...current.transport,
+            playing: false,
+            countingIn: false,
+            recording: false,
+          },
+          recording: {
+            ...current.recording,
+            state: "finalizing",
+            active: true,
+            recording: false,
+            countingIn: false,
+            finalizing: true,
+          },
+        },
+      });
+    }
+  }
+
   return run(() => ctx().api.stopRecording(), "Could not stop recording");
 }
 
@@ -84,7 +115,7 @@ async function refreshState(): Promise<void> {
 export async function stopRecording(): Promise<boolean> {
   const stopped = await stopRecordingCore();
 
-  if (stopped) await loadArrangement();
+  await loadArrangement();
 
   return stopped;
 }

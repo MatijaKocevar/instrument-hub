@@ -54,6 +54,41 @@ struct TrackStatus {
     std::string assetId;
 };
 
+struct LiveNote {
+    std::string id;
+    std::int64_t startTick = 0;
+    std::int64_t durationTicks = 1;
+    int pitch = 60;
+    int velocity = 100;
+    int channel = 1;
+};
+
+struct LiveTrack {
+    std::string trackId;
+    int slot = -1;
+    bool overdub = true;
+    std::int64_t clipStartTick = 0;
+    std::int64_t clipLengthTicks = 1;
+    std::int64_t liveLengthTicks = 0;
+    std::int64_t loopLengthTicks = 0;
+    std::vector<LiveNote> notes;
+};
+
+struct LivePreview {
+    std::string state = "idle";
+    bool active = false;
+    bool recording = false;
+    bool countingIn = false;
+    bool finalizing = false;
+    bool loopEnabled = false;
+    std::int64_t startTick = 0;
+    std::int64_t currentTick = 0;
+    std::int64_t lengthTicks = 0;
+    std::int64_t loopStartTick = 0;
+    std::int64_t loopEndTick = 0;
+    std::vector<LiveTrack> tracks;
+};
+
 struct Status {
     std::string state = "idle";
     std::string error;

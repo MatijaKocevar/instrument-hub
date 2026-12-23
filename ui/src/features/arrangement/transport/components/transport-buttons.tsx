@@ -99,7 +99,7 @@ export function TransportButtons({
         disabled={playDisabled}
         onClick={onTogglePlay}
       >
-        <span aria-hidden="true">{activePlayback ? "⏹" : "▶"}</span>
+        <span aria-hidden="true">▶</span>
       </button>
       <button
         type="button"

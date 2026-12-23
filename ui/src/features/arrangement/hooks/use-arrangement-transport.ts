@@ -31,6 +31,7 @@ interface ArrangementTransportOptions {
   readonly onStopRecording: () => Promise<boolean>;
   readonly editingLocked: boolean;
   readonly hasSelection: boolean;
+  readonly onSelectAll: () => void;
   readonly onDeleteSelection: () => void;
   readonly onDuplicateSelection: () => void;
   readonly onCopySelection: () => void;
@@ -57,6 +58,7 @@ export function useArrangementTransport({
   onStopRecording,
   editingLocked,
   hasSelection,
+  onSelectAll,
   onDeleteSelection,
   onDuplicateSelection,
   onCopySelection,
@@ -236,6 +238,7 @@ export function useArrangementTransport({
     canRedo,
     editingLocked,
     hasSelection,
+    onSelectAll,
     onDeleteSelection,
     onDuplicateSelection,
     onCopySelection,

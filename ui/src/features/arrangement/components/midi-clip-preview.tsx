@@ -4,6 +4,8 @@ import type { ReactElement } from "react";
 import type { ControlArrangementMidiClip } from "../../../api/client";
 
 const MAX_PREVIEW_NOTES = 360;
+const MIN_MIDI_PITCH = 0;
+const MAX_MIDI_PITCH = 127;
 
 interface NoteRect {
   readonly key: string;
@@ -14,38 +16,66 @@ interface NoteRect {
   readonly opacity: number;
 }
 
+function loopLengthFor(clip: ControlArrangementMidiClip): number {
+  return clip.loopLengthTicks !== undefined && clip.loopLengthTicks > 0
+    ? clip.loopLengthTicks
+    : Math.max(1, clip.lengthTicks);
+}
+
+function pitchBounds(notes: ControlArrangementMidiClip["notes"]): {
+  readonly min: number;
+  readonly max: number;
+} {
+  if (notes.length === 0) return { min: 60, max: 60 };
+
+  let min = MAX_MIDI_PITCH;
+  let max = MIN_MIDI_PITCH;
+
+  for (const note of notes) {
+    const pitch = Math.min(
+      MAX_MIDI_PITCH,
+      Math.max(MIN_MIDI_PITCH, note.pitch),
+    );
+    if (pitch < min) min = pitch;
+    if (pitch > max) max = pitch;
+  }
+
+  return { min, max };
+}
+
 function previewNotes(clip: ControlArrangementMidiClip): NoteRect[] {
   const length = Math.max(1, clip.lengthTicks);
-  const loopLength =
-    clip.loopLengthTicks !== undefined && clip.loopLengthTicks > 0
-      ? clip.loopLengthTicks
-      : length;
+  const loopLength = loopLengthFor(clip);
   const repeats = Math.min(256, Math.max(1, Math.ceil(length / loopLength)));
-  const pitches = clip.notes.map((note) => note.pitch);
-  const minPitch = pitches.length > 0 ? Math.min(...pitches) : 60;
-  const maxPitch = pitches.length > 0 ? Math.max(...pitches) : 60;
-  const range = Math.max(1, maxPitch - minPitch);
+  const notes = clip.notes ?? [];
+  const bounds = pitchBounds(notes);
+  const span = bounds.max - bounds.min;
+  const range = Math.max(1, span);
   const height = Math.max(1.2, Math.min(3.4, 14 / Math.max(4, range)));
   const rects: NoteRect[] = [];
 
   for (let repeat = 0; repeat < repeats; repeat += 1) {
     const offset = repeat * loopLength;
 
-    for (const note of clip.notes) {
+    for (let index = 0; index < notes.length; index += 1) {
+      const note = notes[index];
+
+      if (note === undefined) continue;
       if (rects.length >= MAX_PREVIEW_NOTES) return rects;
 
-      const start = note.startTick + offset;
+      const start = Math.max(0, note.startTick + offset);
 
       if (start >= length) continue;
 
       const remaining = length - start;
       const duration = Math.max(1, Math.min(note.durationTicks, remaining));
-      const normalised = (note.pitch - minPitch) / range;
+      const normalised = span === 0 ? 0.5 : (note.pitch - bounds.min) / span;
+      const position = Math.min(1, Math.max(0, normalised));
 
       rects.push({
-        key: `${note.id}-${repeat}`,
+        key: `${note.id}-${repeat}-${index}`,
         x: (start / length) * 100,
-        y: 22 - normalised * 18 - height / 2,
+        y: 22 - position * 18 - height / 2,
         width: Math.max(0.5, (duration / length) * 100),
         height,
         opacity:
@@ -60,16 +90,20 @@ function previewNotes(clip: ControlArrangementMidiClip): NoteRect[] {
 export function MidiClipPreview({
   clip,
 }: {
-  readonly clip: ControlArrangementMidiClip;
+  readonly clip: ControlArrangementMidiClip | null;
 }): ReactElement {
-  const rects = useMemo(() => previewNotes(clip), [clip]);
-  const loopLength = clip.loopLengthTicks ?? clip.lengthTicks;
+  const rects = useMemo(
+    () => (clip === null ? [] : previewNotes(clip)),
+    [clip],
+  );
+  const noteCount = clip?.notes.length ?? 0;
+  const loopLength = clip === null ? 0 : loopLengthFor(clip);
 
   return (
     <div
       className="relative w-[100%] h-[100%] overflow-hidden arrangement-clip__preview text-[var(--ih-text-bright)] arrangement-clip__preview--midi"
       data-testid="clip-midi-preview"
-      data-note-count={clip.notes.length}
+      data-note-count={noteCount}
       data-loop-length-ticks={loopLength}
     >
       {rects.length === 0 ? (

@@ -224,6 +224,21 @@ void PageHost::processSlot(int slot, int internalIndex, juce::AudioBuffer<float>
             for (int channel = 0; channel < channels; ++channel)
                 buffer.copyFrom(channel, 0, reply.audio[channel], samples);
 
+            midi.clear();
+
+            const auto midiCount = juce::jmin(
+                static_cast<int>(reply.numMidiEvents), sandbox::maximumMidiEvents);
+
+            for (int index = 0; index < midiCount; ++index) {
+                const auto& event = reply.midi[index];
+
+                if (event.numBytes == 0 || event.numBytes > 3) continue;
+
+                midi.addEvent(event.bytes, static_cast<int>(event.numBytes),
+                              juce::jlimit(0, juce::jmax(0, numSamples - 1),
+                                           static_cast<int>(event.sampleOffset)));
+            }
+
             if (reply.latencySamples >= 0)
                 state->latencySamples.store(reply.latencySamples, std::memory_order_relaxed);
 

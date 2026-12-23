@@ -9,6 +9,10 @@
 #include <memory>
 #include <string>
 
+namespace ihub::recording {
+struct LivePreview;
+}
+
 namespace Api {
 
 class StateBroadcast;
@@ -50,6 +54,8 @@ public:
     void setMeterProvider(MeterProvider provider);
 
     void setProgressHandler(std::function<void()> handler);
+
+    void publishRecordingLive(const ihub::recording::LivePreview& preview);
 
     void setAudioHandlers(AudioStateProvider provider, AudioApplyHandler apply,
                           AudioMeasureHandler measure, AudioMeasureHandler measureDevice = {});

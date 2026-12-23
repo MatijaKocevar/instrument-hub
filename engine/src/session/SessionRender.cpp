@@ -52,6 +52,8 @@ void Session::renderArrangementBlock(int numSamples, std::uint64_t blockId,
                 trackMidi.addEvent(metadata.data, metadata.numBytes, metadata.samplePosition);
 
         if (slotObject.processUnfadedInBlock(numSamples, trackMidi, blockId)) {
+            capturePluginOutputMidi(slot, trackMidi, numSamples);
+
             if ((audioCaptureMask & bit) != 0)
                 captureAudioForRecording(slot, slotObject, numSamples);
 

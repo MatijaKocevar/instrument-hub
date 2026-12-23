@@ -13,6 +13,7 @@ import { PianoRollContextMenu } from "./components/piano-roll-context-menu";
 import { PianoRollHeader } from "./components/piano-roll-header";
 import { PianoRollToolbar } from "./components/piano-roll-toolbar";
 import { quantizeOptionsFor } from "./utils/midi-roll-geometry";
+import type { ScaleModeId } from "./utils/midi-roll-scale";
 import { useMidiRollEditor } from "./hooks/use-midi-roll-editor";
 
 interface MidiPianoRollProps {
@@ -22,8 +23,14 @@ interface MidiPianoRollProps {
   readonly timeSignature: TimeSignature;
   readonly snapEnabled: boolean;
   readonly snapTicks: number;
+  readonly scaleEnabled: boolean;
+  readonly scaleRoot: number;
+  readonly scaleMode: ScaleModeId;
   readonly transport: ControlTransport | null;
   readonly editingLocked: boolean;
+  readonly onScaleEnabledChange: (enabled: boolean) => void;
+  readonly onScaleRootChange: (root: number) => void;
+  readonly onScaleModeChange: (mode: ScaleModeId) => void;
   readonly onReplaceNotes: (
     clipId: string,
     notes: readonly ControlArrangementMidiNote[],
@@ -49,8 +56,14 @@ export function MidiPianoRoll({
   timeSignature,
   snapEnabled,
   snapTicks,
+  scaleEnabled,
+  scaleRoot,
+  scaleMode,
   transport,
   editingLocked,
+  onScaleEnabledChange,
+  onScaleRootChange,
+  onScaleModeChange,
   onReplaceNotes,
   onQuantizeNotes,
   onUpdateClip,
@@ -88,6 +101,9 @@ export function MidiPianoRoll({
       data-loop-length-ticks={editor.loopLength}
       data-pixels-per-quarter={viewport.zoom}
       data-sustain-count={clip.sustain.length}
+      data-scale-enabled={scaleEnabled ? "true" : "false"}
+      data-scale-root={scaleRoot}
+      data-scale-mode={scaleMode}
       data-error={notesCtl.error ?? ""}
       tabIndex={0}
       role="region"
@@ -117,9 +133,15 @@ export function MidiPianoRoll({
         quantizeDurations={quantize.quantizeDurations}
         quantizeBusy={notesCtl.quantizeBusy}
         notesCount={notesCtl.notes.length}
+        scaleEnabled={scaleEnabled}
+        scaleRoot={scaleRoot}
+        scaleMode={scaleMode}
         zoom={viewport.zoom}
         canZoomIn={viewport.canZoomIn}
         canZoomOut={viewport.canZoomOut}
+        onScaleEnabledChange={onScaleEnabledChange}
+        onScaleRootChange={onScaleRootChange}
+        onScaleModeChange={onScaleModeChange}
         onQuantizeGridChange={quantize.setQuantizeGrid}
         onQuantizeDurationsChange={quantize.setQuantizeDurations}
         onApplyQuantize={editor.onApplyQuantize}
@@ -147,6 +169,9 @@ export function MidiPianoRoll({
         timeSignature={timeSignature}
         snapEnabled={snapEnabled}
         snapTicks={snapTicks}
+        scaleEnabled={scaleEnabled}
+        scaleRoot={scaleRoot}
+        scaleMode={scaleMode}
         transport={transport}
         editingLocked={editingLocked}
         viewport={viewport}

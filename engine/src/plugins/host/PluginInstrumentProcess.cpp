@@ -34,14 +34,23 @@ void PluginInstrument::process(juce::AudioBuffer<float>& buffer, juce::MidiBuffe
         midiToUse = &midiScratch;
     }
 
+    const auto publishOutputMidi = [this, &midi, midiToUse, numSamples]() {
+        if (midiToUse == &midi) return;
+
+        midi.clear();
+        midi.addEvents(*midiToUse, 0, numSamples, 0);
+    };
+
     if (pluginChannels == bufferChannels) {
         plugin->processBlock(buffer, *midiToUse);
+        publishOutputMidi();
         return;
     }
 
     if (pluginChannels < bufferChannels) {
         juce::AudioBuffer<float> view(buffer.getArrayOfWritePointers(), pluginChannels, numSamples);
         plugin->processBlock(view, *midiToUse);
+        publishOutputMidi();
 
         for (int channel = pluginChannels; channel < bufferChannels; ++channel)
             buffer.clear(channel, 0, numSamples);
@@ -58,6 +67,7 @@ void PluginInstrument::process(juce::AudioBuffer<float>& buffer, juce::MidiBuffe
                                   numSamples);
     wide.clear();
     plugin->processBlock(wide, *midiToUse);
+    publishOutputMidi();
 
     for (int channel = 0; channel < bufferChannels; ++channel)
         buffer.copyFrom(channel, 0, wide, channel, 0, numSamples);

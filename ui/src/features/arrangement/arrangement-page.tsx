@@ -136,6 +136,9 @@ export function ArrangementPage({
     onSplitClip,
     onDuplicateClip: duplicateClip,
   });
+  const onSelectAll = useStableCallback((): void => {
+    editing.selection.set(clips.map((clip) => clip.id));
+  });
   const actions = useArrangementTransport({
     transport: data.transport,
     recording: data.recording,
@@ -153,6 +156,7 @@ export function ArrangementPage({
     onStopRecording,
     editingLocked,
     hasSelection: editing.selectedIds.length > 0,
+    onSelectAll,
     onDeleteSelection: commands.deleteSelected,
     onDuplicateSelection: commands.duplicateSelected,
     onCopySelection: commands.copySelected,
@@ -190,6 +194,9 @@ export function ArrangementPage({
   });
   const toggleTrackArm = useStableCallback(
     (trackId: string, armed: boolean): void => {
+      const track = data.tracks.find((candidate) => candidate.id === trackId);
+
+      if (armed && track !== undefined) selectTrack(track.index);
       void recording.patchTrack(trackId, { armed });
     },
   );
@@ -467,8 +474,14 @@ export function ArrangementPage({
                   timeSignature={data.timeSignature}
                   snapEnabled={prefs.snapEnabled}
                   snapTicks={data.snapTicks}
+                  scaleEnabled={prefs.scaleEnabled}
+                  scaleRoot={prefs.scaleRoot}
+                  scaleMode={prefs.scaleMode}
                   transport={data.transport}
                   editingLocked={editingLocked}
+                  onScaleEnabledChange={prefs.setScaleEnabled}
+                  onScaleRootChange={prefs.setScaleRoot}
+                  onScaleModeChange={prefs.setScaleMode}
                   onReplaceNotes={onReplaceNotes}
                   onQuantizeNotes={onQuantizeNotes}
                   onUpdateClip={onUpdateClip}

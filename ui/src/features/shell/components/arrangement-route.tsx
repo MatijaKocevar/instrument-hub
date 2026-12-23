@@ -18,23 +18,6 @@ export function ArrangementRoute({
   const clipCount = state?.arrangement?.clipCount ?? null;
   const projectPath = state?.project?.path ?? "";
   const recoverableTakes = state?.recording?.recoverableTakes ?? 0;
-  const recordingLive =
-    state?.recording?.active === true ||
-    state?.recording?.countingIn === true ||
-    state?.recording?.finalizing === true ||
-    state?.transport.recording === true;
-
-  useEffect(() => {
-    if (!recordingLive) return undefined;
-
-    const timer = window.setInterval(() => {
-      void actions.refreshLiveState();
-    }, 100);
-
-    return () => {
-      window.clearInterval(timer);
-    };
-  }, [recordingLive]);
 
   useEffect(() => {
     if (revision === null) return;
@@ -97,11 +80,7 @@ export function ArrangementRoute({
       }}
       onDropEffect={(slot: number, payload: EffectDragPayload) => {
         void actions.addEffectToSlot(slot, (existing) =>
-          insertRequestForEffect(
-            payload,
-            existing,
-            app.plugins?.plugins ?? [],
-          ),
+          insertRequestForEffect(payload, existing, app.plugins?.plugins ?? []),
         );
       }}
       onRenameTrack={(index, name) => {
@@ -156,6 +135,6 @@ export function ArrangementRoute({
       renderInstrumentPanel={(extraControls) => (
         <InstrumentPanel shell={shell} extraControls={extraControls} />
       )}
-      />
+    />
   );
 }

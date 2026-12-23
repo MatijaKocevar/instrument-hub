@@ -32,7 +32,7 @@ import {
   type RecordingPhase,
   type RecordingTrackPreview,
 } from "../utils/recording-model";
-import { RecordingLiveClip } from "./recording-live-clip";
+import { LiveRecordingClipSlot } from "../live-recording";
 
 export interface LaneDragGhost {
   readonly clip: ControlArrangementClip;
@@ -231,13 +231,13 @@ function TrackLaneComponent({
           incompatible={dragGhost.incompatible}
         />
       ) : null}
-      {liveClip !== null ? (
-        <RecordingLiveClip
-          clip={liveClip}
-          ppq={ppq}
-          pixelsPerQuarter={pixelsPerQuarter}
-        />
-      ) : null}
+      <LiveRecordingClipSlot
+        trackId={track.id}
+        ppq={ppq}
+        pixelsPerQuarter={pixelsPerQuarter}
+        fallbackClip={liveClip}
+        fallbackLive={recordingPhase === "recording"}
+      />
     </div>
   );
 }

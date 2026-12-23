@@ -1,6 +1,7 @@
 #include "Server.h"
 
 #include "AuthGuard.h"
+#include "LiveRecordingFeed.h"
 #include "MeterSampler.h"
 #include "Routes.h"
 #include "StateBroadcast.h"
@@ -29,8 +30,9 @@ struct Server::Impl {
           pairing({}, options.port),
           auth(pairing, options.authToken),
           broadcast(storeToUse),
+          recordingLive(),
           meters(storeToUse, options.meterHz),
-          webSockets(meters, broadcast, auth, running) {
+          webSockets(meters, broadcast, recordingLive, auth, running) {
         nextPort = options.port;
 
         auto* store = state.getSettingsStore();
@@ -356,6 +358,7 @@ struct Server::Impl {
 
     AuthGuard auth;
     StateBroadcast broadcast;
+    LiveRecordingFeed recordingLive;
     MeterSampler meters;
     WebSocketRoutes webSockets;
 
@@ -459,6 +462,10 @@ void Server::setMeterProvider(MeterProvider provider) {
 
 void Server::setProgressHandler(std::function<void()> handler) {
     impl->meters.setTickHandler(std::move(handler));
+}
+
+void Server::publishRecordingLive(const ihub::recording::LivePreview& preview) {
+    impl->recordingLive.publish(preview);
 }
 
 void Server::setAudioHandlers(AudioStateProvider provider, AudioApplyHandler apply,

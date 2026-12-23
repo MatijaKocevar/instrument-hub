@@ -303,11 +303,16 @@ void Session::armSlot(int slot) {
             page->setActiveSlot(-1);
         }
 
+        arrangementSelectedSlot.store(-1, std::memory_order_release);
         warmPool.disarm();
+        if (arrangementActiveFlag.load(std::memory_order_acquire))
+            refreshArrangementInputMasks();
         return;
     }
 
     if (slot >= getNumSlots()) return;
+
+    arrangementSelectedSlot.store(slot, std::memory_order_release);
 
     if (auto page = getPageHost(); page != nullptr) {
         for (const int pageSlot : page->getSlotIndices()) page->allNotesOff(pageSlot);
@@ -320,6 +325,7 @@ void Session::armSlot(int slot) {
     closeSandboxEditors(slot);
 
     warmPool.arm(slot);
+    if (arrangementActiveFlag.load(std::memory_order_acquire)) refreshArrangementInputMasks();
 }
 
 int Session::getArmedSlot() const noexcept { return warmPool.getRequestedSlot(); }

@@ -1,6 +1,7 @@
 #include "WebSocketRoutes.h"
 
 #include "AuthGuard.h"
+#include "LiveRecordingFeed.h"
 #include "MeterSampler.h"
 #include "StateBroadcast.h"
 
@@ -151,8 +152,13 @@ std::optional<NetworkLatencyReport> parseLatency(const std::string& message) {
 }  // namespace
 
 WebSocketRoutes::WebSocketRoutes(MeterSampler& metersToUse, StateBroadcast& broadcastToUse,
-                                 const AuthGuard& authToUse, const std::atomic<bool>& runningToUse)
-    : meters(metersToUse), broadcast(broadcastToUse), auth(authToUse), running(runningToUse) {}
+                                 LiveRecordingFeed& recordingLiveToUse, const AuthGuard& authToUse,
+                                 const std::atomic<bool>& runningToUse)
+    : meters(metersToUse),
+      broadcast(broadcastToUse),
+      recordingLive(recordingLiveToUse),
+      auth(authToUse),
+      running(runningToUse) {}
 
 void WebSocketRoutes::setNetworkMidiHandlers(NetworkMidiHandlers handlers) {
     networkMidi = std::move(handlers);
@@ -205,6 +211,20 @@ void WebSocketRoutes::registerRoutes(httplib::Server& server) {
             broadcast.handleClient(websocket);
             activeConnections.fetch_sub(1, std::memory_order_acq_rel);
         });
+
+    server.WebSocket("/recording-live",
+                     [this](const httplib::Request& request,
+                            httplib::ws::WebSocket& websocket) {
+                         if (!auth.authorized(request)) {
+                             websocket.close(httplib::ws::CloseStatus::PolicyViolation,
+                                             "unauthorized");
+                             return;
+                         }
+
+                         activeConnections.fetch_add(1, std::memory_order_acq_rel);
+                         recordingLive.handleClient(websocket, running);
+                         activeConnections.fetch_sub(1, std::memory_order_acq_rel);
+                     });
 
     server.WebSocket("/midi-input", [this](const httplib::Request& request,
                                            httplib::ws::WebSocket& websocket) {

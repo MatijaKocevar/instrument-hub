@@ -22,6 +22,11 @@ import {
   startStateSync,
   stopStateSync,
 } from "./runtime/state-sync";
+import {
+  configureLiveRecordingSync,
+  startLiveRecordingSync,
+  stopLiveRecordingSync,
+} from "./runtime/live-recording-sync";
 
 export type { AppStoreOptions } from "./types/options";
 export type { AppSnapshot, ConnectionPhase } from "./types/snapshot";
@@ -79,6 +84,13 @@ export function initializeAppStore(
       void refresh();
     },
   });
+
+  configureLiveRecordingSync({
+    baseUrl: nextApi.baseUrl,
+    socketFactory: resolved.stateSocketFactory,
+    reconnectBaseMs: resolved.retryBaseMs,
+    reconnectMaxMs: resolved.retryMaxMs,
+  });
 }
 
 export function getSnapshot(): AppSnapshot {
@@ -121,10 +133,12 @@ export async function refreshLiveState(): Promise<void> {
 export function start(): void {
   startPolling();
   startStateSync();
+  startLiveRecordingSync();
 }
 
 export function stop(): void {
   stopStateSync();
+  stopLiveRecordingSync();
   stopPolling();
 }
 

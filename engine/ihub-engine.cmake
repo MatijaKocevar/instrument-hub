@@ -49,6 +49,7 @@ set(IHUB_ENGINE_SOURCES
     "${CMAKE_CURRENT_LIST_DIR}/src/api/routes/StateSerialization.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/src/api/routes/TrackRoutes.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/src/api/routes/TransportRoutes.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/src/api/LiveRecordingFeed.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/src/api/Server.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/src/api/state/StateStore.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/src/api/state/StateStoreArrangement.cpp"

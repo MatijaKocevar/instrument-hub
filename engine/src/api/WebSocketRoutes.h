@@ -12,12 +12,14 @@ class Server;
 namespace Api {
 
 class AuthGuard;
+class LiveRecordingFeed;
 class MeterSampler;
 class StateBroadcast;
 
 class WebSocketRoutes {
 public:
-    WebSocketRoutes(MeterSampler& meters, StateBroadcast& broadcast, const AuthGuard& auth,
+    WebSocketRoutes(MeterSampler& meters, StateBroadcast& broadcast,
+                    LiveRecordingFeed& recordingLive, const AuthGuard& auth,
                     const std::atomic<bool>& running);
 
     WebSocketRoutes(const WebSocketRoutes&) = delete;
@@ -34,6 +36,7 @@ public:
 private:
     MeterSampler& meters;
     StateBroadcast& broadcast;
+    LiveRecordingFeed& recordingLive;
     const AuthGuard& auth;
     const std::atomic<bool>& running;
 

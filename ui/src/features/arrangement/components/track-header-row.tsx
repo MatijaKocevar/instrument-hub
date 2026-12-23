@@ -163,7 +163,7 @@ function TrackHeaderRowComponent({
         />
         <button
           type="button"
-          className={`grid [place-items:center] h-[18px] min-w-[26px] flex-none p-[0_4px] rounded-[3px] [border:1px_solid_var(--ih-border-strong)] [background:var(--ih-panel-raised)] [font-family:var(--ih-mono)] text-[8px] font-bold leading-[1] cursor-pointer [&:hover:not(:disabled)]:[border-color:var(--ih-accent)] [&:disabled]:cursor-not-allowed [&:disabled]:opacity-[0.35] arrangement-track-header__monitor${track.monitored ? " [border-color:var(--ih-success)] text-[var(--ih-success)]" : " text-[var(--ih-dim)]"}`}
+          className={`grid [place-items:center] h-[18px] min-w-[26px] flex-none p-[0_4px] rounded-[3px] [border:1px_solid_var(--ih-border-strong)] [background:var(--ih-panel-raised)] [font-family:var(--ih-mono)] text-[8px] font-bold leading-[1] cursor-pointer [&:hover:not(:disabled)]:[border-color:var(--ih-accent)] [&:disabled]:cursor-not-allowed [&:disabled]:opacity-[0.35] arrangement-track-header__monitor${track.armed && track.monitored ? " [border-color:var(--ih-success)] text-[var(--ih-success)]" : " text-[var(--ih-dim)]"}`}
           data-testid="arrangement-monitor"
           data-track-index={track.index}
           data-track-id={track.id}
@@ -175,9 +175,13 @@ function TrackHeaderRowComponent({
           }
           aria-pressed={track.monitored}
           title={
-            track.monitored ? "Input monitoring on" : "Input monitoring off"
+            !track.armed
+              ? "Arm this track to monitor live input"
+              : track.monitored
+                ? "Input monitoring on"
+                : "Input monitoring off"
           }
-          disabled={track.empty}
+          disabled={track.empty || !track.armed}
           onClick={(event) => {
             event.stopPropagation();
             onToggleMonitor(track.id, !track.monitored);
@@ -187,7 +191,7 @@ function TrackHeaderRowComponent({
         </button>
         <button
           type="button"
-          className={`grid [place-items:center] w-[18px] h-[18px] flex-none p-[0] rounded-[999px] [border:1px_solid_var(--ih-border-strong)] [background:var(--ih-panel-raised)] text-[8px] leading-[1] cursor-pointer [&:hover:not(:disabled)]:[border-color:#e05d5d] [&:disabled]:cursor-not-allowed [&:disabled]:opacity-[0.35] arrangement-track-header__arm${track.armed ? " [border-color:#e05d5d] [background:var(--ih-danger-soft)] text-[#ffd6d6] shadow-[0_0_8px_rgb(217_97_97_/_35%)] arrangement-arm--armed" : " text-[var(--ih-muted)]"}`}
+          className={`inline-flex items-center gap-[3px] h-[18px] min-w-[32px] flex-none p-[0_5px] [border:1px_solid_var(--ih-border-strong)] rounded-[3px] [background:var(--ih-panel-raised)] text-[8px] font-bold leading-[1] tracking-[0.04em] cursor-pointer [&:hover:not(:disabled)]:[border-color:#e05d5d] [&:disabled]:cursor-not-allowed [&:disabled]:opacity-[0.35] arrangement-track-header__arm${track.armed ? " [border-color:#e05d5d] [background:var(--ih-danger-soft)] text-[#ffd6d6] shadow-[0_0_8px_rgb(217_97_97_/_35%)] arrangement-arm--armed" : " text-[var(--ih-muted)]"}`}
           data-testid="arrangement-arm"
           data-track-index={track.index}
           data-track-id={track.id}
@@ -207,7 +211,8 @@ function TrackHeaderRowComponent({
             onToggleArm(track.id, !track.armed);
           }}
         >
-          ●
+          <span aria-hidden="true">●</span>
+          <span>ARM</span>
         </button>
         <button
           type="button"

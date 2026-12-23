@@ -2,8 +2,10 @@ import type { ReactElement } from "react";
 
 import type { ControlArrangementMidiClip } from "../../../../../api/client";
 import type { QuantizeOption } from "../utils/midi-roll-geometry";
+import type { ScaleModeId } from "../utils/midi-roll-scale";
 import { PianoRollLoopTools } from "./piano-roll-loop-tools";
 import { PianoRollQuantizeTools } from "./piano-roll-quantize-tools";
+import { PianoRollScaleTools } from "./piano-roll-scale-tools";
 import { PianoRollZoomTools } from "./piano-roll-zoom-tools";
 
 interface PianoRollToolbarProps {
@@ -17,9 +19,15 @@ interface PianoRollToolbarProps {
   readonly quantizeDurations: boolean;
   readonly quantizeBusy: boolean;
   readonly notesCount: number;
+  readonly scaleEnabled: boolean;
+  readonly scaleRoot: number;
+  readonly scaleMode: ScaleModeId;
   readonly zoom: number;
   readonly canZoomIn: boolean;
   readonly canZoomOut: boolean;
+  readonly onScaleEnabledChange: (enabled: boolean) => void;
+  readonly onScaleRootChange: (root: number) => void;
+  readonly onScaleModeChange: (mode: ScaleModeId) => void;
   readonly onQuantizeGridChange: (ticks: number) => void;
   readonly onQuantizeDurationsChange: (enabled: boolean) => void;
   readonly onApplyQuantize: () => void;
@@ -41,9 +49,15 @@ export function PianoRollToolbar({
   quantizeDurations,
   quantizeBusy,
   notesCount,
+  scaleEnabled,
+  scaleRoot,
+  scaleMode,
   zoom,
   canZoomIn,
   canZoomOut,
+  onScaleEnabledChange,
+  onScaleRootChange,
+  onScaleModeChange,
   onQuantizeGridChange,
   onQuantizeDurationsChange,
   onApplyQuantize,
@@ -78,6 +92,14 @@ export function PianoRollToolbar({
         editingLocked={editingLocked}
         onSetLoopLength={onSetLoopLength}
         onError={onError}
+      />
+      <PianoRollScaleTools
+        enabled={scaleEnabled}
+        root={scaleRoot}
+        mode={scaleMode}
+        onEnabledChange={onScaleEnabledChange}
+        onRootChange={onScaleRootChange}
+        onModeChange={onScaleModeChange}
       />
       <PianoRollZoomTools
         zoom={zoom}

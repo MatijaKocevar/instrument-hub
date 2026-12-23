@@ -1,6 +1,7 @@
 #include "Session.h"
 
 #include "arrangement/ArrangementTypes.h"
+#include "arrangement/ClipOverwrite.h"
 #include "recording/MediaPaths.h"
 #include "recording/SpoolPaths.h"
 
@@ -435,6 +436,7 @@ bool Session::startRecording(std::string& error, int& status) {
         for (const auto& take : audioSetups) audioMask |= slotBit(take.slot);
 
         recordingCaptureLatencySamples.store(latency.totalSamples, std::memory_order_relaxed);
+        recordingCapture.setCaptureOriginTick(std::max<std::int64_t>(0, setup.startTick));
         recordingCaptureMask.store(midiMask, std::memory_order_release);
         recordingAudioCaptureMask.store(audioMask, std::memory_order_release);
         recordingActiveFlag.store(true, std::memory_order_release);
@@ -620,15 +622,12 @@ bool Session::stopRecording(bool stopTransport, std::string& error, int& status)
                     static_cast<std::int64_t>(snapshot.revision),
                     [&clipsToAdd](arrangement::ArrangementData& next, std::string& mutationError,
                                   int& mutationStatus) {
-                        if (static_cast<int>(next.clips.size() + clipsToAdd.size()) >
-                            arrangement::maxClips) {
-                            mutationStatus = 400;
-                            mutationError = "arrangement can hold at most " +
-                                            std::to_string(arrangement::maxClips) + " clips";
-                            return false;
+                        for (const auto& clip : clipsToAdd) {
+                            if (!arrangement::overwriteRecordedClip(next, clip, mutationError)) {
+                                mutationStatus = 400;
+                                return false;
+                            }
                         }
-
-                        for (const auto& clip : clipsToAdd) next.clips.push_back(clip);
 
                         return true;
                     },

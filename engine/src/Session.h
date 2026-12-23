@@ -310,6 +310,7 @@ public:
     bool pollRecording();
 
     recording::Status getRecordingStatus();
+    recording::LivePreview getLiveRecordingPreview();
 
     void clearRecordingError();
 
@@ -372,12 +373,14 @@ private:
     void resetArrangementState() noexcept;
     void onArrangementSlotChanged(int slot);
     void refreshArrangementRenderState();
+    void refreshArrangementInputMasks();
     bool arrangementSlotHasSource(int slot) const noexcept;
     void renderArrangementBlock(int numSamples, std::uint64_t blockId,
                                 const arrangement::PlaybackSnapshot* playback) noexcept;
 
     void resetRecordingState() noexcept;
     void captureRoutedMidiForRecording(int numSamples) noexcept;
+    void capturePluginOutputMidi(int slot, const juce::MidiBuffer& midi, int numSamples) noexcept;
     void drainRecordingCaptureLocked();
     recording::LatencyCompensation makeLatencyCompensation(double configuredMs) const;
 
@@ -535,6 +538,8 @@ private:
     std::mutex arrangementControlMutex;
     mutable std::mutex arrangementPlaybackMutex;
     std::atomic<bool> arrangementActiveFlag{false};
+    std::atomic<int> arrangementSelectedSlot{-1};
+    std::atomic<std::uint64_t> arrangementArmedMask{0};
     std::atomic<std::uint64_t> arrangementMonitorMask{0};
     std::vector<int> arrangementRequestedSlots;
     std::vector<int> arrangementWarmSlots;

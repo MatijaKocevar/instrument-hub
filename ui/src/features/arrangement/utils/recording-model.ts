@@ -130,21 +130,26 @@ export function liveRecordingClipFor(
   if (phase !== "recording" && phase !== "finalizing") return null;
   if (!preview.armed) return null;
 
-  const isAudio = preview.recordMode === "audio";
+  const isMidi = preview.recordMode === "midi";
   const liveLength = Math.max(0, preview.liveLengthTicks);
   const clipLength = Math.max(
     1,
     preview.clipLengthTicks,
     liveLength,
-    isAudio ? 0 : preview.preview.lengthTicks,
+    isMidi ? preview.preview.lengthTicks : 0,
   );
-  const previewClip: ControlArrangementMidiClip | null = isAudio
-    ? null
-    : { ...preview.preview, lengthTicks: clipLength };
+  const previewClip: ControlArrangementMidiClip | null = isMidi
+    ? {
+        ...preview.preview,
+        lengthTicks: clipLength,
+        notes: preview.preview.notes ?? [],
+        sustain: preview.preview.sustain ?? [],
+      }
+    : null;
 
   return {
     trackId: track.id,
-    clipType: isAudio ? "audio" : "midi",
+    clipType: isMidi ? "midi" : "audio",
     startTick: Math.max(0, preview.clipStartTick),
     lengthTicks: clipLength,
     liveLengthTicks: liveLength,

@@ -1,6 +1,7 @@
 import { variantClass } from "../../../class-variants";
 import type { CSSProperties, ReactElement } from "react";
 
+import { useLiveClipWidth } from "../hooks/use-live-clip-width";
 import { withAlpha } from "../utils/arrangement-model";
 import { MidiClipPreview } from "./midi-clip-preview";
 import type { LiveRecordingClip } from "../utils/recording-model";
@@ -10,6 +11,7 @@ interface RecordingLiveClipProps {
   readonly clip: LiveRecordingClip;
   readonly ppq: number;
   readonly pixelsPerQuarter: number;
+  readonly live: boolean;
 }
 
 const LIVE_COLOUR = "#e05d5d";
@@ -40,9 +42,17 @@ export function RecordingLiveClip({
   clip,
   ppq,
   pixelsPerQuarter,
+  live,
 }: RecordingLiveClipProps): ReactElement {
   const left = tickToPx(clip.startTick, ppq, pixelsPerQuarter);
   const width = Math.max(4, tickToPx(clip.lengthTicks, ppq, pixelsPerQuarter));
+  const clipRef = useLiveClipWidth({
+    live,
+    ppq,
+    pixelsPerQuarter,
+    startTick: clip.startTick,
+    lengthTicks: clip.lengthTicks,
+  });
   const style = {
     left,
     width,
@@ -54,6 +64,7 @@ export function RecordingLiveClip({
 
   return (
     <div
+      ref={clipRef}
       className={`cursor-pointer [touch-action:none] [&:active]:cursor-grabbing [.arrangement-lane--silent_&]:opacity-[0.62] absolute top-[6px] bottom-[6px] flex flex-col min-w-[4px] overflow-hidden [border:1px_solid_var(--clip-border)] rounded-[5px] [background:linear-gradient(_180deg,_var(--clip-bg-strong)_0%,_var(--clip-bg)_100%_)] text-[var(--ih-text-bright)] shadow-[0_1px_2px_rgb(0_0_0_/_35%)] text-left [transition:filter_80ms_linear,_box-shadow_80ms_linear] [&:hover]:[filter:brightness(1.13)] [&:focus-visible]:[outline:2px_solid_var(--ih-accent-bright)] [&:focus-visible]:outline-offset-[1px] max-[900px]:top-[5px] max-[900px]:bottom-[5px] motion-reduce:[transition:none] arrangement-clip z-[4] border-solid [border-color:#e05d5d] shadow-[0_0_0_1px_rgb(224_93_93_/_25%),_0_0_12px_rgb(224_93_93_/_26%)] pointer-events-none arrangement-clip--live ${variantClass("arrangement-clip--", clip.clipType)} arrangement-clip--${clip.clipType}`}
       style={style}
       data-testid="arrangement-recording-clip"
@@ -86,7 +97,7 @@ export function RecordingLiveClip({
         </span>
       </div>
       <div className="relative flex-auto min-h-[0] p-[1px_2px_2px] text-[rgb(255_255_255_/_78%)] arrangement-clip__body">
-        {clip.clipType === "midi" && clip.previewClip !== null ? (
+        {clip.clipType === "midi" ? (
           <MidiClipPreview clip={clip.previewClip} />
         ) : (
           <div

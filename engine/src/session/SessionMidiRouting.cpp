@@ -67,6 +67,17 @@ session::MidiActivity Session::getSlotMidiActivity(int slot) const noexcept {
 void Session::routeLiveMidi() noexcept {
     for (auto& buffer : liveMidiBuffers) buffer.clear();
 
+    recordingCapture.beginLiveBlock();
+
+    const int selectedSlot = arrangementSelectedSlot.load(std::memory_order_acquire);
+    const auto armedMask = arrangementArmedMask.load(std::memory_order_acquire);
+    const bool arrangement = arrangementActiveFlag.load(std::memory_order_acquire);
+    const auto activityMask =
+        arrangement && armedMask != 0
+            ? armedMask
+            : (selectedSlot >= 0 && selectedSlot < 64
+                   ? (std::uint64_t{1} << static_cast<unsigned>(selectedSlot))
+                   : std::uint64_t{0});
     const int slotCount = juce::jmin(static_cast<int>(liveMidiBuffers.size()),
                                      engine != nullptr ? engine->getNumSlots() : 0);
 
@@ -84,8 +95,12 @@ void Session::routeLiveMidi() noexcept {
 
             liveMidiBuffers[static_cast<std::size_t>(slot)].addEvent(
                 event.data.data(), static_cast<int>(event.size), 0);
+            recordingCapture.observeLiveEvent(slot, event.data.data(),
+                                              static_cast<int>(event.size));
 
-            if (voice) midiRoutes.noteActivity(slot);
+            if (voice && slot < 64 &&
+                (activityMask & (std::uint64_t{1} << static_cast<unsigned>(slot))) != 0)
+                midiRoutes.noteActivity(slot);
         }
     }
 }

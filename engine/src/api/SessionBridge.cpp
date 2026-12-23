@@ -873,17 +873,19 @@ void attachSession(StateStore& state, Server& server, ihub::Session& session) {
     });
 
     const auto lastRecordingNotify = std::make_shared<juce::int64>(0);
-    server.setProgressHandler([&session, &state, lastRecordingNotify] {
+    server.setProgressHandler([&session, &state, &server, lastRecordingNotify] {
         if (session.pollAudioAssets()) {
             state.notifyChanged("arrangement", -1);
             state.notifyChanged("recording", -1);
         }
 
+        server.publishRecordingLive(session.getLiveRecordingPreview());
+
         if (!session.pollRecording()) return;
 
         const auto now = static_cast<juce::int64>(juce::Time::getMillisecondCounter());
 
-        if (now - *lastRecordingNotify < 100) return;
+        if (now - *lastRecordingNotify < 200) return;
 
         *lastRecordingNotify = now;
         state.notifyChanged("recording", -1);

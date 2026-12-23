@@ -10,6 +10,7 @@ import type {
   ControlTransport,
 } from "../../../../../api/client";
 import type { TimeSignature } from "../../../utils/timeline-model";
+import type { ScaleModeId } from "../utils/midi-roll-scale";
 import { PianoRollGrid } from "./piano-roll-grid";
 import { PianoRollKeyboard } from "./piano-roll-keyboard";
 import { PianoRollRuler } from "./piano-roll-ruler";
@@ -29,6 +30,9 @@ interface MidiPianoRollWorkspaceProps {
   readonly timeSignature: TimeSignature;
   readonly snapEnabled: boolean;
   readonly snapTicks: number;
+  readonly scaleEnabled: boolean;
+  readonly scaleRoot: number;
+  readonly scaleMode: ScaleModeId;
   readonly transport: ControlTransport | null;
   readonly editingLocked: boolean;
   readonly viewport: MidiRollViewport;
@@ -56,6 +60,9 @@ export function MidiPianoRollWorkspace({
   timeSignature,
   snapEnabled,
   snapTicks,
+  scaleEnabled,
+  scaleRoot,
+  scaleMode,
   transport,
   editingLocked,
   viewport,
@@ -108,7 +115,11 @@ export function MidiPianoRollWorkspace({
           className="relative w-[100%] [will-change:transform] midi-piano-roll__keys-content"
           style={{ transform: `translateY(${String(-scrollTop)}px)` }}
         >
-          <PianoRollKeyboard />
+          <PianoRollKeyboard
+            scaleEnabled={scaleEnabled}
+            scaleRoot={scaleRoot}
+            scaleMode={scaleMode}
+          />
         </div>
       </div>
 
@@ -134,6 +145,9 @@ export function MidiPianoRollWorkspace({
           timeSignature={timeSignature}
           snapEnabled={snapEnabled}
           snapTicks={snapTicks}
+          scaleEnabled={scaleEnabled}
+          scaleRoot={scaleRoot}
+          scaleMode={scaleMode}
           editingLocked={editingLocked}
           transport={transport}
           dragMode={drag.dragMode}

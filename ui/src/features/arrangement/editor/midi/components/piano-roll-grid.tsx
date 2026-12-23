@@ -12,6 +12,7 @@ import type {
 } from "../../../../../api/client";
 import type { TimeSignature } from "../../../utils/timeline-model";
 import { MIDI_ROLL_GRID_HEIGHT } from "../utils/midi-roll-geometry";
+import { isPitchInScale, type ScaleModeId } from "../utils/midi-roll-scale";
 import { PianoRollLoopLayer } from "./piano-roll-loop-layer";
 import { PianoRollNote } from "./piano-roll-note";
 import { PianoRollPlayhead } from "./piano-roll-playhead";
@@ -31,6 +32,9 @@ interface PianoRollGridProps {
   readonly timeSignature: TimeSignature;
   readonly snapEnabled: boolean;
   readonly snapTicks: number;
+  readonly scaleEnabled: boolean;
+  readonly scaleRoot: number;
+  readonly scaleMode: ScaleModeId;
   readonly editingLocked: boolean;
   readonly transport: ControlTransport | null;
   readonly dragMode: string | null;
@@ -67,6 +71,9 @@ export function PianoRollGrid({
   timeSignature,
   snapEnabled,
   snapTicks,
+  scaleEnabled,
+  scaleRoot,
+  scaleMode,
   editingLocked,
   transport,
   dragMode,
@@ -105,6 +112,9 @@ export function PianoRollGrid({
         timeSignature={timeSignature}
         snapEnabled={snapEnabled}
         snapTicks={snapTicks}
+        scaleEnabled={scaleEnabled}
+        scaleRoot={scaleRoot}
+        scaleMode={scaleMode}
       />
       <PianoRollLoopLayer
         clipLengthTicks={clip.lengthTicks}
@@ -127,6 +137,9 @@ export function PianoRollGrid({
           pixelsPerQuarter={pixelsPerQuarter}
           selected={selectedIds.includes(note.id)}
           editingLocked={editingLocked}
+          dimmed={
+            scaleEnabled && !isPitchInScale(note.pitch, scaleRoot, scaleMode)
+          }
           onPointerDown={onNotePointerDown}
           onResizePointerDown={onResizePointerDown}
           onContextMenu={onNoteContextMenu}

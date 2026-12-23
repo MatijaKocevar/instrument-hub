@@ -23,6 +23,7 @@ interface PianoRollNoteProps {
   readonly pixelsPerQuarter: number;
   readonly selected: boolean;
   readonly editingLocked: boolean;
+  readonly dimmed?: boolean;
   readonly draft?: boolean;
   readonly onPointerDown?: (
     event: ReactPointerEvent<HTMLElement>,
@@ -46,6 +47,7 @@ export function PianoRollNote({
   pixelsPerQuarter,
   selected,
   editingLocked,
+  dimmed = false,
   draft = false,
   onPointerDown,
   onResizePointerDown,
@@ -59,6 +61,7 @@ export function PianoRollNote({
     "midi-piano-roll__note",
     selected ? "midi-piano-roll__note--selected" : "",
     editingLocked ? "midi-piano-roll__note--locked" : "",
+    dimmed && !selected ? "opacity-[0.72]" : "",
     draft ? "midi-piano-roll__note--draft" : "",
   ]
     .filter((entry) => entry.length > 0)

@@ -87,4 +87,118 @@ std::uint64_t CaptureBank::droppedCount(int slot) const noexcept {
     return rings[static_cast<std::size_t>(slot)].droppedCount();
 }
 
+void CaptureBank::beginLiveBlock() noexcept {
+    ++liveBlockCounter;
+
+    if (liveBlockCounter == 0) ++liveBlockCounter;
+}
+
+void CaptureBank::observeLiveEvent(int slot, const std::uint8_t* data, int size) noexcept {
+    if (!validSlot(slot) || data == nullptr || size != 3) return;
+
+    auto& state = liveStates[static_cast<std::size_t>(slot)];
+    const auto status = static_cast<std::uint8_t>(data[0] & 0xF0u);
+    const auto data1 = static_cast<std::uint8_t>(data[1] & 0x7Fu);
+    const auto data2 = static_cast<std::uint8_t>(data[2] & 0x7Fu);
+    const auto channel = static_cast<std::uint8_t>(data[0] & 0x0Fu);
+
+    if (status == 0x90 && data2 > 0) {
+        HeldNote* target = nullptr;
+
+        for (auto& note : state.notes) {
+            if (note.active && note.channel == channel && note.pitch == data1) {
+                target = &note;
+                break;
+            }
+        }
+
+        if (target == nullptr) {
+            for (auto& note : state.notes) {
+                if (!note.active) {
+                    target = &note;
+                    break;
+                }
+            }
+        }
+
+        if (target == nullptr) {
+            target = &state.notes.front();
+
+            for (auto& note : state.notes)
+                if (note.startBlock < target->startBlock) target = &note;
+        }
+
+        target->active = true;
+        target->channel = channel;
+        target->pitch = data1;
+        target->velocity = data2;
+        target->startBlock = liveBlockCounter;
+        return;
+    }
+
+    if (status == 0x80 || (status == 0x90 && data2 == 0)) {
+        for (auto& note : state.notes) {
+            if (note.active && note.channel == channel && note.pitch == data1) note.active = false;
+        }
+
+        return;
+    }
+
+    if (status == 0xB0) {
+        if (data1 == 64) {
+            state.sustainDown[channel] = data2 >= 64;
+            state.sustainValue[channel] = data2;
+            state.sustainBlock[channel] = liveBlockCounter;
+            return;
+        }
+
+        if (data1 == 120 || data1 == 123) {
+            for (auto& note : state.notes)
+                if (note.channel == channel) note.active = false;
+
+            state.sustainDown[channel] = false;
+            state.sustainValue[channel] = 0;
+            state.sustainBlock[channel] = liveBlockCounter;
+        }
+    }
+}
+
+void CaptureBank::setCaptureOriginTick(std::int64_t tick) noexcept {
+    captureOrigin.store(tick, std::memory_order_release);
+}
+
+std::int64_t CaptureBank::captureOriginTick() const noexcept {
+    return captureOrigin.load(std::memory_order_acquire);
+}
+
+void CaptureBank::captureHeldNotes(int slot, std::int64_t tick, bool skipCurrentBlock) noexcept {
+    if (!validSlot(slot)) return;
+
+    auto& state = liveStates[static_cast<std::size_t>(slot)];
+    auto& ring = rings[static_cast<std::size_t>(slot)];
+
+    const auto push = [&ring, tick](std::uint8_t status, std::uint8_t data1,
+                                    std::uint8_t data2) noexcept {
+        CaptureEvent event;
+        event.tick = tick;
+        event.size = 3;
+        event.data = {status, data1, data2};
+        (void)ring.tryPush(event);
+    };
+
+    for (const auto& note : state.notes) {
+        if (!note.active) continue;
+        if (skipCurrentBlock && note.startBlock == liveBlockCounter) continue;
+
+        push(static_cast<std::uint8_t>(0x90u | note.channel), note.pitch, note.velocity);
+    }
+
+    for (std::size_t channel = 0; channel < state.sustainDown.size(); ++channel) {
+        if (!state.sustainDown[channel]) continue;
+        if (skipCurrentBlock && state.sustainBlock[channel] == liveBlockCounter) continue;
+
+        push(static_cast<std::uint8_t>(0xB0u | channel), 64, state.sustainValue[channel]);
+    }
+}
+
 }  // namespace ihub::recording

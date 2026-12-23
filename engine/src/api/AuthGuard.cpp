@@ -17,7 +17,8 @@ bool isLoopbackAddress(const std::string& address) {
 }
 
 bool isWebSocketPath(const std::string& path) {
-    return path == "/meters" || path == "/events" || path == "/midi-input";
+    return path == "/meters" || path == "/events" || path == "/recording-live" ||
+           path == "/midi-input";
 }
 }  // namespace
 
