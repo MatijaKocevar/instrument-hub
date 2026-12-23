@@ -288,7 +288,7 @@ void LiveRecordingFeed::publish(const ihub::recording::LivePreview& preview) {
 
 void LiveRecordingFeed::handleClient(httplib::ws::WebSocket& websocket,
                                      const std::atomic<bool>& running) {
-    websocket.set_read_timeout(0, 10000);
+    websocket.set_read_timeout(0, 8000);
 
     std::uint64_t sentSequence = 0;
     std::string incoming;
@@ -301,7 +301,9 @@ void LiveRecordingFeed::handleClient(httplib::ws::WebSocket& websocket,
             const std::lock_guard<std::mutex> lock(mutex);
 
             if (latestSequence > sentSequence) {
-                bool snapshotNeeded = sentSequence == 0;
+                constexpr std::uint64_t maximumQueuedFrames = 3;
+                bool snapshotNeeded =
+                    sentSequence == 0 || latestSequence - sentSequence > maximumQueuedFrames;
                 std::size_t startIndex = 0;
 
                 if (!snapshotNeeded) {
