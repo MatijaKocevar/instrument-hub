@@ -25,3 +25,6 @@ Rules for `ui/src/` in addition to the repository `AGENTS.md`.
   grouped as root files, `actions/`, `runtime/`, `types/`, and `utils/`.
 - Run `pnpm typecheck` and `pnpm run build` in `ui/` after changes. Do not
   create test files or test tooling.
+- Never run concurrent Ninja/CMake diagnostics against an active
+  `build-debug` build; it corrupts `.ninja_log`/`.ninja_deps` and forces a
+  full rebuild including JUCE. See the repo `AGENTS.md` build budget rules.

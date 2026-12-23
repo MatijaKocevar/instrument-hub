@@ -133,6 +133,16 @@ Hard limits, not aspirations:
   continuing.
 - Build one target at a time: `cmake --build build --target instrument-hub`,
   or a specific `--target`. Never build the default `all` target.
+- Never run a second Ninja/CMake process against a build directory while a
+  build is active, including `ninja -n`, `ninja -d explain` or `ninja -t`.
+  Concurrent access corrupts `.ninja_log`/`.ninja_deps` ("premature end of
+  file; recovering") and forces Ninja to rebuild the whole tree, JUCE
+  included. Wait for the build to finish or inspect files read-only instead.
+- `scripts/dev.sh` builds with `flock` on `build-debug/.ihub-build.lock`,
+  defaults to `nproc - 2` jobs (override with `IH_BUILD_JOBS`), and
+  refreshes its source snapshot after each build. Keep those protections.
+- If Ninja reports a corrupt log and starts a full rebuild, let it finish
+  untouched; the cache is rebuilt and later incremental builds are fast.
 
 ## Machine setup: low-latency MIDI
 

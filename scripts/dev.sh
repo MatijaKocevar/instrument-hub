@@ -96,9 +96,14 @@ if [[ "$WATCH" == "0" ]]; then
     exit 0
 fi
 
-JOBS="${IH_BUILD_JOBS:-$(( $(nproc) / 2 ))}"
+JOBS="${IH_BUILD_JOBS:-$(( $(nproc) - 2 ))}"
 [[ "$JOBS" -ge 1 ]] || JOBS=1
 BINARY=build-debug/engine/instrument-hub
+LOCK=build-debug/.ihub-build.lock
+
+build() {
+    flock "$LOCK" cmake --build build-debug --target instrument-hub --parallel "$JOBS"
+}
 
 source_files() {
     find engine/src -type f \
@@ -138,7 +143,7 @@ if [[ -n "$(find engine/src -type f \
         \( -name '*.c' -o -name '*.cc' -o -name '*.cpp' -o -name '*.h' -o -name '*.hpp' \) \
         -newer "$BINARY" -print -quit 2>/dev/null)" ]]; then
     printf '[watch] sources are newer than the binary, building...\n'
-    cmake --build build-debug --target instrument-hub --parallel "$JOBS" || exit 1
+    build || exit 1
 fi
 
 last="$(source_files)"
@@ -170,7 +175,8 @@ while true; do
     printf '\n[watch] C++ change detected, rebuilding...\n'
     stop_app
 
-    if cmake --build build-debug --target instrument-hub --parallel "$JOBS"; then
+    if build; then
+        last="$(source_files)"
         printf '[watch] build ok, restarting app\n'
         start_app
     else
