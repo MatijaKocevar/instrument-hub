@@ -113,9 +113,12 @@ std::string LiveRecordingFeed::snapshotJsonLocked(std::uint64_t sequence) const 
         auto* trackObject = trackVar.getDynamicObject();
         trackObject->setProperty("trackId", juce::String(trackId));
         trackObject->setProperty("clipStartTick", static_cast<juce::int64>(track.clipStartTick));
-        trackObject->setProperty("clipLengthTicks", static_cast<juce::int64>(track.clipLengthTicks));
-        trackObject->setProperty("liveLengthTicks", static_cast<juce::int64>(track.liveLengthTicks));
-        trackObject->setProperty("loopLengthTicks", static_cast<juce::int64>(track.loopLengthTicks));
+        trackObject->setProperty("clipLengthTicks",
+                                 static_cast<juce::int64>(track.clipLengthTicks));
+        trackObject->setProperty("liveLengthTicks",
+                                 static_cast<juce::int64>(track.liveLengthTicks));
+        trackObject->setProperty("loopLengthTicks",
+                                 static_cast<juce::int64>(track.loopLengthTicks));
 
         juce::Array<juce::var> notes;
 
@@ -161,16 +164,12 @@ void LiveRecordingFeed::publish(const ihub::recording::LivePreview& preview) {
         return;
     }
 
-    const bool topChanged = state.state != preview.state ||
-                            state.recording != preview.recording ||
-                            state.countingIn != preview.countingIn ||
-                            state.finalizing != preview.finalizing ||
-                            state.loopEnabled != preview.loopEnabled ||
-                            state.startTick != preview.startTick ||
-                            state.currentTick != preview.currentTick ||
-                            state.lengthTicks != preview.lengthTicks ||
-                            state.loopStartTick != preview.loopStartTick ||
-                            state.loopEndTick != preview.loopEndTick;
+    const bool topChanged =
+        state.state != preview.state || state.recording != preview.recording ||
+        state.countingIn != preview.countingIn || state.finalizing != preview.finalizing ||
+        state.loopEnabled != preview.loopEnabled || state.startTick != preview.startTick ||
+        state.currentTick != preview.currentTick || state.lengthTicks != preview.lengthTicks ||
+        state.loopStartTick != preview.loopStartTick || state.loopEndTick != preview.loopEndTick;
 
     juce::Array<juce::var> trackDeltas;
     juce::Array<juce::var> removedTrackIds;
@@ -185,13 +184,12 @@ void LiveRecordingFeed::publish(const ihub::recording::LivePreview& preview) {
         nextTrack.loopLengthTicks = source.loopLengthTicks;
 
         const auto oldTrack = state.tracks.find(source.trackId);
-        const CachedTrack* previous =
-            oldTrack != state.tracks.end() ? &oldTrack->second : nullptr;
-        bool metadataChanged =
-            previous == nullptr || previous->clipStartTick != nextTrack.clipStartTick ||
-            previous->clipLengthTicks != nextTrack.clipLengthTicks ||
-            previous->liveLengthTicks != nextTrack.liveLengthTicks ||
-            previous->loopLengthTicks != nextTrack.loopLengthTicks;
+        const CachedTrack* previous = oldTrack != state.tracks.end() ? &oldTrack->second : nullptr;
+        bool metadataChanged = previous == nullptr ||
+                               previous->clipStartTick != nextTrack.clipStartTick ||
+                               previous->clipLengthTicks != nextTrack.clipLengthTicks ||
+                               previous->liveLengthTicks != nextTrack.liveLengthTicks ||
+                               previous->loopLengthTicks != nextTrack.loopLengthTicks;
 
         juce::Array<juce::var> upserts;
         juce::Array<juce::var> removes;
@@ -226,8 +224,7 @@ void LiveRecordingFeed::publish(const ihub::recording::LivePreview& preview) {
         if (previous != nullptr) {
             for (const auto& [noteId, note] : previous->notes) {
                 (void)note;
-                if (nextNotes.find(noteId) == nextNotes.end())
-                    removes.add(juce::String(noteId));
+                if (nextNotes.find(noteId) == nextNotes.end()) removes.add(juce::String(noteId));
             }
         }
 
@@ -278,8 +275,7 @@ void LiveRecordingFeed::publish(const ihub::recording::LivePreview& preview) {
     state.loopEndTick = preview.loopEndTick;
     state.tracks.clear();
 
-    for (auto& [trackId, track] : nextTracks)
-        state.tracks[trackId] = std::move(track);
+    for (auto& [trackId, track] : nextTracks) state.tracks[trackId] = std::move(track);
 
     auto root = makeObject();
     auto* object = root.getDynamicObject();
@@ -292,7 +288,7 @@ void LiveRecordingFeed::publish(const ihub::recording::LivePreview& preview) {
 
 void LiveRecordingFeed::handleClient(httplib::ws::WebSocket& websocket,
                                      const std::atomic<bool>& running) {
-    websocket.set_read_timeout(0, 2000);
+    websocket.set_read_timeout(0, 10000);
 
     std::uint64_t sentSequence = 0;
     std::string incoming;
@@ -310,11 +306,10 @@ void LiveRecordingFeed::handleClient(httplib::ws::WebSocket& websocket,
 
                 if (!snapshotNeeded) {
                     const auto expected = sentSequence + 1;
-                    const auto found = std::find_if(
-                        frames.begin(), frames.end(),
-                        [expected](const StoredFrame& frame) {
-                            return frame.sequence == expected;
-                        });
+                    const auto found = std::find_if(frames.begin(), frames.end(),
+                                                    [expected](const StoredFrame& frame) {
+                                                        return frame.sequence == expected;
+                                                    });
 
                     if (found == frames.end())
                         snapshotNeeded = true;
