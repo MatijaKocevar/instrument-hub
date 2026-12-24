@@ -4,6 +4,7 @@ export * from "./actions/arrangement";
 export * from "./actions/arrangement-edit";
 export * from "./actions/audio";
 export * from "./actions/fx";
+export * from "./actions/instruments";
 export * from "./actions/master-fx";
 export * from "./actions/master-volume";
 export * from "./actions/midi";

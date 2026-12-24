@@ -17,6 +17,11 @@ import type {
 export interface StateEndpoints {
   getState(options?: { signal?: AbortSignal }): Promise<ControlState>;
 
+  restartPage(
+    page: string,
+    options?: { signal?: AbortSignal },
+  ): Promise<ControlState>;
+
   armSlot(
     slot: number | null,
     options?: { signal?: AbortSignal },
@@ -298,6 +303,26 @@ export function createStateEndpoints(
       });
 
       return requireState(guard, data, error, response.status, "GET /state");
+    },
+
+    async restartPage(page, requestOptions) {
+      const { data, error, response } = await client.POST(
+        "/pages/{page}/restart",
+        {
+          params: { path: { page } },
+          ...(requestOptions?.signal !== undefined
+            ? { signal: requestOptions.signal }
+            : {}),
+        },
+      );
+
+      return requireState(
+        guard,
+        data,
+        error,
+        response.status,
+        `POST /pages/${page}/restart`,
+      );
     },
 
     async armSlot(slot, requestOptions) {

@@ -47,6 +47,7 @@ export interface AppSnapshot {
   editorBusy: boolean;
   reloadBusy: boolean;
   reloadSlot: number;
+  instrumentsBusy: boolean;
   captureBusy: boolean;
   plugins: ControlPluginList | null;
   pluginError: string | null;
@@ -96,6 +97,7 @@ export function initialSnapshot(): AppSnapshot {
     editorBusy: false,
     reloadBusy: false,
     reloadSlot: -1,
+    instrumentsBusy: false,
     captureBusy: false,
     plugins: null,
     pluginError: null,

@@ -9,6 +9,7 @@ type MenuId = "file" | "edit" | "view" | "settings" | "help";
 interface MenuItem {
   readonly label: string;
   readonly shortcut?: string;
+  readonly help?: string;
   readonly disabled?: boolean;
   readonly dividerBefore?: boolean;
   readonly onSelect: () => void;
@@ -204,6 +205,16 @@ export function AppMenuBar({
             go("plugins");
           },
         },
+        {
+          label: "Restart instruments",
+          dividerBefore: true,
+          help: "Restart the shared instrument host and restore every track's saved plug-in state. Use this when instruments are stuck, recovering or unavailable.",
+          disabled: app.instrumentsBusy,
+          onSelect: () => {
+            setOpen(null);
+            void actions.restartInstruments();
+          },
+        },
       ];
 
     return [
@@ -263,6 +274,7 @@ export function AppMenuBar({
                       type="button"
                       className="flex h-[21px] w-full items-center justify-between gap-[18px] border-0 bg-transparent px-[8px] text-left text-[11px] text-[var(--ab-text)] cursor-pointer hover:enabled:bg-[var(--ab-selected)] hover:enabled:text-[var(--ab-text-bright)] disabled:cursor-default disabled:opacity-40"
                       role="menuitem"
+                      data-help={item.help}
                       disabled={item.disabled === true}
                       onClick={item.onSelect}
                     >
