@@ -34,7 +34,9 @@ StateStore::StateStore(int numSlotsToUse, ihub::settings::SettingsStore* setting
     loadStoredSettings();
 }
 
-StateStore::~StateStore() {
+StateStore::~StateStore() { detach(); }
+
+void StateStore::detach() {
     {
         const std::lock_guard<std::mutex> lock(lifetime->mutex);
         lifetime->alive = false;
@@ -45,6 +47,7 @@ StateStore::~StateStore() {
     {
         const std::lock_guard<std::mutex> lock(mutex);
         handler = std::move(detachHandler);
+        detachHandler = {};
     }
 
     if (handler != nullptr) {

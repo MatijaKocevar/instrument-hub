@@ -230,8 +230,10 @@ void ControlApi::detachMidi() {
 
 void ControlApi::resetServer() {
     resetProject();
+    if (apiState != nullptr) apiState->detach();
     apiServer.reset();
     projectDialog.reset();
+    apiState.reset();
 }
 
 void ControlApi::resetAudio() {

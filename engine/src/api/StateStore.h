@@ -40,6 +40,7 @@ public:
 
     explicit StateStore(int numSlots = 64, ihub::settings::SettingsStore* settingsStore = nullptr);
     ~StateStore();
+    void detach();
 
     int getArmedSlot() const noexcept;
 
