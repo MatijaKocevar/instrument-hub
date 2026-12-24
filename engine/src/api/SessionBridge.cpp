@@ -536,6 +536,10 @@ void attachSession(StateStore& state, Server& server, ihub::Session& session) {
             return false;
         }
 
+        if (object->hasProperty("playing") && !next.playing) {
+            session.allNotesOffPlugins();
+        }
+
         if (object->hasProperty("loop")) {
             AudioEngine::Transport::LoopState loop;
             loop.enabled = next.loop.enabled;

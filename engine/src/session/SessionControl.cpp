@@ -289,6 +289,12 @@ void Session::closeSandboxEditors(int keepSlot) {
     }
 }
 
+void Session::allNotesOffPlugins() {
+    if (auto page = getPageHost(); page != nullptr) {
+        for (const int pageSlot : page->getSlotIndices()) page->allNotesOff(pageSlot);
+    }
+}
+
 void Session::armSlot(int slot) {
     if (switcher == nullptr) return;
 
@@ -297,16 +303,13 @@ void Session::armSlot(int slot) {
 
         closeSandboxEditors(-1);
 
-        if (auto page = getPageHost(); page != nullptr) {
-            for (const int pageSlot : page->getSlotIndices()) page->allNotesOff(pageSlot);
+        allNotesOffPlugins();
 
-            page->setActiveSlot(-1);
-        }
+        if (auto page = getPageHost(); page != nullptr) page->setActiveSlot(-1);
 
         arrangementSelectedSlot.store(-1, std::memory_order_release);
         warmPool.disarm();
-        if (arrangementActiveFlag.load(std::memory_order_acquire))
-            refreshArrangementInputMasks();
+        if (arrangementActiveFlag.load(std::memory_order_acquire)) refreshArrangementInputMasks();
         return;
     }
 
@@ -314,11 +317,9 @@ void Session::armSlot(int slot) {
 
     arrangementSelectedSlot.store(slot, std::memory_order_release);
 
-    if (auto page = getPageHost(); page != nullptr) {
-        for (const int pageSlot : page->getSlotIndices()) page->allNotesOff(pageSlot);
+    allNotesOffPlugins();
 
-        page->setActiveSlot(slot);
-    }
+    if (auto page = getPageHost(); page != nullptr) page->setActiveSlot(slot);
 
     if (editorHost != nullptr) editorHost->closeEditorsExcept(slot);
 

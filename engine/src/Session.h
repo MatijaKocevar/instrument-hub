@@ -253,6 +253,7 @@ public:
     bool waitForSlotActive(int slot, int timeoutMs = 5000);
 
     void armSlot(int slot);
+    void allNotesOffPlugins();
 
     int getArmedSlot() const noexcept;
 
