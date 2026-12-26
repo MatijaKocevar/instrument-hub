@@ -47,6 +47,14 @@ struct FxTunerState {
     double levelDb = -120.0;
 };
 
+struct FxSpectrumState {
+    int slot = -1;
+    int index = -1;
+    double minFrequencyHz = 20.0;
+    double maxFrequencyHz = 20000.0;
+    std::vector<double> bins;
+};
+
 struct FxMeterState {
     int slot = -1;
     int index = -1;
@@ -92,6 +100,7 @@ struct FxCommand {
 
 using FxChainProvider = std::function<bool(int slot, FxChainState&, std::string&)>;
 using FxTunerProvider = std::function<bool(int slot, int index, FxTunerState&, std::string&)>;
+using FxSpectrumProvider = std::function<bool(int slot, int index, FxSpectrumState&, std::string&)>;
 using FxMeterProvider = std::function<bool(int slot, int index, FxMeterState&, std::string&)>;
 using FxCommandHandler =
     std::function<bool(int slot, const FxCommand&, FxChainState&, std::string&)>;

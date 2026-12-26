@@ -16,6 +16,11 @@ bool Session::getSlotTunerReading(int slot, int index, AudioEngine::FxTunerReadi
     return fxChain.getTunerReading(slot, index, reading, error);
 }
 
+bool Session::getSlotEqSpectrum(int slot, int index, AudioEngine::FxSpectrumReading& reading,
+                                std::string& error) const {
+    return fxChain.getEqSpectrum(slot, index, reading, error);
+}
+
 bool Session::getSlotFxMeter(int slot, int index, AudioEngine::FxMeterReading& reading,
                              std::string& error) const {
     return fxChain.getMeterReading(slot, index, reading, error);

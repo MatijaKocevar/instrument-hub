@@ -103,11 +103,7 @@ export function InstrumentPanel({
         if (instrumentSlot === null) return;
 
         void actions.addEffectToSlot(instrumentSlot, (existing) =>
-          insertRequestForEffect(
-            payload,
-            existing,
-            app.plugins?.plugins ?? [],
-          ),
+          insertRequestForEffect(payload, existing, app.plugins?.plugins ?? []),
         );
       }}
       onRemoveInsert={(slot, index) => {
@@ -123,6 +119,7 @@ export function InstrumentPanel({
         void actions.updateFxInsert(slot, index, update);
       }}
       onReadTuner={(slot, index) => actions.getTuner(slot, index)}
+      onReadSpectrum={(slot, index) => actions.getSpectrum(slot, index)}
       onReadMeter={(slot, index) => actions.getFxMeter(slot, index)}
       onRetryChain={(slot) => {
         void actions.loadFxChain(slot, { force: true });

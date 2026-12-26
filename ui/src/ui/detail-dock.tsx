@@ -1,19 +1,15 @@
 import type { ReactElement, ReactNode } from "react";
 
-import type { ShellRoute } from "../state/utils/router";
-import { InfoPanel } from "./info-panel";
 import { cx } from "./styles";
 
 export const DETAIL_DOCK_HEIGHT = 300;
 
 export function DetailDock({
-  route,
   children,
   testId,
   className,
   activeTab,
 }: {
-  readonly route: ShellRoute;
   readonly children: ReactNode;
   readonly testId?: string | undefined;
   readonly className?: string | undefined;
@@ -29,10 +25,7 @@ export function DetailDock({
       data-detail-dock="true"
       {...(activeTab !== undefined ? { "data-active-tab": activeTab } : {})}
     >
-      <div className="max-[900px]:hidden">
-        <InfoPanel route={route} layout="dock" />
-      </div>
-      <div className="min-h-0 min-w-0 flex-1 overflow-hidden max-[900px]:flex max-[900px]:flex-none max-[900px]:flex-col">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden max-[900px]:flex-none">
         {children}
       </div>
     </div>

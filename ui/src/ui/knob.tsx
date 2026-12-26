@@ -68,6 +68,7 @@ export interface AbKnobProps {
   readonly className?: string | undefined;
   readonly id?: string | undefined;
   readonly valueTestId?: string | undefined;
+  readonly scale?: "linear" | "log";
 }
 
 export function AbKnob({
@@ -87,11 +88,21 @@ export function AbKnob({
   className,
   id,
   valueTestId,
+  scale = "linear",
 }: AbKnobProps): ReactElement {
   const [dragging, setDragging] = useState(false);
   const dragRef = useRef<DragState | null>(null);
   const range = Math.max(1e-9, max - min);
-  const normalised = clamp((value - min) / range, 0, 1);
+  const logarithmic = scale === "log" && min > 0 && max > min;
+  const toNormalised = (input: number): number =>
+    logarithmic
+      ? Math.log(clamp(input, min, max) / min) / Math.log(max / min)
+      : (input - min) / range;
+  const fromNormalised = (input: number): number =>
+    logarithmic
+      ? min * (max / min) ** clamp(input, 0, 1)
+      : min + clamp(input, 0, 1) * range;
+  const normalised = clamp(toNormalised(value), 0, 1);
   const angle = -135 + normalised * 270;
   const visual = size === "sm" ? 22 : 30;
   const hit = size === "sm" ? 22 : 34;
@@ -129,9 +140,9 @@ export function AbKnob({
     const dy = drag.startY - event.clientY;
     const deltaPixels = Math.abs(dx) >= Math.abs(dy) ? dx : dy;
     const pixelsPerRange = event.shiftKey ? 420 : 130;
-    const delta = (deltaPixels / pixelsPerRange) * range;
+    const delta = deltaPixels / pixelsPerRange;
 
-    commit(drag.startValue + delta);
+    commit(fromNormalised(toNormalised(drag.startValue) + delta));
   };
 
   const finishDrag = (event: PointerEvent<HTMLDivElement>): void => {
@@ -150,7 +161,19 @@ export function AbKnob({
     const coarse = Math.max(step, range / 10);
     let next: number | null = null;
 
-    if (event.key === "ArrowUp" || event.key === "ArrowRight")
+    if (logarithmic) {
+      const stepNormalised = event.shiftKey ? 0.1 : 0.01;
+
+      if (event.key === "ArrowUp" || event.key === "ArrowRight")
+        next = fromNormalised(normalised + stepNormalised);
+      else if (event.key === "ArrowDown" || event.key === "ArrowLeft")
+        next = fromNormalised(normalised - stepNormalised);
+      else if (event.key === "PageUp") next = fromNormalised(normalised + 0.05);
+      else if (event.key === "PageDown")
+        next = fromNormalised(normalised - 0.05);
+      else if (event.key === "Home") next = min;
+      else if (event.key === "End") next = max;
+    } else if (event.key === "ArrowUp" || event.key === "ArrowRight")
       next = value + (event.shiftKey ? coarse : step);
     else if (event.key === "ArrowDown" || event.key === "ArrowLeft")
       next = value - (event.shiftKey ? coarse : step);

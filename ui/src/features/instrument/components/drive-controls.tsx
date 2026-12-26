@@ -10,7 +10,6 @@ import {
   driveParametersForPreset,
   drivePresetForModel,
 } from "../utils/drive";
-import { useDismissableDetails } from "../hooks/use-dismissable-details";
 
 interface DriveControlsProps {
   readonly insert: ControlFxInsert;
@@ -85,28 +84,25 @@ export function DriveControls({
   );
   const cab = (insert.parameters.cab ?? preset.cab) >= 0.5;
   const baseId = `drive-${String(insert.index)}`;
-  const detailsRef = useDismissableDetails<HTMLDetailsElement>();
 
   const updateParameters = (parameters: Record<string, number>): void => {
     onUpdate?.({ parameters });
   };
 
   return (
-    <details
+    <section
       className="mt-[2px] pt-[2px] [border-top:1px_solid_var(--ab-line)] instrument__drive"
       data-testid="fx-drive"
-      ref={detailsRef}
     >
-      <summary
-        className="flex h-[18px] items-center justify-between gap-[4px] text-[var(--ab-muted)] cursor-pointer text-[10px] font-semibold [list-style:none] select-none [&::-webkit-details-marker]:hidden [&::before]:content-['▸'] [&::before]:text-[var(--ab-muted)] [&::before]:text-[9px] [.instrument\_\_drive[open]_&::before]:content-['▾'] [&_>span:first-of-type]:mr-[auto] instrument__drive-summary"
-        data-help="Show or hide the drive controls."
+      <div
+        className="flex h-[18px] items-center justify-between gap-[4px] text-[var(--ab-muted)] text-[10px] font-semibold [list-style:none] select-none [&::-webkit-details-marker]:hidden [&::before]:content-['▾'] [&::before]:text-[var(--ab-muted)] [&::before]:text-[9px] [&_>span:first-of-type]:mr-[auto] instrument__drive-summary"
         title="Drive controls"
       >
         <span>Drive controls</span>
         <span className="text-[var(--ab-text-bright)] [font-family:var(--ih-mono)] text-[9px] tracking-[0.04em] uppercase instrument__drive-summary-model">
           {preset.label}
         </span>
-      </summary>
+      </div>
 
       <div className="mt-[3px] flex flex-wrap items-start gap-x-[6px] gap-y-[4px] instrument__drive-body">
         <label
@@ -118,7 +114,7 @@ export function DriveControls({
           </span>
           <select
             id={`${baseId}-preset`}
-            className="h-[20px] w-[100%] px-[4px] [border:1px_solid_var(--ab-line)] [background:var(--ab-deep)] text-[var(--ab-text)] [font:inherit] text-[10px] cursor-pointer [&:hover]:[border-color:var(--ab-line-soft)] instrument__drive-select"
+            className="h-[20px] w-[100%] px-[4px] [border:1px_solid_var(--ab-line)] [background:var(--ab-deep)] text-[var(--ab-text)] [font:inherit] text-[10px] [&:hover]:[border-color:var(--ab-line-soft)] instrument__drive-select"
             value={String(preset.model)}
             data-testid="fx-drive-preset"
             data-help="Choose the drive model preset."
@@ -188,7 +184,7 @@ export function DriveControls({
         />
 
         <button
-          className={`h-[20px] w-full [border:1px_solid_var(--ab-line)] [background:var(--ab-stage)] text-[var(--ab-muted)] [font:inherit] text-[9px] font-semibold uppercase leading-none cursor-pointer [touch-action:manipulation] [&:hover:not(:disabled)]:[border-color:var(--ab-line-soft)] [&:hover:not(:disabled)]:text-[var(--ab-text-bright)] instrument__toggle instrument__toggle--small instrument__drive-cab${cab ? " [border-color:var(--ab-orange)] [background:var(--ab-orange)] text-[var(--ab-on-accent)] [&:hover:not(:disabled)]:[border-color:var(--ab-orange-bright)] [&:hover:not(:disabled)]:[background:var(--ab-orange-bright)] [&:hover:not(:disabled)]:text-[var(--ab-on-accent)] instrument__toggle--on" : ""}`}
+          className={`h-[20px] w-full [border:1px_solid_var(--ab-line)] [background:var(--ab-stage)] text-[var(--ab-muted)] [font:inherit] text-[9px] font-semibold uppercase leading-none [touch-action:manipulation] [&:hover:not(:disabled)]:[border-color:var(--ab-line-soft)] [&:hover:not(:disabled)]:text-[var(--ab-text-bright)] instrument__toggle instrument__toggle--small instrument__drive-cab${cab ? " [border-color:var(--ab-orange)] [background:var(--ab-orange)] text-[var(--ab-on-accent)] [&:hover:not(:disabled)]:[border-color:var(--ab-orange-bright)] [&:hover:not(:disabled)]:[background:var(--ab-orange-bright)] [&:hover:not(:disabled)]:text-[var(--ab-on-accent)] instrument__toggle--on" : ""}`}
           type="button"
           aria-pressed={cab}
           data-testid="fx-drive-cab"
@@ -202,6 +198,6 @@ export function DriveControls({
           Cab {cab ? "On" : "Off"}
         </button>
       </div>
-    </details>
+    </section>
   );
 }

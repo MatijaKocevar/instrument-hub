@@ -4,6 +4,7 @@ import type {
   ControlFxChain,
   ControlFxInsertUpdate,
   ControlFxMeterState,
+  ControlFxSpectrumState,
   ControlFxTunerState,
 } from "../../../api/client";
 import type { EffectDragPayload } from "../../grid";
@@ -35,6 +36,10 @@ interface InsertChainProps {
     slot: number,
     index: number,
   ) => Promise<ControlFxTunerState>;
+  readonly onReadSpectrum?: (
+    slot: number,
+    index: number,
+  ) => Promise<ControlFxSpectrumState>;
   readonly onReadMeter?: (
     slot: number,
     index: number,
@@ -56,6 +61,7 @@ export function InsertChain({
   onMoveInsert,
   onUpdateInsert,
   onReadTuner,
+  onReadSpectrum,
   onReadMeter,
   active = false,
   onRetryChain,
@@ -129,6 +135,7 @@ export function InsertChain({
                 {...(onMoveInsert !== undefined ? { onMoveInsert } : {})}
                 {...(onUpdateInsert !== undefined ? { onUpdateInsert } : {})}
                 {...(onReadTuner !== undefined ? { onReadTuner } : {})}
+                {...(onReadSpectrum !== undefined ? { onReadSpectrum } : {})}
                 {...(onReadMeter !== undefined ? { onReadMeter } : {})}
                 active={active}
               />

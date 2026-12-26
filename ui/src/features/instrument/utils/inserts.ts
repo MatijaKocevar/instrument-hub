@@ -64,5 +64,7 @@ export function insertRequestForPlugin(
 export function insertRequestForBuiltin(
   type: BuiltinInsertType,
 ): ControlFxInsertRequest {
-  return { type, bypassed: false, wet: 1, position: -1 };
+  const wet = type === "reverb" ? 0.3 : 1;
+
+  return { type, bypassed: false, wet, position: -1 };
 }

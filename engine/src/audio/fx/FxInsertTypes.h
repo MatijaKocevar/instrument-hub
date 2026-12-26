@@ -92,6 +92,12 @@ struct FxTunerReading {
     float levelDb = -120.0f;
 };
 
+struct FxSpectrumReading {
+    float minFrequencyHz = 20.0f;
+    float maxFrequencyHz = 20000.0f;
+    std::vector<float> bins;
+};
+
 struct FxMeterReading {
     float gainReductionDb = 0.0f;
     bool open = true;

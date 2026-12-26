@@ -31,7 +31,6 @@ export function ArrangementBottomDock({
 
   return (
     <DetailDock
-      route="arrangement"
       testId="arrangement-bottom-dock"
       activeTab={activeTab}
       className="stage__instrument arrangement-dock"

@@ -159,22 +159,20 @@ export function LimiterControls({
       : "0.0 dB";
 
   return (
-    <details
-      open
+    <section
       className="mt-[2px] pt-[2px] [border-top:1px_solid_var(--ab-line)] instrument__limiter"
       data-testid="fx-limiter"
       data-gr={metered ? gainReductionDb.toFixed(2) : "unavailable"}
     >
-      <summary
-        className="flex h-[18px] items-center justify-between gap-[4px] text-[var(--ab-muted)] cursor-pointer text-[10px] font-semibold [list-style:none] select-none [&::-webkit-details-marker]:hidden [&::before]:content-['▾'] [&::before]:text-[var(--ab-muted)] [&::before]:text-[9px] instrument__limiter-summary"
-        data-help="Show or hide the limiter controls."
+      <div
+        className="flex h-[18px] items-center justify-between gap-[4px] text-[var(--ab-muted)] text-[10px] font-semibold [list-style:none] select-none [&::-webkit-details-marker]:hidden [&::before]:content-['▾'] [&::before]:text-[var(--ab-muted)] [&::before]:text-[9px] instrument__limiter-summary"
         title="Limiter controls"
       >
         <span>Limiter controls</span>
         <span className="text-[var(--ab-text-bright)] [font-family:var(--ih-mono)] text-[9px] tracking-[0.02em] instrument__limiter-summary-gr">
           GR {reductionText}
         </span>
-      </summary>
+      </div>
 
       <div className="mt-[3px] flex flex-wrap items-start gap-x-[6px] gap-y-[4px] instrument__limiter-body">
         <div
@@ -255,6 +253,6 @@ export function LimiterControls({
           }}
         />
       </div>
-    </details>
+    </section>
   );
 }

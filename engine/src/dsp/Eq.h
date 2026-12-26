@@ -1,5 +1,7 @@
 #pragma once
 
+#include "dsp/SpectrumAnalyzer.h"
+
 #include <juce_audio_processors_headless/juce_audio_processors_headless.h>
 #include <juce_dsp/juce_dsp.h>
 
@@ -75,6 +77,8 @@ public:
 
     double getMagnitudeDbAt(double frequencyHz) const noexcept;
 
+    void readSpectrum(std::vector<float>& bins) const;
+
 private:
     struct BiquadCoefficients {
         float b0 = 1.0f;
@@ -132,6 +136,8 @@ private:
 
     std::array<juce::dsp::IIR::Coefficients<float>::Ptr, numBands> bandCoefficients;
     std::vector<std::array<juce::dsp::IIR::Filter<float>, numBands>> channelFilters;
+
+    SpectrumAnalyzer spectrum;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(Eq)
 };

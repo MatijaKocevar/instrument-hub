@@ -18,7 +18,6 @@ export function Sidebar({
   const phase = app.phase;
   const lanEnabled = app.pairing?.lanEnabled === true;
   const version = shell.version;
-  const isWorkspace = route === "grid" || route === "arrangement";
 
   return (
     <aside
@@ -77,7 +76,7 @@ export function Sidebar({
         </span>
       </div>
 
-      {isWorkspace ? null : <InfoPanel route={route} />}
+      <InfoPanel route={route} />
     </aside>
   );
 }

@@ -21,6 +21,24 @@ juce::var fxTunerToVar(const FxTunerState& tuner) {
     return root;
 }
 
+juce::var fxSpectrumToVar(const FxSpectrumState& spectrum) {
+    auto root = makeObject();
+    auto* object = root.getDynamicObject();
+
+    object->setProperty("slot", spectrum.slot);
+    object->setProperty("index", spectrum.index);
+    object->setProperty("minFrequencyHz", spectrum.minFrequencyHz);
+    object->setProperty("maxFrequencyHz", spectrum.maxFrequencyHz);
+
+    juce::Array<juce::var> bins;
+    bins.ensureStorageAllocated(static_cast<int>(spectrum.bins.size()));
+
+    for (const double bin : spectrum.bins) bins.add(bin);
+
+    object->setProperty("bins", juce::var(bins));
+    return root;
+}
+
 juce::var fxMeterToVar(const FxMeterState& meter) {
     auto root = makeObject();
     auto* object = root.getDynamicObject();
@@ -87,6 +105,29 @@ void registerFxRoutes(httplib::Server& server, const RouteContext& context) {
 
         decorate(context, response);
         setJson(response, 200, fxTunerToVar(tuner));
+    });
+
+    server.Get(R"(/patches/(\d+)/fx/(\d+)/spectrum)", [context](const httplib::Request& request,
+                                                                httplib::Response& response) {
+        const int slot = readPatchSlot(context, request);
+        const int index = readFxIndex(request);
+
+        if (slot < 0 || index < 0) {
+            setError(response, 404, "patch or insert is out of range");
+            return;
+        }
+
+        FxSpectrumState spectrum;
+        std::string error;
+
+        if (!context.state.getFxSpectrum(slot, index, spectrum, error)) {
+            const int status = error.find("no audio session") != std::string::npos ? 503 : 404;
+            setError(response, status, error);
+            return;
+        }
+
+        decorate(context, response);
+        setJson(response, 200, fxSpectrumToVar(spectrum));
     });
 
     server.Get(R"(/patches/(\d+)/fx/(\d+)/meter)", [context](const httplib::Request& request,

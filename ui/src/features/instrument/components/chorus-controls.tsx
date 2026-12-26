@@ -67,8 +67,7 @@ export function ChorusControls({
   };
 
   return (
-    <details
-      open
+    <section
       className="mt-[2px] pt-[2px] [border-top:1px_solid_var(--ab-line)] instrument__chorus"
       data-testid="fx-chorus"
       data-rate={rateHz.toFixed(2)}
@@ -78,16 +77,15 @@ export function ChorusControls({
       data-width={stereoWidth.toFixed(2)}
       data-mix={mix.toFixed(2)}
     >
-      <summary
-        className="flex h-[18px] items-center justify-between gap-[4px] text-[var(--ab-muted)] cursor-pointer text-[10px] font-semibold [list-style:none] select-none [&::-webkit-details-marker]:hidden [&::before]:content-['▾'] [&::before]:text-[var(--ab-muted)] [&::before]:text-[9px] instrument__chorus-summary"
-        data-help="Show or hide the chorus controls."
+      <div
+        className="flex h-[18px] items-center justify-between gap-[4px] text-[var(--ab-muted)] text-[10px] font-semibold [list-style:none] select-none [&::-webkit-details-marker]:hidden [&::before]:content-['▾'] [&::before]:text-[var(--ab-muted)] [&::before]:text-[9px] instrument__chorus-summary"
         title="Chorus controls"
       >
         <span>Chorus controls</span>
         <span className="text-[var(--ab-text-bright)] [font-family:var(--ih-mono)] text-[9px] tracking-[0.02em] instrument__chorus-summary-state">
           {insert.bypassed ? "Bypassed" : "Active"}
         </span>
-      </summary>
+      </div>
 
       <div className="mt-[3px] flex flex-wrap items-start gap-x-[6px] gap-y-[4px] instrument__chorus-body">
         <ChorusSlider
@@ -180,6 +178,6 @@ export function ChorusControls({
           }}
         />
       </div>
-    </details>
+    </section>
   );
 }

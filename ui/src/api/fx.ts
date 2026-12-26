@@ -7,6 +7,7 @@ import type {
   ControlFxInsertRequest,
   ControlFxInsertUpdate,
   ControlFxMeterState,
+  ControlFxSpectrumState,
   ControlFxTunerState,
 } from "./types";
 
@@ -21,6 +22,12 @@ export interface FxEndpoints {
     index: number,
     options?: { signal?: AbortSignal },
   ): Promise<ControlFxTunerState>;
+
+  getFxSpectrum(
+    slot: number,
+    index: number,
+    options?: { signal?: AbortSignal },
+  ): Promise<ControlFxSpectrumState>;
 
   getFxMeter(
     slot: number,
@@ -151,6 +158,41 @@ function requireTuner(
   return guard.fail(error, status, what);
 }
 
+function isFxSpectrum(value: unknown): value is ControlFxSpectrumState {
+  if (value === null || typeof value !== "object") return false;
+
+  const candidate = value as Partial<ControlFxSpectrumState>;
+
+  return (
+    typeof candidate.slot === "number" &&
+    typeof candidate.index === "number" &&
+    typeof candidate.minFrequencyHz === "number" &&
+    typeof candidate.maxFrequencyHz === "number" &&
+    Array.isArray(candidate.bins) &&
+    candidate.bins.length > 1 &&
+    candidate.bins.every(
+      (bin) => typeof bin === "number" && Number.isFinite(bin),
+    )
+  );
+}
+
+function requireSpectrum(
+  guard: RequestGuard,
+  data: ControlFxSpectrumState | undefined,
+  error: unknown,
+  status: number,
+  what: string,
+): ControlFxSpectrumState {
+  if (data !== undefined) {
+    if (!isFxSpectrum(data))
+      return guard.reject(`${what} returned an unsupported payload`, status);
+
+    return data;
+  }
+
+  return guard.fail(error, status, what);
+}
+
 function isFxMeter(value: unknown): value is ControlFxMeterState {
   if (value === null || typeof value !== "object") return false;
 
@@ -220,6 +262,26 @@ export function createFxEndpoints(
         error,
         response.status,
         `GET /patches/${String(slot)}/fx/${String(index)}/tuner`,
+      );
+    },
+
+    async getFxSpectrum(slot, index, requestOptions) {
+      const { data, error, response } = await client.GET(
+        "/patches/{slot}/fx/{index}/spectrum",
+        {
+          params: { path: { slot, index } },
+          ...(requestOptions?.signal !== undefined
+            ? { signal: requestOptions.signal }
+            : {}),
+        },
+      );
+
+      return requireSpectrum(
+        guard,
+        data,
+        error,
+        response.status,
+        `GET /patches/${String(slot)}/fx/${String(index)}/spectrum`,
       );
     },
 

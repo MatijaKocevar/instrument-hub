@@ -78,6 +78,7 @@ export type ControlFxInsert = components["schemas"]["FxInsert"];
 export type ControlFxInsertRequest = components["schemas"]["FxInsertRequest"];
 export type ControlFxInsertUpdate = components["schemas"]["FxInsertUpdate"];
 export type ControlFxTunerState = components["schemas"]["FxTuner"];
+export type ControlFxSpectrumState = components["schemas"]["FxSpectrum"];
 export type ControlFxMeterState = components["schemas"]["FxMeter"];
 export type ControlPlugin = components["schemas"]["Plugin"];
 export type ControlPluginList = components["schemas"]["PluginList"];

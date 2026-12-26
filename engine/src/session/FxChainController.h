@@ -42,6 +42,9 @@ public:
     bool getTunerReading(int slot, int index, AudioEngine::FxTunerReading& reading,
                          std::string& error) const;
 
+    bool getEqSpectrum(int slot, int index, AudioEngine::FxSpectrumReading& reading,
+                       std::string& error) const;
+
     bool getMeterReading(int slot, int index, AudioEngine::FxMeterReading& reading,
                          std::string& error) const;
 

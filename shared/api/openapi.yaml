@@ -1081,6 +1081,58 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
 
+  /patches/{slot}/fx/{index}/spectrum:
+    parameters:
+      - name: slot
+        in: path
+        required: true
+        description: Fixed audio-graph slot index, 0 .. 63.
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 63
+      - name: index
+        in: path
+        required: true
+        description: 0-based insert index in the current chain.
+        schema:
+          type: integer
+          minimum: 0
+    get:
+      tags: [control]
+      operationId: getFxSpectrum
+      summary: Read one EQ insert's live input spectrum
+      description: |
+        Returns the latest log-spaced magnitude spectrum measured at the input
+        of the built-in EQ insert at `index`. `bins` contains dBFS values from
+        `minFrequencyHz` to `maxFrequencyHz` in equal logarithmic steps.
+        Inserts that are not built-in EQs return `404`.
+      security:
+        - tokenHeader: []
+        - bearerAuth: []
+        - {}
+      responses:
+        "200":
+          description: The latest EQ input spectrum
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FxSpectrum"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: The patch or insert does not exist, or the insert is not an EQ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: No audio session is attached
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
   /patches/{slot}/fx/{index}/meter:
     parameters:
       - name: slot
@@ -5690,6 +5742,32 @@ components:
         levelDb:
           type: number
           description: Input level of the tuner insert, in dBFS.
+
+    FxSpectrum:
+      type: object
+      required: [slot, index, minFrequencyHz, maxFrequencyHz, bins]
+      additionalProperties: false
+      properties:
+        slot:
+          type: integer
+          minimum: 0
+        index:
+          type: integer
+          minimum: 0
+        minFrequencyHz:
+          type: number
+          minimum: 1
+          description: Lowest frequency represented by the first bin.
+        maxFrequencyHz:
+          type: number
+          minimum: 1
+          description: Highest frequency represented by the last bin.
+        bins:
+          type: array
+          minItems: 2
+          items:
+            type: number
+          description: Log-spaced magnitudes in dBFS, from floor (-90) to 0.
 
     FxMeter:
       type: object

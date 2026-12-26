@@ -179,6 +179,9 @@ public:
     bool getSlotTunerReading(int slot, int index, AudioEngine::FxTunerReading& reading,
                              std::string& error) const;
 
+    bool getSlotEqSpectrum(int slot, int index, AudioEngine::FxSpectrumReading& reading,
+                           std::string& error) const;
+
     bool getSlotFxMeter(int slot, int index, AudioEngine::FxMeterReading& reading,
                         std::string& error) const;
 

@@ -49,13 +49,19 @@ void Eq::prepareToPlay(double sampleRate, int) {
 
     publishSettings();
     appliedVersion = snapshot.version.load(std::memory_order_acquire);
+    spectrum.prepare(currentSampleRate);
 }
 
-void Eq::releaseResources() { prepared = false; }
+void Eq::releaseResources() {
+    prepared = false;
+    spectrum.releaseResources();
+}
 
 void Eq::reset() {
     for (auto& channel : channelFilters)
         for (auto& filter : channel) filter.reset();
+
+    spectrum.reset();
 }
 
 void Eq::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer&) {
@@ -70,6 +76,8 @@ void Eq::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer&) {
         buffer.clear();
         return;
     }
+
+    spectrum.pushBlock(buffer);
 
     if (!enabled.load(std::memory_order_relaxed)) return;
 
@@ -184,6 +192,8 @@ double Eq::getMagnitudeDbAt(double frequencyHz) const noexcept {
 
     return magnitude > 0.0 ? juce::Decibels::gainToDecibels(magnitude, -300.0) : -300.0;
 }
+
+void Eq::readSpectrum(std::vector<float>& bins) const { spectrum.readBins(bins); }
 
 Eq::BiquadCoefficients Eq::designBand(const EqBandSettings& settings, double sampleRate) noexcept {
     if (!settings.enabled || std::abs(settings.gainDb) < flatGainEpsilonDb || sampleRate <= 0.0)

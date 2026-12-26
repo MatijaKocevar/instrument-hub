@@ -3,6 +3,7 @@ import type {
   ControlFxInsertRequest,
   ControlFxInsertUpdate,
   ControlFxMeterState,
+  ControlFxSpectrumState,
   ControlFxTunerState,
 } from "../../api/client";
 import {
@@ -107,6 +108,14 @@ export function getTuner(
   return ctx().api.getFxTuner(slot, index, options);
 }
 
+export function getSpectrum(
+  slot: number,
+  index: number,
+  options?: { signal?: AbortSignal },
+): Promise<ControlFxSpectrumState> {
+  return ctx().api.getFxSpectrum(slot, index, options);
+}
+
 export function getFxMeter(
   slot: number,
   index: number,
@@ -129,9 +138,7 @@ export async function addFxInsert(
 
 export async function addEffectToSlot(
   slot: number,
-  build: (
-    existingIds: readonly string[],
-  ) => ControlFxInsertRequest | null,
+  build: (existingIds: readonly string[]) => ControlFxInsertRequest | null,
 ): Promise<boolean> {
   const snapshot = ctx().getSnapshot();
   let chain = snapshot.fxSlot === slot ? snapshot.fxChain : null;

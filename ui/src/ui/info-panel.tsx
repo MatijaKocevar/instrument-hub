@@ -152,10 +152,8 @@ function resolveContent(target: Element, route: ShellRoute): InfoContent {
 
 export function InfoPanel({
   route,
-  layout = "sidebar",
 }: {
   readonly route: ShellRoute;
-  readonly layout?: "sidebar" | "dock";
 }): ReactElement {
   const [content, setContent] = useState<InfoContent>(DEFAULTS[route]);
   const activeKey = useRef<string>(`default:${route}`);
@@ -209,40 +207,6 @@ export function InfoPanel({
       );
     };
   }, [route]);
-
-  if (layout === "dock") {
-    return (
-      <aside
-        className="flex h-full w-[200px] flex-none flex-col overflow-hidden border-r border-[var(--ab-line)] bg-[var(--ab-canvas)] info-panel"
-        data-testid="info-panel"
-        data-info-panel="true"
-        aria-label="Info view"
-      >
-        <div className="min-h-0 flex-auto overflow-y-auto px-[8px] py-[7px]">
-          <div className="flex flex-none items-start gap-[5px]">
-            <span
-              className="mt-[2px] grid h-[11px] w-[11px] flex-none place-items-center rounded-full border border-[var(--ab-orange)] text-[8px] font-bold leading-none text-[var(--ab-orange)]"
-              aria-hidden="true"
-            >
-              i
-            </span>
-            <p
-              className="m-0 text-[11px] font-bold leading-[1.3] text-[var(--ab-text-bright)]"
-              data-testid="info-panel-title"
-            >
-              {content.title}
-            </p>
-          </div>
-          <p
-            className="m-0 mt-[4px] text-[10px] leading-[1.4] text-[var(--ab-text)]"
-            data-testid="info-panel-body"
-          >
-            {content.body}
-          </p>
-        </div>
-      </aside>
-    );
-  }
 
   return (
     <aside

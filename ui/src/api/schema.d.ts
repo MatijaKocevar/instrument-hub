@@ -501,6 +501,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/patches/{slot}/fx/{index}/spectrum": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Fixed audio-graph slot index, 0 .. 63. */
+                slot: number;
+                /** @description 0-based insert index in the current chain. */
+                index: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * Read one EQ insert's live input spectrum
+         * @description Returns the latest log-spaced magnitude spectrum measured at the input
+         *     of the built-in EQ insert at `index`. `bins` contains dBFS values from
+         *     `minFrequencyHz` to `maxFrequencyHz` in equal logarithmic steps.
+         *     Inserts that are not built-in EQs return `404`.
+         */
+        get: operations["getFxSpectrum"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/patches/{slot}/fx/{index}/meter": {
         parameters: {
             query?: never;
@@ -2879,6 +2907,16 @@ export interface components {
             /** @description Input level of the tuner insert, in dBFS. */
             levelDb: number;
         };
+        FxSpectrum: {
+            slot: number;
+            index: number;
+            /** @description Lowest frequency represented by the first bin. */
+            minFrequencyHz: number;
+            /** @description Highest frequency represented by the last bin. */
+            maxFrequencyHz: number;
+            /** @description Log-spaced magnitudes in dBFS, from floor (-90) to 0. */
+            bins: number[];
+        };
         FxMeter: {
             slot: number;
             index: number;
@@ -4432,6 +4470,50 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             /** @description The patch or insert does not exist, or the insert is not a tuner */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No audio session is attached */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getFxSpectrum: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Fixed audio-graph slot index, 0 .. 63. */
+                slot: number;
+                /** @description 0-based insert index in the current chain. */
+                index: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The latest EQ input spectrum */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FxSpectrum"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description The patch or insert does not exist, or the insert is not an EQ */
             404: {
                 headers: {
                     [name: string]: unknown;

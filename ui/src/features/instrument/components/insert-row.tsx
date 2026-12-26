@@ -4,16 +4,12 @@ import type {
   ControlFxInsert,
   ControlFxInsertUpdate,
   ControlFxMeterState,
+  ControlFxSpectrumState,
   ControlFxTunerState,
 } from "../../../api/client";
-import { ChorusControls } from "./chorus-controls";
-import { DeEsserControls } from "./deesser-controls";
-import { DriveControls } from "./drive-controls";
-import { GateControls } from "./gate-controls";
-import { LimiterControls } from "./limiter-controls";
 import { wetPercent } from "../utils/format";
 import { insertLabel } from "../utils/inserts";
-import { TunerPanel } from "./tuner-panel";
+import { InsertControls } from "./insert-controls";
 
 interface InsertRowProps {
   readonly slot: number;
@@ -36,6 +32,10 @@ interface InsertRowProps {
     slot: number,
     index: number,
   ) => Promise<ControlFxTunerState>;
+  readonly onReadSpectrum?: (
+    slot: number,
+    index: number,
+  ) => Promise<ControlFxSpectrumState>;
   readonly onReadMeter?: (
     slot: number,
     index: number,
@@ -53,14 +53,19 @@ export function InsertRow({
   onMoveInsert,
   onUpdateInsert,
   onReadTuner,
+  onReadSpectrum,
   onReadMeter,
   active = false,
 }: InsertRowProps): ReactElement {
   const tuner = insert.type === "tuner";
+  const widthClass =
+    insert.type === "eq"
+      ? "w-[420px] max-[720px]:basis-[300px] max-[720px]:w-[300px]"
+      : "w-[264px] max-[720px]:basis-[240px] max-[720px]:w-[240px]";
 
   return (
     <li
-      className={`flex flex-none w-[264px] h-full min-h-0 flex-col [border:1px_solid_var(--ab-line)] [background:var(--ih-panel-raised)] max-[720px]:basis-[240px] max-[720px]:w-[240px] [.stage\_\_instrument_&]:min-h-[150px] max-[900px]:[.stage\_\_instrument_&]:min-h-[172px] instrument__insert${insert.bypassed && !tuner ? " opacity-[0.62] instrument__insert--bypassed" : ""}`}
+      className={`flex flex-none ${widthClass} h-full min-h-0 flex-col [border:1px_solid_var(--ab-line)] [background:var(--ih-panel-raised)] [.stage\_\_instrument_&]:min-h-[150px] max-[900px]:[.stage\_\_instrument_&]:min-h-[172px] instrument__insert${insert.bypassed && !tuner ? " opacity-[0.62] instrument__insert--bypassed" : ""}`}
       data-testid="fx-insert"
       data-index={index}
       data-type={insert.type}
@@ -169,100 +174,16 @@ export function InsertRow({
       </div>
 
       <div className="flex min-h-[0] flex-auto flex-col gap-[2px] overflow-y-auto px-[6px] pb-[4px] pt-[1px] instrument__insert-body">
-        {tuner ? (
-          <TunerPanel
-            slot={slot}
-            index={index}
-            active={active}
-            {...(onReadTuner !== undefined
-              ? {
-                  read: (slot: number, row: number) => onReadTuner(slot, row),
-                }
-              : {})}
-          />
-        ) : insert.type === "drive" ? (
-          <DriveControls
-            insert={insert}
-            {...(onUpdateInsert !== undefined
-              ? {
-                  onUpdate: (update: ControlFxInsertUpdate) => {
-                    onUpdateInsert(slot, index, update);
-                  },
-                }
-              : {})}
-          />
-        ) : insert.type === "limiter" ? (
-          <LimiterControls
-            slot={slot}
-            index={index}
-            insert={insert}
-            active={active}
-            {...(onReadMeter !== undefined
-              ? {
-                  read: (meterSlot: number, meterIndex: number) =>
-                    onReadMeter(meterSlot, meterIndex),
-                }
-              : {})}
-            {...(onUpdateInsert !== undefined
-              ? {
-                  onUpdate: (update: ControlFxInsertUpdate) => {
-                    onUpdateInsert(slot, index, update);
-                  },
-                }
-              : {})}
-          />
-        ) : insert.type === "gate" ? (
-          <GateControls
-            slot={slot}
-            index={index}
-            insert={insert}
-            active={active}
-            {...(onReadMeter !== undefined
-              ? {
-                  read: (meterSlot: number, meterIndex: number) =>
-                    onReadMeter(meterSlot, meterIndex),
-                }
-              : {})}
-            {...(onUpdateInsert !== undefined
-              ? {
-                  onUpdate: (update: ControlFxInsertUpdate) => {
-                    onUpdateInsert(slot, index, update);
-                  },
-                }
-              : {})}
-          />
-        ) : insert.type === "deesser" ? (
-          <DeEsserControls
-            slot={slot}
-            index={index}
-            insert={insert}
-            active={active}
-            {...(onReadMeter !== undefined
-              ? {
-                  read: (meterSlot: number, meterIndex: number) =>
-                    onReadMeter(meterSlot, meterIndex),
-                }
-              : {})}
-            {...(onUpdateInsert !== undefined
-              ? {
-                  onUpdate: (update: ControlFxInsertUpdate) => {
-                    onUpdateInsert(slot, index, update);
-                  },
-                }
-              : {})}
-          />
-        ) : insert.type === "chorus" ? (
-          <ChorusControls
-            insert={insert}
-            {...(onUpdateInsert !== undefined
-              ? {
-                  onUpdate: (update: ControlFxInsertUpdate) => {
-                    onUpdateInsert(slot, index, update);
-                  },
-                }
-              : {})}
-          />
-        ) : null}
+        <InsertControls
+          slot={slot}
+          index={index}
+          insert={insert}
+          active={active}
+          {...(onUpdateInsert !== undefined ? { onUpdateInsert } : {})}
+          {...(onReadTuner !== undefined ? { onReadTuner } : {})}
+          {...(onReadSpectrum !== undefined ? { onReadSpectrum } : {})}
+          {...(onReadMeter !== undefined ? { onReadMeter } : {})}
+        />
       </div>
     </li>
   );

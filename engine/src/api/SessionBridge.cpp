@@ -468,6 +468,23 @@ void attachSession(StateStore& state, Server& server, ihub::Session& session) {
             return true;
         });
 
+    state.setFxSpectrumProvider(
+        [&session](int slot, int index, FxSpectrumState& spectrum, std::string& error) {
+            AudioEngine::FxSpectrumReading reading;
+
+            if (!session.getSlotEqSpectrum(slot, index, reading, error)) return false;
+
+            spectrum.slot = slot;
+            spectrum.index = index;
+            spectrum.minFrequencyHz = static_cast<double>(reading.minFrequencyHz);
+            spectrum.maxFrequencyHz = static_cast<double>(reading.maxFrequencyHz);
+            spectrum.bins.reserve(reading.bins.size());
+
+            for (const float bin : reading.bins) spectrum.bins.push_back(static_cast<double>(bin));
+
+            return true;
+        });
+
     state.setFxMeterProvider(
         [&session](int slot, int index, FxMeterState& meter, std::string& error) {
             AudioEngine::FxMeterReading reading;
@@ -615,6 +632,7 @@ void attachSession(StateStore& state, Server& server, ihub::Session& session) {
         session.setSlotStateObserver({});
         session.setPageStatusObserver({});
         state.setFxTunerProvider({});
+        state.setFxSpectrumProvider({});
         state.setFxMeterProvider({});
         state.setMasterFxHandlers({}, {});
         state.setMasterGainHandler({});

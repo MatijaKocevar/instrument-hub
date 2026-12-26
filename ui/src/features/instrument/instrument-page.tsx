@@ -7,6 +7,7 @@ import type {
   ControlFxChain,
   ControlFxInsertUpdate,
   ControlFxMeterState,
+  ControlFxSpectrumState,
   ControlFxTunerState,
   ControlPatch,
   ControlPatchSourceRequest,
@@ -60,6 +61,10 @@ export interface InstrumentPageProps {
     slot: number,
     index: number,
   ) => Promise<ControlFxTunerState>;
+  readonly onReadSpectrum?: (
+    slot: number,
+    index: number,
+  ) => Promise<ControlFxSpectrumState>;
   readonly onReadMeter?: (
     slot: number,
     index: number,
@@ -96,6 +101,7 @@ export function InstrumentPage({
   onMoveInsert,
   onUpdateInsert,
   onReadTuner,
+  onReadSpectrum,
   onReadMeter,
   onRetryChain,
   onRenameTrack,
@@ -144,6 +150,7 @@ export function InstrumentPage({
           {...(onMoveInsert !== undefined ? { onMoveInsert } : {})}
           {...(onUpdateInsert !== undefined ? { onUpdateInsert } : {})}
           {...(onReadTuner !== undefined ? { onReadTuner } : {})}
+          {...(onReadSpectrum !== undefined ? { onReadSpectrum } : {})}
           {...(onReadMeter !== undefined ? { onReadMeter } : {})}
           {...(onRetryChain !== undefined ? { onRetryChain } : {})}
         />

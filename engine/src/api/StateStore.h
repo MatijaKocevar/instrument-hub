@@ -219,6 +219,8 @@ public:
 
     void setFxTunerProvider(FxTunerProvider provider);
 
+    void setFxSpectrumProvider(FxSpectrumProvider provider);
+
     void setFxMeterProvider(FxMeterProvider provider);
 
     void setMasterFxHandlers(MasterFxChainProvider provider, MasterFxCommandHandler handler);
@@ -230,6 +232,8 @@ public:
     bool getFxChain(int slot, FxChainState& chain, std::string& error) const;
 
     bool getFxTuner(int slot, int index, FxTunerState& tuner, std::string& error) const;
+
+    bool getFxSpectrum(int slot, int index, FxSpectrumState& spectrum, std::string& error) const;
 
     bool getFxMeter(int slot, int index, FxMeterState& meter, std::string& error) const;
 
@@ -297,6 +301,7 @@ private:
     FxChainProvider fxProvider;
     FxCommandHandler fxHandler;
     FxTunerProvider fxTunerProvider;
+    FxSpectrumProvider fxSpectrumProvider;
     FxMeterProvider fxMeterProvider;
     MasterFxChainProvider masterFxProvider;
     MasterFxCommandHandler masterFxHandler;

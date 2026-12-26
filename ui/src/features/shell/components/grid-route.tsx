@@ -95,7 +95,6 @@ export function GridRoute({
       </div>
 
       <DetailDock
-        route="grid"
         testId="stage-detail-dock"
         className="stage__instrument max-[900px]:h-[24rem]"
       >

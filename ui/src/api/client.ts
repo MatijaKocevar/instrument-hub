@@ -47,6 +47,7 @@ export type {
   ControlFxInsertRequest,
   ControlFxInsertUpdate,
   ControlFxMeterState,
+  ControlFxSpectrumState,
   ControlFxTunerState,
   ControlMidiInput,
   ControlMidiInputUpdate,

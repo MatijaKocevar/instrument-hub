@@ -16,6 +16,11 @@ void StateStore::setFxTunerProvider(FxTunerProvider provider) {
     fxTunerProvider = std::move(provider);
 }
 
+void StateStore::setFxSpectrumProvider(FxSpectrumProvider provider) {
+    const std::lock_guard<std::mutex> lock(mutex);
+    fxSpectrumProvider = std::move(provider);
+}
+
 void StateStore::setFxMeterProvider(FxMeterProvider provider) {
     const std::lock_guard<std::mutex> lock(mutex);
     fxMeterProvider = std::move(provider);
@@ -88,6 +93,34 @@ bool StateStore::getFxTuner(int slot, int index, FxTunerState& tuner, std::strin
         return provider(slot, index, tuner, error);
     } catch (...) {
         error = "the tuner reader failed";
+        return false;
+    }
+}
+
+bool StateStore::getFxSpectrum(int slot, int index, FxSpectrumState& spectrum,
+                               std::string& error) const {
+    FxSpectrumProvider provider;
+
+    {
+        const std::lock_guard<std::mutex> lock(mutex);
+
+        if (slot < 0 || slot >= numSlots) {
+            error = "patch slot is out of range";
+            return false;
+        }
+
+        provider = fxSpectrumProvider;
+    }
+
+    if (provider == nullptr) {
+        error = "no audio session is attached";
+        return false;
+    }
+
+    try {
+        return provider(slot, index, spectrum, error);
+    } catch (...) {
+        error = "the EQ spectrum reader failed";
         return false;
     }
 }

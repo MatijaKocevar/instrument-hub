@@ -150,23 +150,21 @@ export function GateControls({
         : "Idle";
 
   return (
-    <details
-      open
+    <section
       className="mt-[2px] pt-[2px] [border-top:1px_solid_var(--ab-line)] instrument__gate"
       data-testid="fx-gate"
       data-open={metered ? (open ? "true" : "false") : "unavailable"}
       data-attenuation={metered ? gainReductionDb.toFixed(2) : "unavailable"}
     >
-      <summary
-        className="flex h-[18px] items-center justify-between gap-[4px] text-[var(--ab-muted)] cursor-pointer text-[10px] font-semibold [list-style:none] select-none [&::-webkit-details-marker]:hidden [&::before]:content-['▾'] [&::before]:text-[var(--ab-muted)] [&::before]:text-[9px] instrument__gate-summary"
-        data-help="Show or hide the gate controls."
+      <div
+        className="flex h-[18px] items-center justify-between gap-[4px] text-[var(--ab-muted)] text-[10px] font-semibold [list-style:none] select-none [&::-webkit-details-marker]:hidden [&::before]:content-['▾'] [&::before]:text-[var(--ab-muted)] [&::before]:text-[9px] instrument__gate-summary"
         title="Gate controls"
       >
         <span>Gate controls</span>
         <span className="text-[var(--ab-text-bright)] [font-family:var(--ih-mono)] text-[9px] tracking-[0.02em] instrument__gate-summary-state">
           {stateText} {attenuationText}
         </span>
-      </summary>
+      </div>
 
       <div className="mt-[3px] flex flex-wrap items-start gap-x-[6px] gap-y-[4px] instrument__gate-body">
         <div
@@ -276,6 +274,6 @@ export function GateControls({
           }}
         />
       </div>
-    </details>
+    </section>
   );
 }
