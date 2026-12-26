@@ -1,6 +1,7 @@
 #include "dsp/tuner/Tuner.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 
 namespace ihub::dsp {
@@ -15,7 +16,11 @@ constexpr float levelDecay = 0.85f;
 
 Tuner::Tuner() { setLatencySamples(0); }
 
+Tuner::~Tuner() { stopWorker(); }
+
 void Tuner::prepareToPlay(double newSampleRate, int) {
+    stopWorker();
+
     sampleRate = newSampleRate > 0.0 ? newSampleRate : 48000.0;
     decimation = juce::jmax(1, juce::roundToInt(sampleRate / 12000.0));
     decimatedRate = juce::jmax(1, juce::roundToInt(sampleRate / decimation));
@@ -27,16 +32,78 @@ void Tuner::prepareToPlay(double newSampleRate, int) {
     const float cutoff = juce::jmin(1800.0f, static_cast<float>(decimatedRate) * 0.45f);
     lowPassCoefficient = static_cast<float>(1.0 - std::exp(-twoPi * cutoff / sampleRate));
 
-    resetAnalysis();
+    fifoWrite.store(0, std::memory_order_relaxed);
+    fifoRead.store(0, std::memory_order_relaxed);
+    resetEpoch.store(0, std::memory_order_release);
+    audioEpoch = 0;
+    resetAudioState();
+    resetAnalysisState();
+    clearPublished();
     prepared = true;
+    startWorker();
 }
 
 void Tuner::releaseResources() {
     prepared = false;
-    resetAnalysis();
+    stopWorker();
+    resetAudioState();
+    resetAnalysisState();
+    clearPublished();
 }
 
-void Tuner::reset() { resetAnalysis(); }
+void Tuner::reset() {
+    resetEpoch.fetch_add(1, std::memory_order_release);
+    clearPublished();
+}
+
+void Tuner::startWorker() {
+    stopWorkerRequested.store(false, std::memory_order_release);
+    worker = std::thread([this] { workerLoop(); });
+}
+
+void Tuner::stopWorker() {
+    stopWorkerRequested.store(true, std::memory_order_release);
+
+    if (worker.joinable()) worker.join();
+}
+
+void Tuner::workerLoop() {
+    std::uint32_t epoch = resetEpoch.load(std::memory_order_acquire);
+
+    while (!stopWorkerRequested.load(std::memory_order_acquire)) {
+        const auto nextEpoch = resetEpoch.load(std::memory_order_acquire);
+
+        if (nextEpoch != epoch) {
+            epoch = nextEpoch;
+            resetAnalysisState();
+            clearPublished();
+        }
+
+        const auto read = fifoRead.load(std::memory_order_relaxed);
+        const auto write = fifoWrite.load(std::memory_order_acquire);
+
+        if (read == write) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            continue;
+        }
+
+        const auto available = write - read;
+        const auto count = std::min<std::uint32_t>(available, 512);
+
+        for (std::uint32_t index = 0; index < count; ++index) {
+            const float sample = fifo[(read + index) & fifoMask];
+            ring[static_cast<std::size_t>(ringWrite)] = sample;
+            ringWrite = (ringWrite + 1) % ringSize;
+
+            if (++samplesSinceAnalysis < analysisHop) continue;
+
+            samplesSinceAnalysis = 0;
+            analyse();
+        }
+
+        fifoRead.store(read + count, std::memory_order_release);
+    }
+}
 
 void Tuner::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer&) {
     const juce::ScopedNoDenormals noDenormals;
@@ -48,29 +115,37 @@ void Tuner::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer&) {
 
     if (samples <= 0 || channels <= 0) return;
 
-    const auto* data = buffer.getReadPointer(0);
+    const auto epoch = resetEpoch.load(std::memory_order_acquire);
 
+    if (epoch != audioEpoch) {
+        audioEpoch = epoch;
+        resetAudioState();
+        levelDb.store(-120.0f, std::memory_order_relaxed);
+    }
+
+    const auto* data = buffer.getReadPointer(0);
+    const auto read = fifoRead.load(std::memory_order_acquire);
+    auto write = fifoWrite.load(std::memory_order_relaxed);
     float peak = 0.0f;
 
-    for (int i = 0; i < samples; ++i) peak = juce::jmax(peak, std::abs(data[i]));
-
-    peakState = juce::jmax(peak, peakState * levelDecay);
-    levelDb.store(juce::Decibels::gainToDecibels(peakState, -120.0f), std::memory_order_relaxed);
-
     for (int i = 0; i < samples; ++i) {
+        peak = juce::jmax(peak, std::abs(data[i]));
         lowPassState += lowPassCoefficient * (data[i] - lowPassState);
 
         if (++decimationCounter < decimation) continue;
 
         decimationCounter = 0;
-        ring[static_cast<std::size_t>(ringWrite)] = lowPassState;
-        ringWrite = (ringWrite + 1) % ringSize;
 
-        if (++samplesSinceAnalysis < analysisHop) continue;
+        if (write - read >= static_cast<std::uint32_t>(fifoCapacity)) continue;
 
-        samplesSinceAnalysis = 0;
-        analyse();
+        fifo[write & fifoMask] = lowPassState;
+        ++write;
     }
+
+    fifoWrite.store(write, std::memory_order_release);
+
+    peakState = juce::jmax(peak, peakState * levelDecay);
+    levelDb.store(juce::Decibels::gainToDecibels(peakState, -120.0f), std::memory_order_relaxed);
 }
 
 bool Tuner::isBusesLayoutSupported(const BusesLayout& layouts) const {
@@ -99,21 +174,31 @@ TunerReading Tuner::getReading() const noexcept {
     return reading;
 }
 
-void Tuner::resetAnalysis() noexcept {
-    ring.fill(0.0f);
-    ringWrite = 0;
+void Tuner::resetAudioState() noexcept {
     decimationCounter = 0;
-    samplesSinceAnalysis = 0;
     lowPassState = 0.0f;
     peakState = 0.0f;
+}
+
+void Tuner::resetAnalysisState() noexcept {
+    ring.fill(0.0f);
+    ringWrite = 0;
+    samplesSinceAnalysis = 0;
     analysis.fill(0.0f);
     difference.fill(0.0f);
     normalized.fill(0.0f);
     frequencyHistory.fill(0.0f);
     historyCount = 0;
     invalidHops = 0;
+}
+
+void Tuner::clearPublished() noexcept {
+    valid.store(false, std::memory_order_relaxed);
+    frequencyHz.store(0.0f, std::memory_order_relaxed);
+    midiNote.store(-1, std::memory_order_relaxed);
+    cents.store(0.0f, std::memory_order_relaxed);
+    confidence.store(0.0f, std::memory_order_relaxed);
     levelDb.store(-120.0f, std::memory_order_relaxed);
-    publishInvalid();
 }
 
 void Tuner::analyse() noexcept {
@@ -124,22 +209,22 @@ void Tuner::analyse() noexcept {
     }
 
     const int count = windowSize + maximumLag;
-    int read = ringWrite - count;
+    int start = ringWrite - count;
 
-    while (read < 0) read += ringSize;
+    if (start < 0) start += ringSize;
 
-    for (int i = 0; i < count; ++i) {
-        analysis[static_cast<std::size_t>(i)] = ring[static_cast<std::size_t>(read)];
-        read = (read + 1) % ringSize;
-    }
+    const int first = std::min(count, ringSize - start);
+    std::copy_n(ring.data() + start, first, analysis.data());
+
+    if (first < count) std::copy_n(ring.data(), count - first, analysis.data() + first);
 
     for (int lag = 1; lag <= maximumLag; ++lag) {
-        const auto* first = analysis.data();
-        const auto* second = first + lag;
+        const auto* firstSamples = analysis.data();
+        const auto* secondSamples = firstSamples + lag;
         float sum = 0.0f;
 
         for (int i = 0; i < windowSize; ++i) {
-            const float delta = first[i] - second[i];
+            const float delta = firstSamples[i] - secondSamples[i];
             sum += delta * delta;
         }
 
@@ -267,7 +352,6 @@ void Tuner::publish(const TunerReading& reading) noexcept {
     midiNote.store(reading.midiNote, std::memory_order_relaxed);
     cents.store(reading.cents, std::memory_order_relaxed);
     confidence.store(reading.confidence, std::memory_order_relaxed);
-    levelDb.store(reading.levelDb, std::memory_order_relaxed);
 }
 
 void Tuner::publishInvalid() noexcept {

@@ -4,6 +4,8 @@
 
 #include <array>
 #include <atomic>
+#include <cstdint>
+#include <thread>
 
 namespace ihub::dsp {
 
@@ -23,7 +25,7 @@ public:
     static constexpr float maxReferenceHz = 480.0f;
 
     Tuner();
-    ~Tuner() override = default;
+    ~Tuner() override;
 
     void prepareToPlay(double sampleRate, int maximumExpectedSamplesPerBlock) override;
     void releaseResources() override;
@@ -61,12 +63,19 @@ private:
     static constexpr int ringSize = 2048;
     static constexpr int analysisSize = windowSize + maximumLagSamples;
     static constexpr int analysisHop = 256;
+    static constexpr int fifoCapacity = 4096;
+    static constexpr int fifoMask = fifoCapacity - 1;
     static constexpr float minimumFrequencyHz = 55.0f;
     static constexpr float maximumFrequencyHz = 1200.0f;
     static constexpr float levelGateDb = -60.0f;
     static constexpr int invalidHopsBeforePublish = 3;
 
-    void resetAnalysis() noexcept;
+    void startWorker();
+    void stopWorker();
+    void workerLoop();
+    void resetAudioState() noexcept;
+    void resetAnalysisState() noexcept;
+    void clearPublished() noexcept;
     void analyse() noexcept;
     void publish(const TunerReading& reading) noexcept;
     void publishInvalid() noexcept;
@@ -88,6 +97,14 @@ private:
     int minimumLag = 10;
     int maximumLag = 219;
     bool prepared = false;
+
+    std::array<float, fifoCapacity> fifo{};
+    std::atomic<std::uint32_t> fifoWrite{0};
+    std::atomic<std::uint32_t> fifoRead{0};
+    std::atomic<std::uint32_t> resetEpoch{0};
+    std::atomic<bool> stopWorkerRequested{false};
+    std::thread worker;
+    std::uint32_t audioEpoch = 0;
 
     std::array<float, ringSize> ring{};
     int ringWrite = 0;
