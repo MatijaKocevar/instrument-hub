@@ -30,12 +30,6 @@ public:
     static constexpr float minPreDelayMs = 0.0f;
     static constexpr float maxPreDelayMs = 200.0f;
 
-    static constexpr int numCombs = 8;
-    static constexpr int numAllpasses = 4;
-
-    static constexpr float combFeedbackOffset = 0.7f;
-    static constexpr float combFeedbackScale = 0.28f;
-
     static constexpr double maxTailSeconds = 20.0;
 
     Reverb();
@@ -81,78 +75,78 @@ public:
     bool isPrepared() const noexcept { return prepared; }
 
 private:
-    struct Comb {
+    static constexpr int numDelayLines = 8;
+    static constexpr int numDiffusers = 4;
+    static constexpr int maxChannels = 2;
+    static constexpr int sineTableSize = 1024;
+
+    struct DelayLine {
         std::vector<float> buffer;
-        int index = 0;
-        float filterStore = 0.0f;
+        int writeIndex = 0;
 
         void prepare(int size);
         void reset() noexcept;
-
-        float process(float input, float feedback, float damp1, float damp2) noexcept;
+        float read(float delaySamples) const noexcept;
+        void write(float sample) noexcept;
     };
 
     struct Allpass {
         std::vector<float> buffer;
         int index = 0;
+        float feedback = 0.6f;
 
-        void prepare(int size);
+        void prepare(int size, float feedbackAmount);
         void reset() noexcept;
-
-        float process(float input, float feedback) noexcept;
+        float process(float input) noexcept;
     };
 
-    struct Channel {
-        std::array<Comb, numCombs> combs;
-        std::array<Allpass, numAllpasses> allpasses;
-        std::vector<float> preDelayBuffer;
-        int preDelayIndex = 0;
+    struct InputChannel {
+        DelayLine preDelay;
+        std::array<Allpass, numDiffusers> diffusers;
+        float dcPrevIn = 0.0f;
+        float dcPrevOut = 0.0f;
 
-        void prepare(int sampleRate, int preDelaySize, bool useStereoSpread);
         void reset() noexcept;
-
-        float process(float input, int preDelaySamples, float feedback, float damp1,
-                      float damp2) noexcept;
     };
 
     struct Published {
-        float combFeedback = 0.868f;
-        float damp1 = 0.2f;
-        float damp2 = 0.8f;
-        float wet1 = 0.25f;
-        float wet2 = 0.0f;
+        float feedback = 0.815f;
+        float dampingCoeff = 0.3f;
+        float width = 1.0f;
+        float mix = 0.25f;
         float dryGain = 0.75f;
-        int preDelaySamples = 0;
+        float preDelaySamples = 0.0f;
+        float outputGain = 0.7f;
     };
 
     struct AtomicPublished {
-        std::atomic<float> combFeedback{0.868f};
-        std::atomic<float> damp1{0.2f};
-        std::atomic<float> damp2{0.8f};
-        std::atomic<float> wet1{0.25f};
-        std::atomic<float> wet2{0.0f};
+        std::atomic<float> feedback{0.815f};
+        std::atomic<float> dampingCoeff{0.3f};
+        std::atomic<float> width{1.0f};
+        std::atomic<float> mix{0.25f};
         std::atomic<float> dryGain{0.75f};
-        std::atomic<int> preDelaySamples{0};
+        std::atomic<float> preDelaySamples{0.0f};
+        std::atomic<float> outputGain{0.7f};
 
         void store(const Published& p) noexcept {
-            combFeedback.store(p.combFeedback, std::memory_order_relaxed);
-            damp1.store(p.damp1, std::memory_order_relaxed);
-            damp2.store(p.damp2, std::memory_order_relaxed);
-            wet1.store(p.wet1, std::memory_order_relaxed);
-            wet2.store(p.wet2, std::memory_order_relaxed);
+            feedback.store(p.feedback, std::memory_order_relaxed);
+            dampingCoeff.store(p.dampingCoeff, std::memory_order_relaxed);
+            width.store(p.width, std::memory_order_relaxed);
+            mix.store(p.mix, std::memory_order_relaxed);
             dryGain.store(p.dryGain, std::memory_order_relaxed);
             preDelaySamples.store(p.preDelaySamples, std::memory_order_relaxed);
+            outputGain.store(p.outputGain, std::memory_order_relaxed);
         }
 
         Published load() const noexcept {
             Published p;
-            p.combFeedback = combFeedback.load(std::memory_order_relaxed);
-            p.damp1 = damp1.load(std::memory_order_relaxed);
-            p.damp2 = damp2.load(std::memory_order_relaxed);
-            p.wet1 = wet1.load(std::memory_order_relaxed);
-            p.wet2 = wet2.load(std::memory_order_relaxed);
+            p.feedback = feedback.load(std::memory_order_relaxed);
+            p.dampingCoeff = dampingCoeff.load(std::memory_order_relaxed);
+            p.width = width.load(std::memory_order_relaxed);
+            p.mix = mix.load(std::memory_order_relaxed);
             p.dryGain = dryGain.load(std::memory_order_relaxed);
             p.preDelaySamples = preDelaySamples.load(std::memory_order_relaxed);
+            p.outputGain = outputGain.load(std::memory_order_relaxed);
             return p;
         }
     };
@@ -178,7 +172,22 @@ private:
     std::uint32_t appliedVersion = 0;
     Published applied;
 
-    std::vector<Channel> channels;
+    std::array<InputChannel, maxChannels> inputChannels;
+    std::array<DelayLine, numDelayLines> delayLines;
+    std::array<float, numDelayLines> baseDelaySamples{};
+    std::array<float, numDelayLines> modulationDepthSamples{};
+    std::array<float, numDelayLines> lfoPhase{};
+    std::array<float, numDelayLines> lfoIncrement{};
+    std::array<float, sineTableSize> sineTable{};
+    std::array<float, numDelayLines> filterState{};
+
+    float smoothedFeedback = 0.815f;
+    float smoothedDampingCoeff = 0.3f;
+    float smoothedWidth = 1.0f;
+    float smoothedMix = 0.25f;
+    float smoothedPreDelay = 0.0f;
+    float smoothedOutputGain = 0.7f;
+    float smoothingCoeff = 0.01f;
     int maxPreDelaySamples = 0;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(Reverb)
