@@ -24,6 +24,12 @@ std::uint64_t Session::getWarmCreationCount() const noexcept { return warmPool.g
 
 std::uint64_t Session::getWarmEvictionCount() const noexcept { return warmPool.getEvictionCount(); }
 
+void Session::startWarmPool() {
+    warmPool.preloadAll();
+    warmPool.resetArmState();
+    refreshArrangementPlayback();
+}
+
 AudioEngine::WarmPool::PreloadReport Session::preloadAll() { return warmPool.preloadAll(); }
 
 bool Session::waitForWarmIdle(int timeoutMs) { return warmPool.waitForIdle(timeoutMs); }

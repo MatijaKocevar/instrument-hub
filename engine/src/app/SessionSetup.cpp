@@ -122,7 +122,7 @@ SessionStartup startSession(const juce::String& commandLine, const juce::File& p
 
     juce::String error;
 
-    if (!session->build(config, error)) {
+    if (!session->build(config, error, false, true)) {
         std::cerr << "session: could not build the set: " << error << std::endl;
         return result;
     }
@@ -144,6 +144,7 @@ SessionStartup startSession(const juce::String& commandLine, const juce::File& p
                   << session->getNumSlots() << " slots, project loaded" << std::endl;
     }
 
+    session->startWarmPool();
     session->armSlot(0);
     result.session = std::move(session);
     return result;

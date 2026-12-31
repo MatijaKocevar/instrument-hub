@@ -22,7 +22,8 @@ namespace {
 constexpr float initToneAmplitude = 0.12f;
 }
 
-bool Session::build(const SessionConfig& newConfig, juce::String& error, bool keepDeviceOpen) {
+bool Session::build(const SessionConfig& newConfig, juce::String& error, bool keepDeviceOpen,
+                    bool deferPreload) {
     error.clear();
 
     const bool reuseDevice = keepDeviceOpen && devices.isOpen();
@@ -271,9 +272,8 @@ bool Session::build(const SessionConfig& newConfig, juce::String& error, bool ke
 
     const int initial = juce::jlimit(0, slotCount - 1, config.initialSlot);
     warmPool.setActiveSlot(initial);
-    warmPool.preloadAll();
-    warmPool.resetArmState();
-    refreshArrangementPlayback();
+
+    if (!deferPreload) startWarmPool();
 
     if (reuseDevice) devices.setCallback(this);
 

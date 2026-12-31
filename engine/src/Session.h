@@ -72,7 +72,8 @@ public:
     static std::vector<SessionSlotConfig> makeDefaultSet(
         SessionSlotKind defaultKind = SessionSlotKind::empty);
 
-    bool build(const SessionConfig& config, juce::String& error, bool keepDeviceOpen = false);
+    bool build(const SessionConfig& config, juce::String& error, bool keepDeviceOpen = false,
+               bool deferPreload = false);
 
     void prepare(double sampleRate, int maximumBlockSize, int numChannels);
 
@@ -233,6 +234,7 @@ public:
     std::uint64_t getWarmCreationCount() const noexcept;
     std::uint64_t getWarmEvictionCount() const noexcept;
 
+    void startWarmPool();
     AudioEngine::WarmPool::PreloadReport preloadAll();
     Api::AudioMeasurementState measureLatency();
     bool waitForWarmIdle(int timeoutMs = 10000);
